@@ -9,6 +9,7 @@ export const routes: Routes = [
       { path: 'calories', loadChildren: () => import('./features/calories/calories.routes') },
       { path: 'log', loadChildren: () => import('./features/log/log.routes') },
       { path: 'goals', loadChildren: () => import('./features/goals/goals.routes') },
+      { path: 'rewards', loadChildren: () => import('./features/rewards/rewards.routes') },
       { path: '', redirectTo: 'today', pathMatch: 'full' },
     ],
   },

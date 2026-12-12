@@ -1,0 +1,54 @@
+@let vm = $vm();
+<ion-header class="ion-no-border">
+  <app-page-title title="Rewards">
+    <span page-title-end class="text-stat points"
+      >{{ vm.points }}<span class="text-caption"> pts</span></span
+    >
+  </app-page-title>
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    @for (treat of vm.treats; track treat.id) {
+      <app-treat-row [treat]="treat" (redeem)="redeem($event)" />
+    } @empty {
+      <p class="text-caption muted">Add a treat to work towards.</p>
+    }
+
+    <form class="add card" [formGroup]="newTreat" (ngSubmit)="addTreat()">
+      <h2 class="text-title">Add a treat</h2>
+      <ion-input
+        label="Treat"
+        labelPlacement="stacked"
+        fill="outline"
+        mode="md"
+        placeholder="New headphones"
+        formControlName="title"
+        errorText="Give the treat a name."
+      />
+      <ion-input
+        label="Cost (points)"
+        labelPlacement="stacked"
+        fill="outline"
+        mode="md"
+        type="number"
+        inputmode="numeric"
+        placeholder="5000"
+        formControlName="cost"
+        errorText="Set a cost of at least 1 point."
+      />
+      <ion-button type="submit" expand="block">Add treat</ion-button>
+    </form>
+
+    @if (vm.history.length > 0) {
+      <section aria-labelledby="history-title" class="history">
+        <h2 id="history-title" class="text-small strong muted">Last cashed in</h2>
+        @for (entry of vm.history; track entry.id) {
+          <div class="spread text-body">
+            <span>{{ entry.label }}</span><span class="strong">{{ entry.cost }}</span>
+          </div>
+        }
+      </section>
+    }
+  </div>
+</ion-content>
