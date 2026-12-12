@@ -1,0 +1,57 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+
+  &.done {
+    border-color: var(--quest-line);
+  }
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-icon-tile);
+  height: var(--size-icon-tile);
+  color: var(--quest);
+  background: var(--quest-soft);
+  border-radius: var(--radius-tile);
+  font-size: var(--size-icon);
+
+  &.food {
+    color: var(--food);
+    background: var(--food-soft);
+  }
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.points {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+
+  &.earned {
+    color: var(--quest);
+  }
+}
+
+.tick {
+  color: var(--quest);
+  font-size: var(--size-icon);
+}

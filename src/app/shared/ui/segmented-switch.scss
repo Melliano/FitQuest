@@ -1,0 +1,35 @@
+@use 'theme/focus';
+@use 'theme/typography';
+
+.switch {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--track);
+  border-radius: var(--radius-control);
+}
+
+.segment {
+  @include typography.text-caption;
+
+  min-height: var(--space-10);
+  padding: 0 var(--space-1);
+  color: var(--ink-muted);
+  font-weight: var(--font-weight-semibold);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-tile);
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+
+  &.on {
+    color: var(--ink);
+    font-weight: var(--font-weight-bold);
+    background: var(--card);
+    box-shadow: var(--shadow-segment);
+  }
+}

@@ -1,0 +1,11 @@
+<div
+  class="track"
+  [class.lg]="size() === 'lg'"
+  role="progressbar"
+  aria-valuemin="0"
+  aria-valuemax="100"
+  [attr.aria-valuenow]="percent()"
+  [attr.aria-label]="label()"
+>
+  <div class="fill" [class.over]="tone() === 'over'" [style.width]="$width()"></div>
+</div>

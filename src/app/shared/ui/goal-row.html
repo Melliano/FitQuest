@@ -1,0 +1,30 @@
+@let row = goal();
+<div class="row card" [class.done]="row.isDone">
+  <div class="tile" [class.food]="row.tone === 'food'">
+    <ion-icon [icon]="row.icon" aria-hidden="true" />
+  </div>
+  <div class="text">
+    <div class="spread">
+      <span class="text-body strong">{{ row.title }}</span>
+      @if (row.percent !== undefined) {
+        <span class="text-body points" [class.earned]="row.isDone">{{ row.points }}</span>
+      }
+    </div>
+    @if (row.percent !== undefined) {
+      <app-progress-bar
+        [percent]="row.percent"
+        [label]="row.title"
+        [tone]="row.tone === 'food' && !row.isDone ? 'over' : 'quest'"
+      />
+    }
+    <span class="text-caption muted">{{ row.detail }}{{ row.isDone ? ' · done' : '' }}</span>
+  </div>
+  @if (row.percent === undefined) {
+    <div class="end">
+      <span class="text-title points" [class.earned]="row.isDone">{{ row.points }}</span>
+      @if (row.isDone) {
+        <ion-icon class="tick" [icon]="icons.done" aria-label="Done" role="img" />
+      }
+    </div>
+  }
+</div>

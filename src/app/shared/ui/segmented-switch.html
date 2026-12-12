@@ -1,0 +1,18 @@
+<div
+  class="switch"
+  role="group"
+  [attr.aria-label]="ariaLabel()"
+  [style.--count]="$segments().length"
+>
+  @for (segment of $segments(); track segment.id) {
+    <button
+      class="segment"
+      type="button"
+      [class.on]="segment.isSelected"
+      [attr.aria-pressed]="segment.isSelected"
+      (click)="choose(segment.id)"
+    >
+      {{ segment.label }}
+    </button>
+  }
+</div>
