@@ -1,0 +1,84 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.points {
+  color: var(--quest);
+  font-family: var(--font-display);
+}
+
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--food);
+  font-weight: var(--font-weight-bold);
+  background: var(--food-soft);
+  white-space: nowrap;
+  border-radius: var(--radius-pill);
+}
+
+.periods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.period {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bonus {
+  align-items: center;
+  padding: var(--space-3);
+}
+
+.accent {
+  color: var(--banner-accent);
+  font-family: var(--font-display);
+}
+
+.heading {
+  margin-bottom: var(--space-2);
+}
+
+.treat {
+  align-items: center;
+  padding: var(--space-3);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.food {
+  color: var(--food);
+}
+
+.block {
+  display: block;
+}
+
+.end {
+  text-align: right;
+}

@@ -1,0 +1,40 @@
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  color: var(--ink);
+  text-align: center;
+  background: var(--card);
+  border: var(--border-control) solid var(--edge);
+  border-radius: var(--radius-tile);
+
+  &.done {
+    background: var(--quest-soft);
+    border-color: var(--quest-line);
+  }
+
+  &.today {
+    color: var(--on-quest);
+    background: var(--quest);
+    border-color: var(--quest);
+  }
+}
+
+.letter {
+  font-weight: var(--font-weight-bold);
+}
+
+.tag {
+  white-space: pre-line;
+}
