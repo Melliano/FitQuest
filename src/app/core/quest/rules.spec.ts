@@ -1,0 +1,171 @@
+import {
+  aLift,
+  aQuest,
+  aRun,
+  calories,
+  day,
+  TODAY,
+  weighIn,
+} from '../../../testing/builders/quest';
+import { dailyGoals, earnedIn, monthlyGoals, weeklyGoals } from './rules';
+
+function goal(set: ReturnType<typeof dailyGoals>, id: string) {
+  const found = set.goals.find((g) => g.id === id);
+  if (!found) {
+    throw new Error(`No goal ${id}`);
+  }
+  return found;
+}
+
+describe('points rules', () => {
+  describe('daily goals', () => {
+    it('earns 10 points per km on a run day', () => {
+      const data = aQuest({ workouts: [aRun('2026-12-12', 5.2, 1900)] });
+
+      const session = goal(dailyGoals(data, TODAY, TODAY), 'session');
+
+      expect(session).toMatchObject({
+        isDone: true,
+        points: 52,
+        title: 'Run day · 5.2 km',
+        detail: '31:40',
+      });
+    });
+
+    it('does not count a lift on a run day', () => {
+      const data = aQuest({ workouts: [aLift('2026-12-12')] });
+
+      expect(goal(dailyGoals(data, TODAY, TODAY), 'session').isDone).toBe(false);
+    });
+
+    it('earns 60 points for any lift on a lifting day', () => {
+      const data = aQuest({ workouts: [aLift('2026-12-07', 'back-biceps')] });
+
+      const session = goal(dailyGoals(data, day('2026-12-07'), TODAY), 'session');
+
+      expect(session).toMatchObject({ isDone: true, points: 60, title: 'Chest & triceps' });
+    });
+
+    it('treats the rest day as done', () => {
+      const session = goal(dailyGoals(aQuest(), day('2026-12-13'), TODAY), 'session');
+
+      expect(session).toMatchObject({ isDone: true, points: 0, title: 'Rest day' });
+    });
+
+    it("keeps today's calorie goal pending until midnight", () => {
+      const data = aQuest({ calories: [calories('2026-12-12', 1480)] });
+
+      const within = goal(dailyGoals(data, TODAY, TODAY), 'within-calories');
+
+      expect(within).toMatchObject({
+        isDone: false,
+        isPending: true,
+        detail: '270 kcal left · counts at midnight',
+      });
+    });
+
+    it('counts a past day within the goal', () => {
+      const data = aQuest({ calories: [calories('2026-12-11', 1750)] });
+
+      expect(goal(dailyGoals(data, day('2026-12-11'), TODAY), 'within-calories').isDone).toBe(true);
+    });
+
+    it('does not count a day over the goal', () => {
+      const data = aQuest({ calories: [calories('2026-12-11', 1751)] });
+
+      const within = goal(dailyGoals(data, day('2026-12-11'), TODAY), 'within-calories');
+
+      expect(within).toMatchObject({ isDone: false, detail: '1 kcal over' });
+    });
+
+    it('adds the 50 point bonus when all three are done', () => {
+      const data = aQuest({
+        workouts: [aRun('2026-12-10', 5, 1800)],
+        calories: [calories('2026-12-10', 1600)],
+      });
+
+      const set = dailyGoals(data, day('2026-12-10'), TODAY);
+
+      expect(set.isBonusEarned).toBe(true);
+      expect(earnedIn(set)).toBe(50 + 10 + 30 + 50);
+    });
+  });
+
+  describe('weekly goals', () => {
+    it('needs both 3 runs and 15 km for the run goal', () => {
+      const short = aQuest({
+        workouts: [aRun('2026-12-08', 4), aRun('2026-12-10', 4), aRun('2026-12-12', 4)],
+      });
+      const long = aQuest({
+        workouts: [aRun('2026-12-08', 5), aRun('2026-12-10', 5), aRun('2026-12-12', 5)],
+      });
+
+      expect(goal(weeklyGoals(short, TODAY, TODAY), 'runs').isDone).toBe(false);
+      expect(goal(weeklyGoals(long, TODAY, TODAY), 'runs').isDone).toBe(true);
+    });
+
+    it('only counts workouts from Monday to Sunday', () => {
+      const data = aQuest({
+        workouts: [
+          aLift('2026-12-06'),
+          aLift('2026-12-07'),
+          aLift('2026-12-09'),
+          aLift('2026-12-14'),
+        ],
+      });
+
+      expect(goal(weeklyGoals(data, TODAY, TODAY), 'lifts').have).toBe(2);
+    });
+
+    it('earns the 150 point bonus when all five are done', () => {
+      const week = [
+        '2026-12-07',
+        '2026-12-08',
+        '2026-12-09',
+        '2026-12-10',
+        '2026-12-11',
+        '2026-12-12',
+        '2026-12-13',
+      ];
+      const data = aQuest({
+        workouts: [
+          aLift('2026-12-07'),
+          aLift('2026-12-09'),
+          aLift('2026-12-11'),
+          aRun('2026-12-08', 5),
+          aRun('2026-12-10', 5),
+          aRun('2026-12-12', 5),
+        ],
+        calories: week.map((d) => calories(d, 1600)),
+        weighIns: [weighIn('2026-12-07', 85), weighIn('2026-12-12', 84.6)],
+      });
+
+      const set = weeklyGoals(data, day('2026-12-13'), day('2026-12-14'));
+
+      expect(set.isBonusEarned).toBe(true);
+      expect(earnedIn(set)).toBe(100 + 100 + 40 + 80 + 20 + 150);
+    });
+  });
+
+  describe('monthly goals', () => {
+    it('measures weight lost from the last weigh-in before the month', () => {
+      const data = aQuest({
+        weighIns: [
+          weighIn('2026-11-28', 86),
+          weighIn('2026-12-05', 85.1),
+          weighIn('2026-12-12', 84.6),
+        ],
+      });
+
+      const loss = goal(monthlyGoals(data, TODAY, TODAY), 'weight-loss');
+
+      expect(loss).toMatchObject({ have: 1.4, isDone: false, detail: '1.4 of 2 kg' });
+    });
+
+    it('needs calories logged on every day of the month', () => {
+      const data = aQuest({ calories: [calories('2026-12-01')] });
+
+      expect(goal(monthlyGoals(data, TODAY, TODAY), 'logged')).toMatchObject({ have: 1, need: 31 });
+    });
+  });
+});
