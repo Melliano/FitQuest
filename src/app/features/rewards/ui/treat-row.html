@@ -1,0 +1,19 @@
+@let vm = treat();
+<div class="row card" [class.ready]="vm.isReady">
+  <div class="text">
+    <span class="text-body strong">{{ vm.title }}</span>
+    <app-progress-bar
+      [percent]="vm.percent"
+      [label]="vm.title"
+      [tone]="vm.isReady ? 'quest' : 'over'"
+    />
+    <span class="text-small muted">{{ vm.detail }}</span>
+  </div>
+  @if (vm.isReady) {
+    <button type="button" class="redeem text-title" (click)="redeem.emit(vm.id)">
+      {{ vm.cost }}
+    </button>
+  } @else {
+    <span class="text-title cost">{{ vm.cost }}</span>
+  }
+</div>
