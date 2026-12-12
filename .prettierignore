@@ -1,0 +1,10 @@
+dist/
+android/
+ios/
+.angular/
+coverage/
+package-lock.json
+src/app/core/api/generated/
+src/theme/tokens.css
+src/theme/typography.scss
+docs/design/screens/

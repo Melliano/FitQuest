@@ -1,0 +1,80 @@
+// Maps the design tokens onto Ionic's theme variables (docs/architecture.md §6.3, step 1).
+// Every value here is a token, so light and dark mode both come from tokens.css.
+
+@use 'typography';
+
+// Ionic's `-shade` and `-tint` variants: 12% towards black and 10% towards white.
+@mixin ion-color($name, $token, $contrast) {
+  --ion-color-#{$name}: var(--#{$token});
+  --ion-color-#{$name}-rgb: var(--#{$token}-rgb);
+  --ion-color-#{$name}-contrast: var(--#{$contrast});
+  --ion-color-#{$name}-contrast-rgb: var(--#{$contrast}-rgb);
+  --ion-color-#{$name}-shade: color-mix(in srgb, var(--#{$token}), black 12%);
+  --ion-color-#{$name}-tint: color-mix(in srgb, var(--#{$token}), white 10%);
+}
+
+:root {
+  --ion-font-family: var(--font-body);
+  --ion-background-color: var(--paper);
+  --ion-background-color-rgb: var(--paper-rgb);
+  --ion-text-color: var(--ink);
+  --ion-text-color-rgb: var(--ink-rgb);
+  --ion-border-color: var(--edge);
+  --ion-padding: var(--space-4);
+  --ion-margin: var(--space-4);
+
+  @include ion-color(primary, quest, on-quest); // the one action colour
+  @include ion-color(secondary, food, card); // calorie missions
+  @include ion-color(medium, ink-muted, card);
+  @include ion-color(light, card, ink);
+  @include ion-color(dark, ink, card);
+
+  // Status colours: always shown with an icon and words, never colour alone.
+  @include ion-color(success, success, card);
+  @include ion-color(warning, warning, card);
+  @include ion-color(danger, danger, card);
+
+  --ion-card-background: var(--card);
+  --ion-item-background: var(--card);
+  --ion-toolbar-background: var(--paper);
+  --ion-toolbar-border-color: var(--paper);
+  --ion-tab-bar-background: var(--card);
+  --ion-tab-bar-background-focused: var(--card);
+  --ion-tab-bar-border-color: var(--edge);
+  --ion-tab-bar-color: var(--ink-muted);
+  --ion-tab-bar-color-selected: var(--quest);
+
+  @for $i from 1 through 19 {
+    $step: $i * 50;
+
+    --ion-background-color-step-#{$step}: color-mix(
+      in srgb,
+      var(--paper),
+      var(--ink) #{$step * 0.1%}
+    );
+    --ion-text-color-step-#{$step}: color-mix(in srgb, var(--ink), var(--paper) #{$step * 0.1%});
+    --ion-color-step-#{$step}: var(--ion-background-color-step-#{$step});
+  }
+}
+
+ion-tab-button {
+  @include typography.text-tiny;
+
+  font-weight: var(--font-weight-semibold);
+}
+
+ion-button {
+  @include typography.text-title;
+
+  --border-radius: var(--radius-control);
+  --box-shadow: none;
+
+  min-height: var(--size-cta);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+ion-header ion-toolbar {
+  --padding-start: var(--space-1);
+  --padding-end: var(--space-1);
+}

@@ -1,0 +1,37 @@
+// Shared surfaces from the FitQuest design: white cards with a 1px edge, and the dark banner.
+
+@mixin card {
+  background: var(--card);
+  border: var(--border-edge) solid var(--edge);
+  border-radius: var(--radius-card);
+}
+
+@mixin banner {
+  color: var(--on-banner);
+  background: var(--banner);
+  border-radius: var(--radius-card);
+}
+
+.card {
+  @include card;
+}
+
+.banner {
+  @include banner;
+}
+
+// Two text runs pushed apart on one line ("This week's plan … 3 lifts · 3 runs").
+.spread {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.strong {
+  font-weight: var(--font-weight-semibold);
+}

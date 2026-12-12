@@ -1,0 +1,98 @@
+/* typography.scss: GENERATED from tokens.json by `npm run tokens:sync`. Do not edit by hand. */
+
+/* The big number inside the calorie ring. */
+@mixin text-hero {
+  font-family: var(--font-display);
+  font-size: 38px;
+  line-height: 44px;
+  font-weight: 700;
+}
+
+/* One per screen: the page title. */
+@mixin text-display {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 35px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+/* Headline numbers: total points, points to earn, number inputs. */
+@mixin text-stat {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}
+
+/* Card titles, button labels and points on rows. */
+@mixin text-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+/* Row titles and running text (row titles at semibold). */
+@mixin text-body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 400;
+}
+
+/* Sub-lines under rows, the date above a title. */
+@mixin text-caption {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+/* Field labels, chips and notes. */
+@mixin text-small {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
+
+/* Tab labels, chart axes and the week plan. */
+@mixin text-tiny {
+  font-family: var(--font-body);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 400;
+}
+
+.text-hero {
+  @include text-hero;
+}
+
+.text-display {
+  @include text-display;
+}
+
+.text-stat {
+  @include text-stat;
+}
+
+.text-title {
+  @include text-title;
+}
+
+.text-body {
+  @include text-body;
+}
+
+.text-caption {
+  @include text-caption;
+}
+
+.text-small {
+  @include text-small;
+}
+
+.text-tiny {
+  @include text-tiny;
+}

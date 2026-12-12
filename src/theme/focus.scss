@@ -1,0 +1,7 @@
+// The keyboard focus ring for controls: chips, buttons, swatches and switches.
+// Use it inside `&:focus-visible`, so it only shows for keyboard users.
+
+@mixin focus-ring($colour: var(--quest), $style: solid) {
+  outline: var(--border-focus) $style $colour;
+  outline-offset: var(--border-focus-offset);
+}

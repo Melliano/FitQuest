@@ -1,0 +1,73 @@
+{
+  "extends": ["stylelint-config-standard-scss"],
+  "plugins": ["stylelint-declaration-strict-value"],
+  "rules": {
+    "scale-unlimited/declaration-strict-value": [
+      [
+        "/color$/",
+        "fill",
+        "stroke",
+        "background",
+        "padding",
+        "/^padding-/",
+        "margin",
+        "/^margin-/",
+        "gap",
+        "row-gap",
+        "column-gap",
+        "inset",
+        "font",
+        "font-size",
+        "font-weight",
+        "font-family",
+        "line-height",
+        "letter-spacing",
+        "border-radius",
+        "box-shadow",
+        "rotate",
+        "outline",
+        "outline-offset"
+      ],
+      {
+        "ignoreFunctions": false,
+        "ignoreValues": [
+          "0",
+          "auto",
+          "inherit",
+          "initial",
+          "unset",
+          "none",
+          "transparent",
+          "currentcolor",
+          "100%",
+          "/^calc\\(.*var\\(--/"
+        ],
+        "disableFix": true,
+        "message": "Use a design token (var(--\u2026)) for \"${property}\", not \"${value}\". See docs/architecture.md \u00a76."
+      }
+    ],
+    "selector-pseudo-element-disallowed-list": [
+      ["ng-deep"],
+      {
+        "message": "::ng-deep is not allowed (docs/architecture.md \u00a76.3)."
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/theme/**", "src/styles.scss"],
+      "rules": {
+        "scale-unlimited/declaration-strict-value": null
+      }
+    }
+  ],
+  "ignoreFiles": [
+    "dist/**",
+    "android/**",
+    "ios/**",
+    "coverage/**",
+    "node_modules/**",
+    "src/theme/tokens.css",
+    "src/theme/typography.scss"
+  ]
+}
