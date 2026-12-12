@@ -1,0 +1,46 @@
+import { assertNever } from '@shared/util/assert-never';
+import type { CardioActivity, LiftSession, PlannedSession } from '@core/models/quest.models';
+
+export function liftLabel(session: LiftSession): string {
+  switch (session) {
+    case 'chest-triceps':
+      return 'Chest & triceps';
+    case 'back-biceps':
+      return 'Back & biceps';
+    case 'shoulders-legs':
+      return 'Shoulders & legs';
+    default:
+      return assertNever(session);
+  }
+}
+
+export function cardioLabel(activity: CardioActivity): string {
+  switch (activity) {
+    case 'run':
+      return 'Run';
+    case 'walk':
+      return 'Walk';
+    case 'cycle':
+      return 'Cycle';
+    default:
+      return assertNever(activity);
+  }
+}
+
+/** The two-line tag in the week plan: "Chest\nTris", "Run", "Rest". */
+export function planTag(session: PlannedSession): string {
+  switch (session) {
+    case 'chest-triceps':
+      return 'Chest\nTris';
+    case 'back-biceps':
+      return 'Back\nBis';
+    case 'shoulders-legs':
+      return 'Shldrs\nLegs';
+    case 'run':
+      return 'Run';
+    case 'rest':
+      return 'Rest';
+    default:
+      return assertNever(session);
+  }
+}
