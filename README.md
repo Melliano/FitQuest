@@ -12,6 +12,15 @@ yourself.
 
 Everything is stored on the device (browser local storage). There is no account or server.
 
+## Screens
+
+| Today                                           | Calories                                              | Log                                         | Goals                                           | Rewards                                             |
+| ----------------------------------------------- | ----------------------------------------------------- | ------------------------------------------- | ----------------------------------------------- | --------------------------------------------------- |
+| ![Today](docs/screenshots/today-light.png)      | ![Calories](docs/screenshots/calories-light.png)      | ![Log](docs/screenshots/log-light.png)      | ![Goals](docs/screenshots/goals-light.png)      | ![Rewards](docs/screenshots/rewards-light.png)      |
+| ![Today, dark](docs/screenshots/today-dark.png) | ![Calories, dark](docs/screenshots/calories-dark.png) | ![Log, dark](docs/screenshots/log-dark.png) | ![Goals, dark](docs/screenshots/goals-dark.png) | ![Rewards, dark](docs/screenshots/rewards-dark.png) |
+
+Screenshots use sample data.
+
 ## Getting started
 
 ```bash
