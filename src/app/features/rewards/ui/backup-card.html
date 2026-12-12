@@ -1,0 +1,18 @@
+<section class="card backup" aria-labelledby="backup-title">
+  <h2 id="backup-title" class="text-title">Your data</h2>
+  <p class="text-caption muted">
+    Everything lives on this phone only. Save a backup to Files or iCloud Drive now and then.
+  </p>
+  <div class="actions">
+    <ion-button fill="outline" (click)="backup.emit()">Back up</ion-button>
+    <ion-button fill="clear" (click)="picker.click()">Restore</ion-button>
+  </div>
+  <input
+    #picker
+    class="picker"
+    type="file"
+    accept="application/json,.json"
+    aria-label="Backup file"
+    (change)="picked(picker)"
+  />
+</section>

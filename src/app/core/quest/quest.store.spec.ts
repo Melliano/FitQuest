@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
 import { aQuest, TODAY } from '../../../testing/builders/quest';
+import { toBackup } from './backup';
 import { toEntryId } from './defaults';
 import {
   createQuestRepositoryMock,
@@ -71,11 +72,36 @@ describe('QuestStore', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
+  it('exports a backup named after today', () => {
+    expect(setup().exportBackup().fileName).toBe('fitquest-backup-2026-12-12.json');
+  });
+
   it('adds a treat', () => {
     const store = setup(aQuest({ treats: [] }));
 
     store.addTreat('Headphones', 5000);
 
     expect(store.$data().treats).toEqual([{ id: 'id-1', title: 'Headphones', cost: 5000 }]);
+  });
+
+  it('restores a backup and saves it', () => {
+    const store = setup(aQuest({ treats: [] }));
+    const backup = toBackup(
+      aQuest({ treats: [{ id: toEntryId('t'), title: 'Coffee', cost: 10 }] }),
+      TODAY,
+    );
+
+    expect(store.importBackup(backup.text)).toBe('imported');
+    expect(store.$data().treats).toEqual([{ id: 't', title: 'Coffee', cost: 10 }]);
+    expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
+  });
+
+  it('keeps the data when a backup is unreadable', () => {
+    const data = aQuest();
+    const store = setup(data);
+
+    expect(store.importBackup('not a backup')).toBe('unreadable');
+    expect(store.$data()).toBe(data);
+    expect(repository.save).not.toHaveBeenCalled();
   });
 });
