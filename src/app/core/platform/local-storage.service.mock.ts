@@ -5,6 +5,7 @@ export function createLocalStorageServiceMock() {
   return {
     read: vi.fn<LocalStorageService['read']>().mockReturnValue(undefined),
     write: vi.fn<LocalStorageService['write']>(),
+    requestPersistence: vi.fn<LocalStorageService['requestPersistence']>().mockResolvedValue(true),
   } satisfies Partial<LocalStorageService>;
 }
 

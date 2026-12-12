@@ -3,6 +3,7 @@ import type { PointsPreview } from '@core/models/points.models';
 import type { EntryId, QuestData, QuestEntryDraft, Treat } from '@core/models/quest.models';
 import { ClockService } from '@core/platform/clock.service';
 import { emptyQuest, toEntryId } from './defaults';
+import { parseBackup, toBackup, type QuestBackup } from './backup';
 import { applyEntry, redeemTreat, type RedeemResult } from './entries';
 import { previewPoints } from './preview';
 import { pointsSummary } from './totals';
@@ -63,6 +64,21 @@ export class QuestStore {
   removeTreat(treatId: EntryId): void {
     const data = this.$data();
     this.commit({ ...data, treats: data.treats.filter((t) => t.id !== treatId) });
+  }
+
+  /** Everything, as a file to keep somewhere safe. */
+  exportBackup(): QuestBackup {
+    return toBackup(this.$data(), this.$today());
+  }
+
+  /** Replaces all data with a backup file's. Leaves the data alone if the file isn't one. */
+  importBackup(text: string): 'imported' | 'unreadable' {
+    const data = parseBackup(text);
+    if (data === undefined) {
+      return 'unreadable';
+    }
+    this.commit(data);
+    return 'imported';
   }
 
   load(): void {

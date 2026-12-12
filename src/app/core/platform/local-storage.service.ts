@@ -24,4 +24,19 @@ export class LocalStorageService {
   write(key: string, value: unknown): void {
     localStorage.setItem(key, JSON.stringify(value));
   }
+
+  /**
+   * Asks the browser not to clear FitQuest's data when the device runs low on space. Browsers
+   * may say no; that's fine, it only lowers the risk.
+   */
+  async requestPersistence(): Promise<boolean> {
+    if (!('storage' in navigator) || typeof navigator.storage.persist !== 'function') {
+      return false;
+    }
+    try {
+      return await navigator.storage.persist();
+    } catch {
+      return false;
+    }
+  }
 }
