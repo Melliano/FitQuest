@@ -1,0 +1,25 @@
+@let vm = chart();
+<section class="chart-card card" aria-labelledby="week-title">
+  <div class="spread">
+    <h2 id="week-title" class="text-title">This week</h2>
+    <span class="text-small strong muted">{{ vm.summary }}</span>
+  </div>
+  <div role="img" [attr.aria-label]="vm.label">
+    <div class="chart">
+      <div class="goal-line" [style.bottom.%]="vm.goalPercent"></div>
+      @for (bar of vm.bars; track bar.date) {
+        <div class="bar" [class]="bar.state" [style.height.%]="bar.percent"></div>
+      }
+    </div>
+    <div class="letters" aria-hidden="true">
+      @for (bar of vm.bars; track bar.date) {
+        <span class="text-tiny strong muted">{{ bar.letter }}</span>
+      }
+    </div>
+  </div>
+  <div class="legend text-tiny muted" aria-hidden="true">
+    <span><i class="key within"></i>{{ vm.withinLabel }}</span>
+    <span><i class="key over"></i>Over</span>
+    <span><i class="key line"></i>Goal</span>
+  </div>
+</section>

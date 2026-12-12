@@ -1,0 +1,38 @@
+@use 'theme/typography';
+
+.ring {
+  display: block;
+  width: var(--size-ring);
+  height: var(--size-ring);
+}
+
+circle {
+  fill: none;
+  stroke-width: 16;
+}
+
+.track {
+  stroke: var(--quest-soft);
+}
+
+.fill {
+  stroke: var(--quest);
+  stroke-linecap: round;
+
+  &.over {
+    stroke: var(--over);
+  }
+}
+
+.value {
+  @include typography.text-hero;
+
+  fill: var(--ink);
+}
+
+.caption {
+  @include typography.text-caption;
+
+  fill: var(--ink-muted);
+  font-weight: var(--font-weight-semibold);
+}

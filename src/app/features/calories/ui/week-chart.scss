@@ -1,0 +1,80 @@
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+h2 {
+  margin: 0;
+}
+
+.chart,
+.letters {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.chart {
+  position: relative;
+  align-items: end;
+  height: var(--size-chart);
+}
+
+.letters {
+  margin-top: var(--space-1);
+  text-align: center;
+}
+
+.goal-line {
+  position: absolute;
+  inset-inline: 0;
+  border-top: var(--border-control) dashed var(--goal-line);
+}
+
+.bar {
+  width: 100%;
+  background: var(--quest);
+  border-radius: var(--radius-bar) var(--radius-bar) 0 0;
+
+  &.over {
+    background: var(--over);
+  }
+
+  &.today {
+    background: var(--quest-line);
+  }
+
+  &.empty {
+    background: transparent;
+  }
+}
+
+.legend {
+  display: flex;
+  gap: var(--space-4);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}
+
+.key {
+  width: var(--space-3);
+  height: var(--space-3);
+  background: var(--quest);
+  border-radius: var(--radius-bar);
+
+  &.over {
+    background: var(--over);
+  }
+
+  &.line {
+    height: 0;
+    background: transparent;
+    border-top: var(--border-control) dashed var(--goal-line);
+  }
+}

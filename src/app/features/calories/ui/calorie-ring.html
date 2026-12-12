@@ -1,0 +1,17 @@
+@let vm = ring();
+<svg class="ring" viewBox="0 0 176 176" role="img" [attr.aria-label]="vm.label">
+  <circle class="track" cx="88" cy="88" [attr.r]="radius" />
+  @if (vm.percent > 0) {
+    <circle
+      class="fill"
+      [class.over]="vm.isOver"
+      cx="88"
+      cy="88"
+      [attr.r]="radius"
+      [attr.stroke-dasharray]="$dash()"
+      transform="rotate(-90 88 88)"
+    />
+  }
+  <text class="value" x="88" y="92" text-anchor="middle">{{ vm.value }}</text>
+  <text class="caption" x="88" y="116" text-anchor="middle">{{ vm.caption }}</text>
+</svg>
