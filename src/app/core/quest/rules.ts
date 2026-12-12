@@ -1,0 +1,353 @@
+/**
+ * Points rules (the "How goals and points work" note on the FitQuest design canvas). Every function
+ * here is pure: it takes the saved data and today's date and works everything out again, so nothing
+ * about points is ever stored and the rules can change without migrating data.
+ */
+import type { GoalProgress, GoalSet } from '@core/models/points.models';
+import type { CalorieDay, QuestData, Workout } from '@core/models/quest.models';
+import type { IsoDate } from '@shared/models/iso-date.models';
+import {
+  addDays,
+  dayRange,
+  daysInMonth,
+  startOfMonth,
+  startOfWeek,
+  weekdayOf,
+} from '@shared/util/dates';
+import { formatDuration, formatNumber, formatOneDecimal } from '@shared/util/format';
+import { assertNever } from '@shared/util/assert-never';
+import { liftLabel } from './labels';
+
+export const POINTS = {
+  lift: 60,
+  runPerKm: 10,
+  logCalories: 10,
+  withinCalories: 30,
+  dailyBonus: 50,
+  weekly: { lifts: 100, runs: 100, within: 80, logged: 40, weighIns: 20, bonus: 150 },
+  monthly: { lifts: 300, runs: 300, within: 250, logged: 150, weightLoss: 200, bonus: 500 },
+  milestone: { first5k: 250, first10k: 500, lose5kg: 300, withinStreak: 200, goalWeight: 1000 },
+  perLevel: 500,
+} as const;
+
+export const TARGETS = {
+  weekly: { lifts: 3, runs: 3, runKm: 15, withinDays: 5, weighIns: 2 },
+  monthly: { lifts: 12, runs: 12, runKm: 60, withinDays: 20, lossKg: 2 },
+  milestone: { lossKg: 5, withinStreak: 7 },
+} as const;
+
+// ---------- Looking things up ----------
+
+export function workoutsBetween(data: QuestData, from: IsoDate, to: IsoDate): readonly Workout[] {
+  return data.workouts.filter((w) => w.date >= from && w.date <= to);
+}
+
+export function runsOf(workouts: readonly Workout[]): readonly { km: number; seconds: number }[] {
+  return workouts.flatMap((w) =>
+    w.kind === 'cardio' && w.activity === 'run'
+      ? [{ km: w.distanceKm, seconds: w.durationSeconds }]
+      : [],
+  );
+}
+
+function liftCount(workouts: readonly Workout[]): number {
+  return workouts.filter((w) => w.kind === 'lift').length;
+}
+
+export function sum(values: readonly number[]): number {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+/** One decimal place, to keep floating-point dust out of km and kg. */
+export function round1(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+export function caloriesOn(data: QuestData, day: IsoDate): CalorieDay | undefined {
+  return data.calories.find((c) => c.date === day);
+}
+
+/** A day counts as within the goal only once it's over. */
+export function isWithinGoal(data: QuestData, day: IsoDate, today: IsoDate): boolean {
+  const logged = caloriesOn(data, day);
+  return day < today && logged !== undefined && logged.kcal <= data.settings.calorieGoal;
+}
+
+export function goal(
+  fields: Omit<GoalProgress, 'isDone' | 'isPending'> & { isPending?: boolean },
+): GoalProgress {
+  return { ...fields, isDone: fields.have >= fields.need, isPending: fields.isPending ?? false };
+}
+
+export function goalSet(
+  period: GoalSet['period'],
+  goals: readonly GoalProgress[],
+  bonus: number,
+): GoalSet {
+  return { period, goals, bonus, isBonusEarned: goals.every((g) => g.isDone) };
+}
+
+// ---------- Daily ----------
+
+function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
+  const planned = data.settings.plan[weekdayOf(day)];
+  const done = workoutsBetween(data, day, day);
+  switch (planned) {
+    case 'rest':
+      return goal({
+        id: 'session',
+        title: 'Rest day',
+        points: 0,
+        have: 1,
+        need: 1,
+        detail: 'Recovery counts too',
+        tone: 'training',
+        icon: 'rest',
+      });
+    case 'run': {
+      const runs = runsOf(done);
+      const km = round1(sum(runs.map((r) => r.km)));
+      const seconds = sum(runs.map((r) => r.seconds));
+      return goal({
+        id: 'session',
+        title: km > 0 ? `Run day · ${formatOneDecimal(km)} km` : 'Run day',
+        points: Math.round(km * POINTS.runPerKm),
+        have: km > 0 ? 1 : 0,
+        need: 1,
+        detail: km > 0 ? formatDuration(seconds) : `+${POINTS.runPerKm} per km`,
+        tone: 'training',
+        icon: 'run',
+      });
+    }
+    case 'chest-triceps':
+    case 'back-biceps':
+    case 'shoulders-legs':
+      return goal({
+        id: 'session',
+        title: liftLabel(planned),
+        points: POINTS.lift,
+        have: Math.min(1, liftCount(done)),
+        need: 1,
+        detail: 'Lifting session',
+        tone: 'training',
+        icon: 'lift',
+      });
+    default:
+      return assertNever(planned);
+  }
+}
+
+export function dailyGoals(data: QuestData, day: IsoDate, today: IsoDate): GoalSet {
+  const goalKcal = data.settings.calorieGoal;
+  const logged = caloriesOn(data, day);
+  const isToday = day === today;
+  const within = isWithinGoal(data, day, today);
+  let withinDetail: string;
+  if (logged === undefined) {
+    withinDetail = 'Log your calories first';
+  } else if (logged.kcal > goalKcal) {
+    withinDetail = `${formatNumber(logged.kcal - goalKcal)} kcal over`;
+  } else if (isToday) {
+    withinDetail = `${formatNumber(goalKcal - logged.kcal)} kcal left · counts at midnight`;
+  } else {
+    withinDetail = `${formatNumber(logged.kcal)} kcal`;
+  }
+  return goalSet(
+    'daily',
+    [
+      sessionGoal(data, day),
+      goal({
+        id: 'log-calories',
+        title: isToday ? "Log today's calories" : 'Log calories',
+        points: POINTS.logCalories,
+        have: logged === undefined ? 0 : 1,
+        need: 1,
+        detail:
+          logged === undefined ? 'From your food app' : `${formatNumber(logged.kcal)} kcal logged`,
+        tone: 'food',
+        icon: 'calories',
+      }),
+      goal({
+        id: 'within-calories',
+        title: `Stay within ${formatNumber(goalKcal)} kcal`,
+        points: POINTS.withinCalories,
+        have: within ? 1 : 0,
+        need: 1,
+        detail: withinDetail,
+        isPending: isToday && logged !== undefined && logged.kcal <= goalKcal,
+        tone: 'food',
+        icon: 'calories',
+      }),
+    ],
+    POINTS.dailyBonus,
+  );
+}
+
+// ---------- Weekly and monthly ----------
+
+function countDays(days: readonly IsoDate[], test: (day: IsoDate) => boolean): number {
+  return days.filter(test).length;
+}
+
+function runGoal(
+  workouts: readonly Workout[],
+  runsNeeded: number,
+  kmNeeded: number,
+  points: number,
+): GoalProgress {
+  const runs = runsOf(workouts);
+  const km = round1(sum(runs.map((r) => r.km)));
+  // Both halves matter, so progress is the weaker of the two.
+  const progress = Math.min(runs.length / runsNeeded, km / kmNeeded, 1);
+  return goal({
+    id: 'runs',
+    title: `${runsNeeded} runs, ${kmNeeded} km in total`,
+    points,
+    have: progress,
+    need: 1,
+    detail: `${runs.length} of ${runsNeeded} runs · ${formatOneDecimal(km)} of ${kmNeeded} km`,
+    tone: 'training',
+    icon: 'run',
+  });
+}
+
+export function weeklyGoals(data: QuestData, day: IsoDate, today: IsoDate): GoalSet {
+  const from = startOfWeek(day);
+  const to = addDays(from, 6);
+  const days = dayRange(from, to);
+  const workouts = workoutsBetween(data, from, to);
+  const lifts = liftCount(workouts);
+  const within = countDays(days, (d) => isWithinGoal(data, d, today));
+  const logged = countDays(days, (d) => caloriesOn(data, d) !== undefined);
+  const weighIns = data.weighIns.filter((w) => w.date >= from && w.date <= to).length;
+  const t = TARGETS.weekly;
+  const p = POINTS.weekly;
+  return goalSet(
+    'weekly',
+    [
+      goal({
+        id: 'lifts',
+        title: `${t.lifts} lifting sessions`,
+        points: p.lifts,
+        have: lifts,
+        need: t.lifts,
+        detail: `${lifts} of ${t.lifts}`,
+        tone: 'training',
+        icon: 'lift',
+      }),
+      runGoal(workouts, t.runs, t.runKm, p.runs),
+      goal({
+        id: 'logged',
+        title: 'Log calories all 7 days',
+        points: p.logged,
+        have: logged,
+        need: 7,
+        detail: `${logged} of 7 days`,
+        tone: 'food',
+        icon: 'calories',
+      }),
+      goal({
+        id: 'within',
+        title: `Within ${formatNumber(data.settings.calorieGoal)} kcal on ${t.withinDays} days`,
+        points: p.within,
+        have: within,
+        need: t.withinDays,
+        detail: `${within} of ${t.withinDays} days`,
+        tone: 'food',
+        icon: 'calories',
+      }),
+      goal({
+        id: 'weigh-ins',
+        title: 'Weigh in twice',
+        points: p.weighIns,
+        have: weighIns,
+        need: t.weighIns,
+        detail: `${weighIns} of ${t.weighIns}`,
+        tone: 'training',
+        icon: 'scale',
+      }),
+    ],
+    p.bonus,
+  );
+}
+
+/** Weight lost since the month began: from the last weigh-in before it (or its first) to the latest. */
+function lossInMonth(data: QuestData, from: IsoDate, to: IsoDate): number {
+  const sorted = [...data.weighIns].sort((a, b) => a.date.localeCompare(b.date));
+  const before = sorted.filter((w) => w.date < from).at(-1);
+  const inMonth = sorted.filter((w) => w.date >= from && w.date <= to);
+  const baseline = before ?? inMonth[0];
+  const latest = inMonth.at(-1);
+  return baseline && latest ? Math.max(0, round1(baseline.kg - latest.kg)) : 0;
+}
+
+export function monthlyGoals(data: QuestData, day: IsoDate, today: IsoDate): GoalSet {
+  const from = startOfMonth(day);
+  const length = daysInMonth(day);
+  const to = addDays(from, length - 1);
+  const days = dayRange(from, to);
+  const workouts = workoutsBetween(data, from, to);
+  const lifts = liftCount(workouts);
+  const within = countDays(days, (d) => isWithinGoal(data, d, today));
+  const logged = countDays(days, (d) => caloriesOn(data, d) !== undefined);
+  const lost = lossInMonth(data, from, to);
+  const t = TARGETS.monthly;
+  const p = POINTS.monthly;
+  return goalSet(
+    'monthly',
+    [
+      goal({
+        id: 'lifts',
+        title: `Lift ${t.lifts} times`,
+        points: p.lifts,
+        have: lifts,
+        need: t.lifts,
+        detail: `${lifts} of ${t.lifts}`,
+        tone: 'training',
+        icon: 'lift',
+      }),
+      {
+        ...runGoal(workouts, t.runs, t.runKm, p.runs),
+        title: `Run ${t.runs} times, ${t.runKm} km`,
+      },
+      goal({
+        id: 'logged',
+        title: 'Log calories every day',
+        points: p.logged,
+        have: logged,
+        need: length,
+        detail: `${logged} of ${length} days`,
+        tone: 'food',
+        icon: 'calories',
+      }),
+      goal({
+        id: 'within',
+        title: `Within ${formatNumber(data.settings.calorieGoal)} kcal on ${t.withinDays} days`,
+        points: p.within,
+        have: within,
+        need: t.withinDays,
+        detail: `${within} of ${t.withinDays} days`,
+        tone: 'food',
+        icon: 'calories',
+      }),
+      goal({
+        id: 'weight-loss',
+        title: `Lose ${t.lossKg} kg this month`,
+        points: p.weightLoss,
+        have: lost,
+        need: t.lossKg,
+        detail: `${formatOneDecimal(lost)} of ${t.lossKg} kg`,
+        tone: 'training',
+        icon: 'scale',
+      }),
+    ],
+    p.bonus,
+  );
+}
+
+// ---------- Totals for one period ----------
+
+export function earnedIn(set: GoalSet): number {
+  const goals = sum(set.goals.filter((g) => g.isDone).map((g) => g.points));
+  return goals + (set.isBonusEarned ? set.bonus : 0);
+}
