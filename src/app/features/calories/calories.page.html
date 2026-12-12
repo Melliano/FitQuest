@@ -1,0 +1,35 @@
+@let vm = $vm();
+<ion-header class="ion-no-border">
+  <app-page-title title="Calories" [eyebrow]="vm.date" />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <section class="summary card">
+      <app-calorie-ring [ring]="vm.ring" />
+      <span class="text-body strong status" [class.over]="vm.isOver">{{ vm.status }}</span>
+      <span class="text-caption muted">{{ vm.reward }}</span>
+    </section>
+
+    <form class="entry card" [formGroup]="form" (ngSubmit)="save()">
+      <label class="text-caption strong muted" for="kcal">Today's total from your food app</label>
+      <div class="row">
+        <ion-input
+          id="kcal"
+          class="number"
+          type="number"
+          inputmode="numeric"
+          fill="outline"
+          mode="md"
+          aria-label="Today's total in kcal"
+          formControlName="kcal"
+          errorText="Type today's total, like 1480."
+        />
+        <ion-button type="submit" class="update">Update</ion-button>
+      </div>
+      <span class="text-small muted">{{ logReward }}</span>
+    </form>
+
+    <app-week-chart [chart]="vm.chart" />
+  </div>
+</ion-content>
