@@ -1,0 +1,40 @@
+@let vm = $vm();
+<ion-header class="ion-no-border">
+  <app-page-title title="Goals" [eyebrow]="vm.date">
+    <div page-title-end class="weight">
+      <span class="text-small strong muted">{{ vm.weightLabel }}</span>
+      <span class="text-title">
+        {{ vm.weight }}
+        @if (vm.change; as change) {
+          <span class="text-caption change">{{ change }}</span>
+        }
+      </span>
+    </div>
+  </app-page-title>
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <app-segmented-switch
+      ariaLabel="Goal period"
+      [options]="periods"
+      [value]="$period()"
+      (valueChange)="choose($event)"
+    />
+
+    <div class="banner summary spread">
+      <span>
+        <span class="text-body strong block">{{ vm.heading }}</span>
+        <span class="text-small soft">{{ vm.when }}</span>
+      </span>
+      <span class="end">
+        <span class="text-title accent block">{{ vm.done }}</span>
+        <span class="text-small soft">{{ vm.bonus }}</span>
+      </span>
+    </div>
+
+    @for (goal of vm.goals; track goal.id) {
+      <app-goal-row [goal]="goal" />
+    }
+  </div>
+</ion-content>
