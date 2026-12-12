@@ -2,6 +2,7 @@ import {
   type ApplicationConfig,
   ErrorHandler,
   inject,
+  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
@@ -11,6 +12,7 @@ import {
   withComponentInputBinding,
   withPreloading,
 } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import { provideIonicAngular } from '@ionic/angular';
 import { GlobalErrorHandler } from '@core/error/global-error-handler';
 import { ClockService } from '@core/platform/clock.service';
@@ -26,6 +28,11 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(QuestStore).load();
       inject(ClockService).watchForNewDay();
+    }),
+    // Caches the app so it opens offline once installed on the Home Screen.
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
     }),
   ],
 };

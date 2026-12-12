@@ -32,3 +32,16 @@ npm run build
 ```
 
 See [CLAUDE.md](CLAUDE.md) and [docs/](docs/) for how the code is organised.
+
+## Install on an iPhone
+
+FitQuest runs as a Home Screen web app, so no Mac or App Store is needed.
+
+1. Every push to `main` publishes the app to GitHub Pages
+   (`.github/workflows/deploy.yml`). Turn this on once in **Settings → Pages → Source: GitHub
+   Actions**.
+2. On the iPhone, open the Pages address in **Safari**, tap **Share → Add to Home Screen**.
+3. Open FitQuest from its icon. It runs full screen and works offline.
+
+Your data stays on the phone, in the Home Screen app's own storage. Deleting the icon deletes the
+data, so use the backup buttons before you do.
