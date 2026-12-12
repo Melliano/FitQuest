@@ -1,0 +1,15 @@
+<div class="grid" role="group" aria-label="What to log">
+  @for (option of options(); track option.id) {
+    <button
+      type="button"
+      class="option"
+      [class.on]="option.id === value()"
+      [class.food]="option.isFood"
+      [attr.aria-pressed]="option.id === value()"
+      (click)="valueChange.emit(option.id)"
+    >
+      <ion-icon [icon]="option.icon" aria-hidden="true" />
+      <span class="text-small strong">{{ option.label }}</span>
+    </button>
+  }
+</div>
