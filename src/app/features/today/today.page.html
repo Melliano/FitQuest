@@ -1,0 +1,65 @@
+@let vm = $vm();
+<ion-header class="ion-no-border">
+  <app-page-title title="Today's missions" [eyebrow]="vm.date">
+    <div page-title-end class="score">
+      <span class="text-stat points">{{ vm.points }}<span class="text-caption"> pts</span></span>
+      @if (vm.streak; as streak) {
+        <span class="text-small streak">
+          <ion-icon [icon]="icons.streak" aria-hidden="true" />{{ streak }}
+        </span>
+      }
+    </div>
+  </app-page-title>
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <nav class="periods" aria-label="Goal periods">
+      @for (period of vm.periods; track period.id) {
+        <a class="period card" routerLink="/goals" [queryParams]="{ period: period.id }">
+          <span class="text-small strong muted">{{ period.label }}</span>
+          <span class="text-title">{{ period.count }}</span>
+          <span class="text-tiny muted">{{ period.note }}</span>
+          <app-progress-bar [percent]="period.percent" [label]="period.label + ' progress'" />
+        </a>
+      }
+    </nav>
+
+    <section class="stack" aria-label="Today's missions">
+      @for (mission of vm.missions; track mission.id) {
+        <app-goal-row [goal]="mission" />
+      }
+      <div class="bonus banner spread">
+        <span class="text-body strong">{{ vm.bonus.label }}</span>
+        <span class="text-title accent">{{ vm.bonus.points }}</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="plan-title">
+      <div class="spread text-caption strong muted heading">
+        <span id="plan-title">This week's plan</span><span>{{ vm.weekSummary }}</span>
+      </div>
+      <app-week-plan [days]="vm.week" />
+    </section>
+
+    <section>
+      <div class="spread text-caption strong muted heading">
+        <span>{{ vm.level.label }}</span><span>{{ vm.level.toNext }}</span>
+      </div>
+      <app-progress-bar size="lg" [percent]="vm.level.percent" [label]="vm.level.label" />
+    </section>
+
+    @if (vm.nextTreat; as treat) {
+      <a class="treat card spread" routerLink="/rewards">
+        <span>
+          <span class="text-small strong food">Next treat</span>
+          <span class="text-body strong block">{{ treat.title }}</span>
+        </span>
+        <span class="end">
+          <span class="text-title points block">{{ treat.cost }}</span>
+          <span class="text-small muted">{{ treat.toGo }}</span>
+        </span>
+      </a>
+    }
+  </div>
+</ion-content>

@@ -1,0 +1,13 @@
+<ol class="week">
+  @for (day of days(); track day.date) {
+    <li
+      class="day"
+      [class.done]="day.state === 'done'"
+      [class.today]="day.state === 'today'"
+      [attr.aria-label]="day.description"
+    >
+      <span class="text-tiny letter" aria-hidden="true">{{ day.letter }}</span>
+      <span class="text-tiny tag" aria-hidden="true">{{ day.tag }}</span>
+    </li>
+  }
+</ol>

@@ -1,0 +1,157 @@
+import type { GoalProgress, GoalSet, PointsSummary } from '@core/models/points.models';
+import type { PlannedSession, QuestData } from '@core/models/quest.models';
+import { goalIconSvg } from '@core/quest/icons';
+import { planTag } from '@core/quest/labels';
+import { dailyGoals, monthlyGoals, weeklyGoals } from '@core/quest/rules';
+import type { IsoDate } from '@shared/models/iso-date.models';
+import type { GoalRowVm } from '@shared/ui/goal-row.models';
+import {
+  addDays,
+  daysBetween,
+  daysInMonth,
+  formatMonth,
+  formatShortDate,
+  startOfMonth,
+  startOfWeek,
+  weekdayOf,
+} from '@shared/util/dates';
+import { formatNumber, formatPoints, toPercent } from '@shared/util/format';
+import type { WeekPlanDayVm } from '../ui/week-plan.models';
+import type { PeriodCardVm, TodayVm } from './today.models';
+
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+export function toMissionVm(goal: GoalProgress): GoalRowVm {
+  return {
+    id: goal.id,
+    title: goal.title,
+    detail: goal.detail,
+    points: formatPoints(goal.points),
+    isDone: goal.isDone,
+    tone: goal.tone,
+    icon: goalIconSvg(goal.icon, false),
+  };
+}
+
+function doneCount(set: GoalSet): number {
+  return set.goals.filter((g) => g.isDone).length;
+}
+
+/** How far through a set: finished goals count whole, unfinished ones by their progress. */
+function setPercent(set: GoalSet): number {
+  const parts = set.goals.map((g) => (g.isDone ? 1 : Math.min(1, g.have / g.need)));
+  return toPercent(
+    parts.reduce((a, b) => a + b, 0),
+    set.goals.length,
+  );
+}
+
+function periodCards(data: QuestData, today: IsoDate): readonly PeriodCardVm[] {
+  const day = dailyGoals(data, today, today);
+  const week = weeklyGoals(data, today, today);
+  const month = monthlyGoals(data, today, today);
+  const monthEnd = addDays(startOfMonth(today), daysInMonth(today) - 1);
+  const left = daysBetween(today, monthEnd);
+  const restDay = Object.entries(data.settings.plan).find(([, s]) => s === 'rest');
+  return [
+    {
+      id: 'daily',
+      label: 'Today',
+      count: `${doneCount(day)} of ${day.goals.length}`,
+      note: 'goals done',
+      percent: setPercent(day),
+    },
+    {
+      id: 'weekly',
+      label: 'This week',
+      count: `${doneCount(week)} of ${week.goals.length}`,
+      note: restDay ? `${capitalise(restDay[0])} is rest` : 'goals done',
+      percent: setPercent(week),
+    },
+    {
+      id: 'monthly',
+      label: formatMonth(today),
+      count: `${doneCount(month)} of ${month.goals.length}`,
+      note: `${left} ${left === 1 ? 'day' : 'days'} left`,
+      percent: setPercent(month),
+    },
+  ];
+}
+
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function describe(session: PlannedSession): string {
+  return planTag(session).replace('\n', ' ').toLowerCase();
+}
+
+function weekPlan(data: QuestData, today: IsoDate): readonly WeekPlanDayVm[] {
+  const monday = startOfWeek(today);
+  return DAY_NAMES.map((name, index) => {
+    const date = addDays(monday, index);
+    const session = data.settings.plan[weekdayOf(date)];
+    const isDone = session !== 'rest' && dailyGoals(data, date, today).goals[0]?.isDone === true;
+    let state: WeekPlanDayVm['state'];
+    if (isDone) {
+      state = 'done';
+    } else if (date === today) {
+      state = 'today';
+    } else if (session === 'rest') {
+      state = 'rest';
+    } else {
+      state = date < today ? 'missed' : 'upcoming';
+    }
+    return {
+      date,
+      letter: name.charAt(0),
+      tag: planTag(session),
+      state,
+      description: `${name}, ${describe(session)}${state === 'done' ? ', done' : ''}${state === 'today' ? ', today' : ''}`,
+    };
+  });
+}
+
+function weekSummary(data: QuestData): string {
+  const sessions = Object.values(data.settings.plan);
+  const runs = sessions.filter((s) => s === 'run').length;
+  const rests = sessions.filter((s) => s === 'rest').length;
+  const lifts = sessions.length - runs - rests;
+  return `${lifts} lifts · ${runs} runs · ${rests} rest`;
+}
+
+function nextTreat(data: QuestData, balance: number): TodayVm['nextTreat'] {
+  const next = [...data.treats].sort((a, b) => a.cost - b.cost).find((t) => t.cost > balance);
+  return next
+    ? {
+        title: next.title,
+        cost: formatNumber(next.cost),
+        toGo: `${formatNumber(next.cost - balance)} to go`,
+      }
+    : undefined;
+}
+
+export function toTodayVm(data: QuestData, summary: PointsSummary, today: IsoDate): TodayVm {
+  const day = dailyGoals(data, today, today);
+  const toNext = summary.pointsPerLevel - summary.pointsIntoLevel;
+  return {
+    date: formatShortDate(today),
+    points: formatNumber(summary.balance),
+    streak: summary.streak > 0 ? `${summary.streak}-day streak` : undefined,
+    periods: periodCards(data, today),
+    missions: day.goals.map(toMissionVm),
+    bonus: {
+      label: `Clear all ${day.goals.length} today`,
+      points: `${formatPoints(day.bonus)} bonus`,
+      isEarned: day.isBonusEarned,
+    },
+    week: weekPlan(data, today),
+    weekSummary: weekSummary(data),
+    level: {
+      label: `Level ${summary.level}`,
+      toNext: `${formatNumber(toNext)} pts to level ${summary.level + 1}`,
+      percent: toPercent(summary.pointsIntoLevel, summary.pointsPerLevel),
+    },
+    nextTreat: nextTreat(data, summary.balance),
+  };
+}

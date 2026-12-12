@@ -4,6 +4,10 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./core/layout/tabs.page').then((m) => m.TabsPage),
-    children: [],
+    children: [
+      { path: 'today', loadChildren: () => import('./features/today/today.routes') },
+      { path: '', redirectTo: 'today', pathMatch: 'full' },
+    ],
   },
+  { path: '**', redirectTo: 'today' },
 ];
