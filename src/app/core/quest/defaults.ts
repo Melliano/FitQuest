@@ -34,7 +34,7 @@ export function toEntryId(value: string): EntryId {
 
 export const DEFAULT_TREATS: readonly Treat[] = [
   treat('treat-lie-in', 'Lie-in Sunday', 800),
-  treat('treat-takeaway', 'Takeaway night', 1500),
+  treat('treat-takeaway', 'Takeaway night', 2500),
   treat('treat-cinema', 'Cinema night', 3000),
   treat('treat-trainers', 'New running trainers', 8000),
   treat('treat-spa', 'Spa day', 12000),
