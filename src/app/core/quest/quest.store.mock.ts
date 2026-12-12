@@ -1,0 +1,27 @@
+import { computed, signal, type Provider } from '@angular/core';
+import type { QuestData } from '@core/models/quest.models';
+import { emptyQuest } from './defaults';
+import { pointsSummary } from './totals';
+import { QuestStore } from './quest.store';
+
+export function createQuestStoreMock(data: QuestData = emptyQuest(), today = '2026-12-12') {
+  const $data = signal(data);
+  const $today = signal(today as QuestData['calories'][number]['date']);
+  return {
+    $data,
+    $today,
+    $summary: computed(() => pointsSummary($data(), $today())),
+    load: vi.fn<QuestStore['load']>(),
+    preview: vi.fn<QuestStore['preview']>().mockReturnValue({ lines: [], total: 0 }),
+    log: vi.fn<QuestStore['log']>().mockReturnValue({ lines: [], total: 0 }),
+    redeem: vi.fn<QuestStore['redeem']>().mockReturnValue({ status: 'not-found' }),
+    addTreat: vi.fn<QuestStore['addTreat']>(),
+    removeTreat: vi.fn<QuestStore['removeTreat']>(),
+  } satisfies Partial<QuestStore>;
+}
+
+export type QuestStoreMock = ReturnType<typeof createQuestStoreMock>;
+
+export function provideQuestStoreMock(mock = createQuestStoreMock()): Provider {
+  return { provide: QuestStore, useValue: mock };
+}

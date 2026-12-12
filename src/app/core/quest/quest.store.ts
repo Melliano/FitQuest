@@ -1,0 +1,80 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import type { PointsPreview } from '@core/models/points.models';
+import type { EntryId, QuestData, QuestEntryDraft, Treat } from '@core/models/quest.models';
+import { ClockService } from '@core/platform/clock.service';
+import { emptyQuest, toEntryId } from './defaults';
+import { applyEntry, redeemTreat, type RedeemResult } from './entries';
+import { previewPoints } from './preview';
+import { pointsSummary } from './totals';
+import { QuestRepository } from './quest.repository';
+
+/**
+ * The one owner of FitQuest's data (§4.2). It's app-wide (`root`) because every tab reads the same
+ * points, entries and treats. Business rules live in the pure functions beside it.
+ */
+@Injectable({ providedIn: 'root' })
+export class QuestStore {
+  private readonly repository = inject(QuestRepository);
+  private readonly clock = inject(ClockService);
+
+  private readonly $dataState = signal<QuestData>(emptyQuest());
+
+  /** The saved data. `load()` fills it at start-up (app.config.ts). */
+  readonly $data = this.$dataState.asReadonly();
+  readonly $today = this.clock.$today;
+  readonly $summary = computed(() => pointsSummary(this.$data(), this.$today()));
+
+  /** What logging `draft` today would earn, without saving it. */
+  preview(draft: QuestEntryDraft): PointsPreview {
+    const before = this.$data();
+    const after = applyEntry(before, draft, this.$today(), this.newId());
+    return previewPoints(before, after, this.$today());
+  }
+
+  log(draft: QuestEntryDraft): PointsPreview {
+    const before = this.$data();
+    const after = applyEntry(before, draft, this.$today(), this.newId());
+    const earned = previewPoints(before, after, this.$today());
+    this.commit(after);
+    return earned;
+  }
+
+  redeem(treatId: EntryId): RedeemResult {
+    const result = redeemTreat(
+      this.$data(),
+      treatId,
+      this.$summary().balance,
+      this.$today(),
+      this.newId(),
+    );
+    if (result.status === 'redeemed') {
+      this.commit(result.data);
+    }
+    return result;
+  }
+
+  addTreat(title: string, cost: number): Treat {
+    const treat: Treat = { id: this.newId(), title, cost };
+    const data = this.$data();
+    this.commit({ ...data, treats: [...data.treats, treat] });
+    return treat;
+  }
+
+  removeTreat(treatId: EntryId): void {
+    const data = this.$data();
+    this.commit({ ...data, treats: data.treats.filter((t) => t.id !== treatId) });
+  }
+
+  load(): void {
+    this.$dataState.set(this.repository.load());
+  }
+
+  private commit(data: QuestData): void {
+    this.$dataState.set(data);
+    this.repository.save(data);
+  }
+
+  private newId(): EntryId {
+    return toEntryId(this.clock.newId());
+  }
+}
