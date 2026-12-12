@@ -1,0 +1,97 @@
+<ion-header class="ion-no-border">
+  <app-page-title title="Log a mission" />
+</ion-header>
+
+<ion-content>
+  <form class="page" [formGroup]="form" (ngSubmit)="complete()">
+    <app-activity-picker [options]="options" [value]="$option()" (valueChange)="choose($event)" />
+
+    @switch ($fields()) {
+      @case ('cardio') {
+        <div class="pair">
+          <ion-input
+            class="number"
+            label="Distance (km)"
+            labelPlacement="stacked"
+            fill="outline"
+            mode="md"
+            type="number"
+            inputmode="decimal"
+            placeholder="5.2"
+            formControlName="distanceKm"
+          />
+          <ion-input
+            class="number"
+            label="Time"
+            labelPlacement="stacked"
+            fill="outline"
+            mode="md"
+            inputmode="numeric"
+            placeholder="31:40"
+            formControlName="time"
+            helperText="Minutes:seconds"
+          />
+        </div>
+      }
+      @case ('calories') {
+        <ion-input
+          class="number"
+          label="Today's total (kcal)"
+          labelPlacement="stacked"
+          fill="outline"
+          mode="md"
+          type="number"
+          inputmode="numeric"
+          placeholder="1480"
+          formControlName="kcal"
+        />
+      }
+      @case ('weigh-in') {
+        <ion-input
+          class="number"
+          label="Weight (kg)"
+          labelPlacement="stacked"
+          fill="outline"
+          mode="md"
+          type="number"
+          inputmode="decimal"
+          placeholder="84.6"
+          formControlName="kg"
+        />
+      }
+      @case ('lift') {}
+    }
+
+    @if ($fields() === 'cardio' || $fields() === 'lift') {
+      <div class="field">
+        <span class="text-small strong muted" id="effort-label">Effort</span>
+        <app-segmented-switch
+          ariaLabel="Effort"
+          [options]="efforts"
+          [value]="form.controls.effort.value"
+          (valueChange)="chooseEffort($event)"
+        />
+      </div>
+    }
+
+    <section class="preview card" aria-live="polite">
+      @if ($preview(); as preview) {
+        @for (line of preview.lines; track line.id) {
+          <div class="spread text-body">
+            <span>{{ line.label }}</span>
+            <span class="strong" [class.milestone]="line.isMilestone">{{ line.points }}</span>
+          </div>
+        }
+        <div class="rule"></div>
+        <div class="spread">
+          <span class="text-caption strong muted">You'll earn</span>
+          <span class="text-stat total">{{ preview.total }}</span>
+        </div>
+      } @else {
+        <span class="text-caption muted">Fill in the details to see the points it earns.</span>
+      }
+    </section>
+
+    <ion-button type="submit" expand="block" [disabled]="!$draft()">Complete mission</ion-button>
+  </form>
+</ion-content>
