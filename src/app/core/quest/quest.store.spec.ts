@@ -1,0 +1,81 @@
+import { TestBed } from '@angular/core/testing';
+import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
+import { aQuest, TODAY } from '../../../testing/builders/quest';
+import { toEntryId } from './defaults';
+import {
+  createQuestRepositoryMock,
+  provideQuestRepositoryMock,
+  type QuestRepositoryMock,
+} from './quest.repository.mock';
+import { QuestStore } from './quest.store';
+
+describe('QuestStore', () => {
+  let repository: QuestRepositoryMock;
+
+  function setup(data = aQuest()) {
+    repository = createQuestRepositoryMock();
+    repository.load.mockReturnValue(data);
+    TestBed.configureTestingModule({
+      providers: [
+        provideQuestRepositoryMock(repository),
+        provideClockServiceMock(createClockServiceMock(TODAY)),
+      ],
+    });
+    const store = TestBed.inject(QuestStore);
+    store.load();
+    return store;
+  }
+
+  it('loads the saved data', () => {
+    const data = aQuest({ treats: [] });
+
+    expect(setup(data).$data()).toBe(data);
+  });
+
+  it('previews points without saving anything', () => {
+    const store = setup();
+
+    const preview = store.preview({ kind: 'calories', kcal: 1480 });
+
+    expect(preview.total).toBe(10);
+    expect(store.$data().calories).toEqual([]);
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('saves a logged entry and updates the balance', () => {
+    const store = setup();
+
+    const earned = store.log({ kind: 'calories', kcal: 1480 });
+
+    expect(earned.total).toBe(10);
+    expect(store.$summary().balance).toBe(10);
+    expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
+  });
+
+  it('spends points on a treat it can afford', () => {
+    const store = setup(aQuest({ treats: [{ id: toEntryId('t'), title: 'Coffee', cost: 10 }] }));
+    store.log({ kind: 'calories', kcal: 1480 });
+
+    const result = store.redeem(toEntryId('t'));
+
+    expect(result.status).toBe('redeemed');
+    expect(store.$summary().balance).toBe(0);
+  });
+
+  it('does not save when a treat costs too much', () => {
+    const store = setup(
+      aQuest({ treats: [{ id: toEntryId('t'), title: 'Spa day', cost: 12000 }] }),
+    );
+
+    expect(store.redeem(toEntryId('t')).status).toBe('not-enough-points');
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('adds a treat', () => {
+    const store = setup(aQuest({ treats: [] }));
+
+    store.addTreat('Headphones', 5000);
+
+    expect(store.$data().treats).toEqual([{ id: 'id-1', title: 'Headphones', cost: 5000 }]);
+  });
+});

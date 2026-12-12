@@ -1,6 +1,8 @@
 import {
   type ApplicationConfig,
   ErrorHandler,
+  inject,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import {
@@ -11,6 +13,8 @@ import {
 } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { GlobalErrorHandler } from '@core/error/global-error-handler';
+import { ClockService } from '@core/platform/clock.service';
+import { QuestStore } from '@core/quest/quest.store';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -19,5 +23,9 @@ export const appConfig: ApplicationConfig = {
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     provideIonicAngular({ mode: 'ios' }),
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
+    provideAppInitializer(() => {
+      inject(QuestStore).load();
+      inject(ClockService).watchForNewDay();
+    }),
   ],
 };
