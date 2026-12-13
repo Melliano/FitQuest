@@ -14,18 +14,13 @@ import {
 } from '@ionic/angular';
 import { ToastService } from '@core/error/toast.service';
 import { backLink } from '@core/layout/back-link';
+import { PACES, paceOptions } from '@core/quest/pace';
 import { QuestStore } from '@core/quest/quest.store';
 import { PageTitle } from '@shared/ui/page-title';
 import { SegmentedSwitch } from '@shared/ui/segmented-switch';
 import type { SegmentOption } from '@shared/ui/segmented-switch.models';
 import { bodyWeightInputUnit } from '@shared/util/units';
-import {
-  paceOptions,
-  PACES,
-  toGoalPlanVm,
-  toWeightGoal,
-  toWeightGoalForm,
-} from './data/weight-goal.mappers';
+import { toGoalPlanVm, toWeightGoal, toWeightGoalForm } from './data/weight-goal.mappers';
 import type { AimBy, WeightGoalFormValue } from './data/weight.models';
 
 const AIMS: readonly (SegmentOption & { readonly id: AimBy })[] = [

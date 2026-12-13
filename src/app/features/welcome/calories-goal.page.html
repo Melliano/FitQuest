@@ -1,0 +1,39 @@
+<ion-header class="ion-no-border">
+  <app-step-header
+    [step]="3"
+    [total]="total"
+    title="Calories a day"
+    intro="The daily total you want to stay within."
+    [backHref]="back"
+  />
+</ion-header>
+
+<ion-content>
+  <form class="page" [formGroup]="form" (ngSubmit)="finish()">
+    <ion-input
+      class="number"
+      label="Daily calorie goal (kcal)"
+      labelPlacement="stacked"
+      fill="outline"
+      mode="md"
+      type="number"
+      inputmode="numeric"
+      formControlName="kcal"
+      errorText="Type a daily total."
+    />
+
+    <app-segmented-switch
+      ariaLabel="Quick picks"
+      [options]="picks"
+      [value]="$picked()"
+      (valueChange)="pick($event)"
+    />
+
+    <p class="text-caption muted">
+      Use your food app's target. You type one total a day from it, and staying under this earns +30
+      a day.
+    </p>
+
+    <ion-button class="next" type="submit" expand="block" [disabled]="!$kcal()">Finish</ion-button>
+  </form>
+</ion-content>

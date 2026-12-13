@@ -1,67 +1,57 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NavController, provideIonicAngular } from '@ionic/angular';
-import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
-import { getButton } from '../../../testing/dom';
+import { getButton, typeInto } from '../../../testing/dom';
+import {
+  createOnboardingStoreMock,
+  provideOnboardingStoreMock,
+} from './data/onboarding.store.mock';
 import { WelcomePage } from './welcome.page';
 
 describe('WelcomePage', () => {
   async function setup() {
-    const store = createQuestStoreMock();
+    const onboarding = createOnboardingStoreMock();
     TestBed.configureTestingModule({
-      providers: [provideIonicAngular(), provideRouter([]), provideQuestStoreMock(store)],
+      providers: [provideIonicAngular(), provideRouter([]), provideOnboardingStoreMock(onboarding)],
     });
     const fixture = TestBed.createComponent(WelcomePage);
     const navigate = vi
-      .spyOn(TestBed.inject(NavController), 'navigateRoot')
+      .spyOn(TestBed.inject(NavController), 'navigateForward')
       .mockResolvedValue(true);
     await fixture.whenStable();
-    return { fixture, element: fixture.nativeElement as HTMLElement, store, navigate };
+    return { fixture, element: fixture.nativeElement as HTMLElement, onboarding, navigate };
   }
 
-  /** Types into the weight fields, in order: today's weight, then the goal. */
-  function type(root: HTMLElement, ...values: readonly string[]): void {
-    const inputs = [...root.querySelectorAll<HTMLIonInputElement>('ion-input')];
-    values.forEach((value, i) => {
-      const input = inputs[i];
-      if (!input) {
-        throw new Error(`No weight field ${i + 1}.`);
-      }
-      input.value = value;
-      input.dispatchEvent(new CustomEvent('ionInput', { detail: { value } }));
-    });
-  }
+  it('waits for both weights before going on', async () => {
+    const { fixture, element, onboarding } = await setup();
 
-  it('waits for both weights before it can start', async () => {
-    const { fixture, element, store } = await setup();
-
-    type(element, '92.4');
+    typeInto(element, '92.4');
     await fixture.whenStable();
-    getButton(element, 'Start').click();
+    getButton(element, 'Next').click();
     await fixture.whenStable();
 
-    expect(store.setUp).not.toHaveBeenCalled();
+    expect(onboarding.update).not.toHaveBeenCalled();
   });
 
-  it('sets up with both weights in kg and opens Today', async () => {
-    const { fixture, element, store, navigate } = await setup();
+  it('keeps both weights in kg and goes on to the pace', async () => {
+    const { fixture, element, onboarding, navigate } = await setup();
 
-    type(element, '92.4', '85');
+    typeInto(element, '92.4', '85');
     await fixture.whenStable();
-    getButton(element, 'Start').click();
+    getButton(element, 'Next').click();
     await fixture.whenStable();
 
-    expect(store.setUp).toHaveBeenCalledExactlyOnceWith(92.4, 85);
-    expect(navigate).toHaveBeenCalledWith('/today');
+    expect(onboarding.update).toHaveBeenCalledExactlyOnceWith({
+      weights: { currentKg: 92.4, goalKg: 85 },
+    });
+    expect(navigate).toHaveBeenCalledWith('/welcome/pace');
   });
 
   it('switches the unit weights are typed in', async () => {
-    const { element, store } = await setup();
+    const { element, onboarding } = await setup();
 
     getButton(element, 'lb').click();
 
-    expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({
-      units: { bodyWeight: 'lb', lifts: 'kg', distance: 'km' },
-    });
+    expect(onboarding.update).toHaveBeenCalledExactlyOnceWith({ bodyWeightUnit: 'lb' });
   });
 });
