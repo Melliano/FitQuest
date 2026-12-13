@@ -1,4 +1,5 @@
-import type { WeightGoalAim } from '@core/models/quest.models';
+import type { EntryId, LiftSession, WeekPlan, WeightGoalAim } from '@core/models/quest.models';
+import type { CheckItem } from '@shared/ui/check-list.models';
 import type { WeightUnit } from '@shared/models/units.models';
 
 /** What the weight step's form holds: weights as typed, in kg or pounds. */
@@ -19,6 +20,17 @@ export interface OnboardingDraft {
   readonly weights: WelcomeWeights | undefined;
   readonly weightGoalAim: WeightGoalAim;
   readonly calorieGoal: number;
+  readonly plan: WeekPlan;
+  /** The starter exercises kept so far: every one, until some are unticked. */
+  readonly exerciseIds: readonly EntryId[];
+}
+
+/** One lift day's card on the lifts step: "Chest & triceps", "Mon · 3 picked". */
+export interface LiftGroupVm {
+  readonly session: LiftSession;
+  readonly title: string;
+  readonly note: string;
+  readonly items: readonly CheckItem[];
 }
 
 /** The "How fast?" banner: what the chosen pace or date means. */

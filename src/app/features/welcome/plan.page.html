@@ -1,0 +1,28 @@
+<ion-header class="ion-no-border">
+  <app-step-header
+    [step]="4"
+    [total]="total"
+    title="Your week"
+    intro="What each day asks for. It sets Today’s missions."
+    [backHref]="back"
+  />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <app-chip-group
+      ariaLabel="Start from"
+      [options]="presets"
+      [value]="$preset()"
+      (valueChange)="choosePreset($event)"
+    />
+
+    <app-value-list ariaLabel="Week plan" [rows]="$rows()" (pressed)="changeDay($event)" />
+
+    <p class="text-caption muted">
+      {{ $summary() }}. Tap a day to change it. You can drag days around on Today later.
+    </p>
+
+    <ion-button class="next" expand="block" (click)="next()">Next</ion-button>
+  </div>
+</ion-content>

@@ -14,7 +14,7 @@ import { PacePage } from './pace.page';
 describe('PacePage', () => {
   async function setup() {
     const onboarding = createOnboardingStoreMock({
-      ...startDraft(emptyQuest().settings),
+      ...startDraft(emptyQuest()),
       weights: { currentKg: 92.4, goalKg: 85 },
     });
     TestBed.configureTestingModule({

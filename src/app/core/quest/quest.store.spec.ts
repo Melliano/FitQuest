@@ -180,6 +180,13 @@ describe('QuestStore', () => {
 
   it('sets up with a first weigh-in and every onboarding answer', async () => {
     const store = await setup();
+    const bench = toEntryId('exercise-bench-press');
+    const runsOnly = {
+      ...emptyQuest().settings.plan,
+      mon: 'run',
+      wed: 'rest',
+      fri: 'rest',
+    } as const;
 
     store.setUp({
       currentKg: 92.4,
@@ -187,6 +194,8 @@ describe('QuestStore', () => {
       weightGoalAim: { by: 'pace', kgPerWeek: 0.25 },
       calorieGoal: 2000,
       bodyWeightUnit: 'st',
+      plan: runsOnly,
+      exerciseIds: [bench],
     });
 
     expect(store.$data().weighIns).toEqual([{ date: TODAY, kg: 92.4 }]);
@@ -196,7 +205,9 @@ describe('QuestStore', () => {
       weightGoalAim: { by: 'pace', kgPerWeek: 0.25 },
       calorieGoal: 2000,
       units: { bodyWeight: 'st', lifts: 'kg', distance: 'km' },
+      plan: runsOnly,
     });
+    expect(store.$data().exercises.map((e) => e.id)).toEqual([bench]);
     expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
   });
 

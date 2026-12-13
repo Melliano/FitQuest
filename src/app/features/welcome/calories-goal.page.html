@@ -9,7 +9,7 @@
 </ion-header>
 
 <ion-content>
-  <form class="page" [formGroup]="form" (ngSubmit)="finish()">
+  <form class="page" [formGroup]="form" (ngSubmit)="next()">
     <ion-input
       class="number"
       label="Daily calorie goal (kcal)"
@@ -34,6 +34,6 @@
       a day.
     </p>
 
-    <ion-button class="next" type="submit" expand="block" [disabled]="!$kcal()">Finish</ion-button>
+    <ion-button class="next" type="submit" expand="block" [disabled]="!$kcal()">Next</ion-button>
   </form>
 </ion-content>

@@ -16,6 +16,8 @@ export default [
         path: 'calories',
         loadComponent: () => import('./calories-goal.page').then((m) => m.CaloriesGoalPage),
       },
+      { path: 'plan', loadComponent: () => import('./plan.page').then((m) => m.PlanPage) },
+      { path: 'lifts', loadComponent: () => import('./lifts.page').then((m) => m.LiftsPage) },
     ],
   },
 ] satisfies Routes;

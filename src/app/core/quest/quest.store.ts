@@ -174,8 +174,10 @@ export class QuestStore {
     const settings = withWeight.settings;
     this.commit({
       ...withWeight,
+      exercises: withWeight.exercises.filter((e) => setup.exerciseIds.includes(e.id)),
       settings: {
         ...settings,
+        plan: setup.plan,
         startWeightKg: setup.currentKg,
         goalWeightKg: setup.goalKg,
         weightGoalAim: setup.weightGoalAim,

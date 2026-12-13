@@ -16,23 +16,22 @@ describe('CaloriesGoalPage', () => {
     });
     const fixture = TestBed.createComponent(CaloriesGoalPage);
     const navigate = vi
-      .spyOn(TestBed.inject(NavController), 'navigateRoot')
+      .spyOn(TestBed.inject(NavController), 'navigateForward')
       .mockResolvedValue(true);
     await fixture.whenStable();
     return { fixture, element: fixture.nativeElement as HTMLElement, onboarding, navigate };
   }
 
-  it('saves a picked goal with everything else and opens Today', async () => {
+  it('keeps a picked goal and moves on to the week plan', async () => {
     const { fixture, element, onboarding, navigate } = await setup();
 
     getButton(element, '2,000').click();
     await fixture.whenStable();
-    getButton(element, 'Finish').click();
+    getButton(element, 'Next').click();
     await fixture.whenStable();
 
     expect(onboarding.update).toHaveBeenCalledExactlyOnceWith({ calorieGoal: 2000 });
-    expect(onboarding.finish).toHaveBeenCalledOnce();
-    expect(navigate).toHaveBeenCalledWith('/today');
+    expect(navigate).toHaveBeenCalledWith('/welcome/plan');
   });
 
   it('takes a typed goal', async () => {
@@ -40,19 +39,9 @@ describe('CaloriesGoalPage', () => {
 
     typeInto(element, '1840');
     await fixture.whenStable();
-    getButton(element, 'Finish').click();
+    getButton(element, 'Next').click();
     await fixture.whenStable();
 
     expect(onboarding.update).toHaveBeenCalledExactlyOnceWith({ calorieGoal: 1840 });
-  });
-
-  it('starts over if the weights were never given', async () => {
-    const { fixture, element, onboarding, navigate } = await setup();
-    onboarding.finish.mockReturnValue(false);
-
-    getButton(element, 'Finish').click();
-    await fixture.whenStable();
-
-    expect(navigate).toHaveBeenCalledWith('/welcome');
   });
 });

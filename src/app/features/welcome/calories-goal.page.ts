@@ -7,7 +7,7 @@ import { StepHeader } from '@shared/ui/step-header';
 import { OnboardingStore } from './data/onboarding.store';
 import { CALORIE_PICKS, ONBOARDING_STEPS, stepHref, toCalorieGoal } from './data/welcome.mappers';
 
-/** Onboarding step 3: the daily calorie goal, typed or picked. Finish saves everything. */
+/** Onboarding step 3: the daily calorie goal, typed or picked. */
 @Component({
   selector: 'app-calories-goal-page',
   imports: [
@@ -44,14 +44,13 @@ export class CaloriesGoalPage {
     this.form.controls.kcal.setValue(Number(id));
   }
 
-  protected async finish(): Promise<void> {
+  protected async next(): Promise<void> {
     const calorieGoal = this.$kcal();
     if (calorieGoal === undefined) {
       this.form.markAllAsTouched();
       return;
     }
     this.onboarding.update({ calorieGoal });
-    const saved = this.onboarding.finish();
-    await this.nav.navigateRoot(saved ? '/today' : stepHref(''));
+    await this.nav.navigateForward(stepHref('plan'));
   }
 }
