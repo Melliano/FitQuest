@@ -100,5 +100,6 @@ export function emptyQuest(): QuestData {
     weighIns: [],
     treats: DEFAULT_TREATS,
     redemptions: [],
+    restDays: [],
   };
 }

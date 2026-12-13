@@ -35,6 +35,16 @@
           >
             <app-goal-row [goal]="mission" />
           </a>
+        } @else if (mission.isRestToggle) {
+          <button
+            type="button"
+            class="mission"
+            [attr.aria-pressed]="mission.isDone"
+            [attr.aria-label]="mission.title + ', ' + mission.detail"
+            (click)="toggleRest()"
+          >
+            <app-goal-row [goal]="mission" />
+          </button>
         } @else {
           <app-goal-row [goal]="mission" />
         }

@@ -36,6 +36,25 @@ describe('TodayPage', () => {
     expect(getByText(element, '302')).toBeTruthy();
   });
 
+  function getButtonByLabel(root: HTMLElement, label: string): HTMLElement {
+    const button = root.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
+    if (!button) {
+      throw new Error(`No button "${label}".`);
+    }
+    return button;
+  }
+
+  it('marks a rest day as rested when it is tapped', async () => {
+    const data = aQuest();
+    const { element, store } = await setup(
+      aQuest({ settings: { ...data.settings, plan: { ...data.settings.plan, sat: 'rest' } } }),
+    );
+
+    getButtonByLabel(element, 'Rest day, Tap once you’ve taken it easy').click();
+
+    expect(store.toggleRestToday).toHaveBeenCalledOnce();
+  });
+
   it('checks the date each time the tab is shown', async () => {
     const { fixture, clock } = await setup();
 

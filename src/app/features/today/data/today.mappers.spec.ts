@@ -32,6 +32,19 @@ describe('toTodayVm', () => {
     expect(vm().weight).toBeUndefined();
   });
 
+  it('makes a rest day a tap to mark rather than a link', () => {
+    const data = aQuest();
+    const rest = aQuest({
+      settings: { ...data.settings, plan: { ...data.settings.plan, sat: 'rest' } },
+    });
+
+    const [session] = vm(rest).missions;
+
+    expect(session).toMatchObject({ title: 'Rest day', isDone: false, isRestToggle: true });
+    expect(session?.link).toBeUndefined();
+    expect(vm().missions[0]?.isRestToggle).toBe(false);
+  });
+
   it('links staying within calories to Calories once calories are logged too', () => {
     const today = vm(aQuest({ calories: [calories('2026-12-12', 2100)] }));
 
