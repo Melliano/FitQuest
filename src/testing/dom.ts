@@ -25,3 +25,16 @@ export function getByText(root: HTMLElement, text: string): HTMLElement {
   }
   return innermost;
 }
+
+/** Types into the Ionic inputs under `root`, in order: the first value into the first input. */
+export function typeInto(root: HTMLElement, ...values: readonly string[]): void {
+  const inputs = [...root.querySelectorAll<HTMLIonInputElement>('ion-input')];
+  values.forEach((value, i) => {
+    const input = inputs[i];
+    if (!input) {
+      throw new Error(`No input ${i + 1}. Inputs found: ${inputs.length}.`);
+    }
+    input.value = value;
+    input.dispatchEvent(new CustomEvent('ionInput', { detail: { value } }));
+  });
+}

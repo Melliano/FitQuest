@@ -1,0 +1,15 @@
+<div
+  class="progress"
+  role="progressbar"
+  [attr.aria-label]="$label()"
+  aria-valuemin="1"
+  [attr.aria-valuemax]="total()"
+  [attr.aria-valuenow]="step()"
+>
+  <span class="text-small strong muted label" aria-hidden="true">{{ $label() }}</span>
+  <span class="segments">
+    @for (segment of $segments(); track segment.index) {
+      <span class="segment" [class.done]="segment.isDone"></span>
+    }
+  </span>
+</div>
