@@ -402,6 +402,10 @@ A component goes in `shared/ui` only if it:
   follow the iPhone's silent switch. Vibration is Capacitor Haptics in the iPhone app
   (`core/platform/haptics.service.ts`) and does nothing in Safari.
 - Settings › Sounds and vibration turns each off (`settings.feedback`, storage version 5).
+- **Unticking**: a done mission on Today that came from something logged (the session, calories,
+  the weigh-in) is a button; tapping it takes that day's entry away (`core/quest/untick.ts`) and
+  offers Undo, which puts back exactly what went. Points follow, since they're worked out. The rest
+  day toggles; lift sets untick with a second tap.
 
 ## 6. Styling and theming
 

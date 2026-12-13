@@ -19,6 +19,7 @@ export function toTreatRowVm(treat: Treat, balance: number): TreatRowVm {
 export function toRewardsVm(data: QuestData, balance: number): RewardsVm {
   return {
     points: formatNumber(balance),
+    balance,
     treats: [...data.treats].sort((a, b) => a.cost - b.cost).map((t) => toTreatRowVm(t, balance)),
     history: [...data.redemptions]
       .sort((a, b) => b.date.localeCompare(a.date))

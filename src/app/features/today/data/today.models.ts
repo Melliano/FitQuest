@@ -16,11 +16,15 @@ export interface PeriodCardVm {
 export interface MissionVm extends GoalRowVm {
   readonly link: string | undefined;
   readonly isRestToggle: boolean;
+  /** Done from something logged, so a tap unticks it (with Undo). */
+  readonly isUntickable: boolean;
 }
 
 export interface TodayVm {
   readonly date: string;
   readonly points: string;
+  /** The balance as a number, for the counter that counts to it. */
+  readonly balance: number;
   /** "5-day streak", or undefined with no streak yet. */
   readonly streak: string | undefined;
   readonly periods: readonly PeriodCardVm[];
