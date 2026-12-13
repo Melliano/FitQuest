@@ -1,0 +1,62 @@
+# Builds the web app and publishes it to GitHub Pages at https://melliano.github.io/FitQuest/.
+# One-time setup: Settings > Pages > Source: "GitHub Actions". See README "Use it on an iPhone".
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Only one deployment at a time; a newer push replaces a queued one but never cancels a live deploy.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      # The site is served from /<repo>/, so links, the manifest and the service worker need that base.
+      - name: Production build
+        run: npm run build -- --base-href "${{ steps.pages.outputs.base_path }}/"
+
+      # Pages has no SPA rewrites: serve the app for any unknown path so deep links and reloads work.
+      - name: Add SPA fallback
+        run: cp dist/fitquest/browser/index.html dist/fitquest/browser/404.html
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/fitquest/browser
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
