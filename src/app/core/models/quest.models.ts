@@ -35,6 +35,9 @@ export interface Exercise {
   readonly archived: boolean;
 }
 
+/** What the New exercise and Edit screens fill in. */
+export type ExerciseDraft = Omit<Exercise, 'id' | 'archived'>;
+
 /** One set done in a lifting session. Bodyweight sets have `kg` 0 (or the extra weight added). */
 export interface LiftSet {
   readonly exerciseId: EntryId;

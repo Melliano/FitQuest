@@ -2,8 +2,11 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import type { PointsPreview } from '@core/models/points.models';
 import type {
   EntryId,
+  Exercise,
+  ExerciseDraft,
   QuestData,
   QuestEntryDraft,
+  QuestSettings,
   Treat,
   WeekPlan,
 } from '@core/models/quest.models';
@@ -11,6 +14,7 @@ import { ClockService } from '@core/platform/clock.service';
 import { emptyQuest, toEntryId } from './defaults';
 import { parseBackup, toBackup, type QuestBackup } from './backup';
 import { applyEntry, redeemTreat, type RedeemResult } from './entries';
+import { addExercise, archiveExercise, changeSettings, updateExercise } from './exercises';
 import { changePlan } from './plan';
 import { previewPoints } from './preview';
 import { pointsSummary } from './totals';
@@ -80,6 +84,26 @@ export class QuestStore {
     if (changed !== data) {
       this.commit(changed);
     }
+  }
+
+  addExercise(draft: ExerciseDraft): Exercise['id'] {
+    const id = this.newId();
+    this.commit(addExercise(this.$data(), draft, id));
+    return id;
+  }
+
+  updateExercise(id: EntryId, draft: ExerciseDraft): void {
+    this.commit(updateExercise(this.$data(), id, draft));
+  }
+
+  /** Off the list; its history and bests stay. */
+  archiveExercise(id: EntryId): void {
+    this.commit(archiveExercise(this.$data(), id));
+  }
+
+  /** Units, theme, reminders, calorie and weight goals. The plan has `changePlan`. */
+  changeSettings(changes: Partial<Omit<QuestSettings, 'plan' | 'pastPlans'>>): void {
+    this.commit(changeSettings(this.$data(), changes));
   }
 
   /** Everything, as a file to keep somewhere safe. */

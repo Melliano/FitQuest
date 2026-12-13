@@ -126,4 +126,30 @@ describe('QuestStore', () => {
     expect(store.$data()).toBe(data);
     expect(repository.save).not.toHaveBeenCalled();
   });
+
+  it('saves a new exercise and returns its id', async () => {
+    const store = await setup();
+
+    const id = store.addExercise({
+      name: 'Romanian deadlift',
+      sessions: ['back-biceps'],
+      equipment: 'barbell',
+      trackBy: 'weight',
+      targetSets: 3,
+      targetReps: 10,
+      stepKg: 2.5,
+    });
+
+    expect(store.$data().exercises.at(-1)?.id).toBe(id);
+    expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
+  });
+
+  it('saves changed settings', async () => {
+    const store = await setup();
+
+    store.changeSettings({ theme: 'dark' });
+
+    expect(store.$data().settings.theme).toBe('dark');
+    expect(repository.save).toHaveBeenCalledOnce();
+  });
 });
