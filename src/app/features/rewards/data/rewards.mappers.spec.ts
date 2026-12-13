@@ -1,6 +1,6 @@
 import { toEntryId } from '@core/quest/defaults';
 import { aQuest, TODAY } from '../../../../testing/builders/quest';
-import { toRewardsVm, toTreatRowVm } from './rewards.mappers';
+import { toCostHint, toRewardsVm, toTreatRowVm } from './rewards.mappers';
 
 describe('rewards mappers', () => {
   const cinema = { id: toEntryId('cinema'), title: 'Cinema night', cost: 3000 };
@@ -42,5 +42,14 @@ describe('rewards mappers', () => {
     expect(vm.treats.map((t) => t.title)).toEqual(['Lie-in Sunday', 'Cinema night']);
     expect(vm.history).toEqual([{ id: 'r1', label: 'Pizza night · 12 Dec', cost: '−1,500' }]);
     expect(vm.points).toBe('900');
+  });
+
+  it.each([
+    { cost: null, hint: 'A good week earns about 1,300 points.' },
+    { cost: 800, hint: 'Less than a good week of points.' },
+    { cost: 1500, hint: 'About 1 good week of points.' },
+    { cost: 3000, hint: 'About 2 good weeks of points.' },
+  ])('describes $cost points as "$hint"', ({ cost, hint }) => {
+    expect(toCostHint(cost)).toBe(hint);
   });
 });

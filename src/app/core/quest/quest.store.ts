@@ -16,6 +16,7 @@ import { parseBackup, toBackup, type QuestBackup } from './backup';
 import { applyEntry, redeemTreat, type RedeemResult } from './entries';
 import { addExercise, archiveExercise, changeSettings, updateExercise } from './exercises';
 import { changePlan } from './plan';
+import { removeTreat, restoreTreat, updateTreat, type TreatDraft } from './treats';
 import { previewPoints } from './preview';
 import { pointsSummary } from './totals';
 import { QuestRepository } from './quest.repository';
@@ -72,9 +73,18 @@ export class QuestStore {
     return treat;
   }
 
+  /** A new name or cost. Past cash-ins keep the price paid. */
+  updateTreat(treatId: EntryId, draft: TreatDraft): void {
+    this.commit(updateTreat(this.$data(), treatId, draft));
+  }
+
   removeTreat(treatId: EntryId): void {
-    const data = this.$data();
-    this.commit({ ...data, treats: data.treats.filter((t) => t.id !== treatId) });
+    this.commit(removeTreat(this.$data(), treatId));
+  }
+
+  /** Puts back a treat that was just deleted (Undo). */
+  restoreTreat(treat: Treat): void {
+    this.commit(restoreTreat(this.$data(), treat));
   }
 
   /** Uses `plan` from today on. Past days keep the plan they had, and their points. */

@@ -106,6 +106,27 @@ describe('QuestStore', () => {
     expect(store.$data().treats).toEqual([{ id: 'id-1', title: 'Headphones', cost: 5000 }]);
   });
 
+  it('renames a treat and saves it', async () => {
+    const treat = { id: toEntryId('t'), title: 'Coffee', cost: 10 };
+    const store = await setup(aQuest({ treats: [treat] }));
+
+    store.updateTreat(treat.id, { title: 'Flat white', cost: 20 });
+
+    expect(store.$data().treats).toEqual([{ id: 't', title: 'Flat white', cost: 20 }]);
+    expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
+  });
+
+  it('deletes a treat and can put it back', async () => {
+    const treat = { id: toEntryId('t'), title: 'Coffee', cost: 10 };
+    const store = await setup(aQuest({ treats: [treat] }));
+
+    store.removeTreat(treat.id);
+    expect(store.$data().treats).toEqual([]);
+
+    store.restoreTreat(treat);
+    expect(store.$data().treats).toEqual([treat]);
+  });
+
   it('restores a backup and saves it', async () => {
     const store = await setup(aQuest({ treats: [] }));
     const backup = toBackup(

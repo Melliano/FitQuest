@@ -1,14 +1,17 @@
 @let vm = treat();
 <div class="row card" [class.ready]="vm.isReady">
-  <div class="text">
-    <span class="text-body strong">{{ vm.title }}</span>
+  <button type="button" class="text" (click)="edit.emit(vm.id)">
+    <span class="text-body strong title">
+      {{ vm.title }}
+      <ion-icon [icon]="icons.edit" aria-hidden="true" />
+    </span>
     <app-progress-bar
       [percent]="vm.percent"
       [label]="vm.title"
       [tone]="vm.isReady ? 'quest' : 'over'"
     />
     <span class="text-small muted">{{ vm.detail }}</span>
-  </div>
+  </button>
   @if (vm.isReady) {
     <button type="button" class="redeem text-title" (click)="redeem.emit(vm.id)">
       {{ vm.cost }}

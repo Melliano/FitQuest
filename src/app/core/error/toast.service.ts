@@ -8,6 +8,8 @@ import { type AppError, appErrorMessage } from './app-error';
 export type ToastTone = 'success' | 'warning' | 'danger';
 
 const durationMs = 3000;
+/** Long enough to read the message and reach the button. */
+const undoDurationMs = 5000;
 
 /** Shows short status messages. Containers and core services use it, never presentational UI (§9). */
 @Injectable({ providedIn: 'root' })
@@ -24,6 +26,24 @@ export class ToastService {
       swipeGesture: 'vertical',
     });
     await toast.present();
+  }
+
+  /**
+   * A short "done" message with an Undo button, for things that are easy to do by mistake (deleting
+   * a treat, moving a plan day). Resolves `'undo'` if the button was pressed.
+   */
+  async showUndo(message: string): Promise<'undo' | 'dismissed'> {
+    const toast = await this.toasts.create({
+      message,
+      color: 'dark',
+      duration: undoDurationMs,
+      position: 'bottom',
+      swipeGesture: 'vertical',
+      buttons: [{ text: 'Undo', role: 'undo' }],
+    });
+    await toast.present();
+    const { role } = await toast.onDidDismiss();
+    return role === 'undo' ? 'undo' : 'dismissed';
   }
 
   /** Shows an error in the app's voice; the raw cause is never shown. */
