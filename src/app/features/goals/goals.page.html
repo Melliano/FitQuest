@@ -1,20 +1,23 @@
 @let vm = $vm();
 <ion-header class="ion-no-border">
-  <app-page-title title="Goals" [eyebrow]="vm.date">
-    <div page-title-end class="weight">
-      <span class="text-small strong muted">{{ vm.weightLabel }}</span>
-      <span class="text-title">
-        {{ vm.weight }}
-        @if (vm.change; as change) {
-          <span class="text-caption change">{{ change }}</span>
-        }
-      </span>
-    </div>
-  </app-page-title>
+  <app-page-title title="Goals" [eyebrow]="vm.date" />
 </ion-header>
 
 <ion-content>
   <div class="page">
+    <nav class="cards" aria-label="Weight and lifts">
+      <a class="card hub" routerLink="weight">
+        <span class="text-small strong quest">Weight</span>
+        <span class="text-title value">{{ vm.weight.value }}</span>
+        <span class="text-tiny muted">{{ vm.weight.sub }}</span>
+      </a>
+      <a class="card hub" routerLink="lifts">
+        <span class="text-small strong quest">My lifts</span>
+        <span class="text-title value">{{ vm.lifts.value }}</span>
+        <span class="text-tiny muted">{{ vm.lifts.sub }}</span>
+      </a>
+    </nav>
+
     <app-segmented-switch
       ariaLabel="Goal period"
       [options]="periods"

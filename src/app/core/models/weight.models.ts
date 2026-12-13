@@ -35,3 +35,13 @@ export interface WeightGoalPlan {
   readonly kcalPerDay: number;
   readonly date: IsoDate;
 }
+
+/** The weight in a line, for the cards on Today and Goals. */
+export interface WeightSummary {
+  /** "84.8 kg". */
+  readonly trend: string;
+  /** "▼ 0.4 kg a week", or undefined before there's a pace. */
+  readonly pace: string | undefined;
+  /** "80.0 kg by ~7 Mar", "Goal reached", or undefined. */
+  readonly projection: string | undefined;
+}

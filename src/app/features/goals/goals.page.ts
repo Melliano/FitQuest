@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IonContent, IonHeader } from '@ionic/angular';
 import type { GoalPeriod } from '@core/models/points.models';
 import { ClockService } from '@core/platform/clock.service';
@@ -19,7 +20,7 @@ const PERIODS: readonly (SegmentOption & { readonly id: GoalPeriod })[] = [
 /** Goals: every daily, weekly, monthly and one-off goal, with progress and points. */
 @Component({
   selector: 'app-goals-page',
-  imports: [IonHeader, IonContent, PageTitle, GoalRow, SegmentedSwitch],
+  imports: [IonHeader, IonContent, RouterLink, PageTitle, GoalRow, SegmentedSwitch],
   templateUrl: './goals.page.html',
   styleUrl: './goals.page.scss',
 })

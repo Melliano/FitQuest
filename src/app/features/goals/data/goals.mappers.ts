@@ -2,7 +2,10 @@ import type { GoalPeriod, GoalProgress, GoalSet } from '@core/models/points.mode
 import type { QuestData } from '@core/models/quest.models';
 import { goalIconSvg } from '@core/quest/icons';
 import { dailyGoals, monthlyGoals, requiredGoals, weeklyGoals } from '@core/quest/rules';
+import { activeExercises } from '@core/quest/exercises';
+import { newBestsOn } from '@core/quest/strength';
 import { milestones } from '@core/quest/totals';
+import { weightSummary } from '@core/quest/weight-summary';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { GoalRowVm } from '@shared/ui/goal-row.models';
 import { assertNever } from '@shared/util/assert-never';
@@ -16,7 +19,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from '@shared/util/dates';
-import { formatNumber, formatOneDecimal, formatPoints, toPercent } from '@shared/util/format';
+import { formatNumber, formatPoints, toPercent } from '@shared/util/format';
 import type { GoalsVm } from './goals.models';
 
 const PERIODS: readonly GoalPeriod[] = ['daily', 'weekly', 'monthly', 'milestone'];
@@ -93,20 +96,45 @@ function goalsFor(period: GoalPeriod, data: QuestData, today: IsoDate): GoalSet 
   }
 }
 
+/** How far back a new best still shows on the My lifts card. */
+const RECENT_BEST_DAYS = 14;
+
+function weightCard(data: QuestData, today: IsoDate): GoalsVm['weight'] {
+  const summary = weightSummary(data, today);
+  if (summary === undefined) {
+    return { value: 'Weigh in', sub: 'Trend, goal and projection' };
+  }
+  const parts = [summary.pace, summary.projection].filter((p) => p !== undefined);
+  return {
+    value: summary.trend,
+    sub: parts.length > 0 ? parts.join(' · ') : 'Weigh in to see your pace',
+  };
+}
+
+function liftsCard(data: QuestData, today: IsoDate): GoalsVm['lifts'] {
+  const count = activeExercises(data).length;
+  const since = addDays(today, -RECENT_BEST_DAYS);
+  const days = [...new Set(data.workouts.filter((w) => w.kind === 'lift').map((w) => w.date))]
+    .filter((d) => d > since && d <= today)
+    .sort()
+    .reverse();
+  const ids = days.map((d) => newBestsOn(data, d)).find((bests) => bests.length > 0) ?? [];
+  const names = data.exercises.filter((e) => ids.includes(e.id)).map((e) => e.name);
+  return {
+    value: `${count} ${count === 1 ? 'exercise' : 'exercises'}`,
+    sub:
+      names.length > 0 ? `New best · ${names.join(', ')}` : 'Bests, history and what to lift next',
+  };
+}
+
 export function toGoalsVm(data: QuestData, period: GoalPeriod, today: IsoDate): GoalsVm {
   const set = goalsFor(period, data, today);
-  const latest = [...data.weighIns].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
-  const change = latest ? latest.kg - data.settings.startWeightKg : undefined;
   const required = requiredGoals(set);
   const done = required.filter((g) => g.isDone).length;
   return {
     date: formatShortDate(today),
-    weightLabel: `Weight · goal ${formatOneDecimal(data.settings.goalWeightKg)} kg`,
-    weight: latest ? `${formatOneDecimal(latest.kg)} kg` : 'No weigh-in yet',
-    change:
-      change === undefined || Math.abs(change) < 0.05
-        ? undefined
-        : `${change < 0 ? '−' : '+'}${formatOneDecimal(Math.abs(change))}`,
+    weight: weightCard(data, today),
+    lifts: liftsCard(data, today),
     ...heading(period, set, today),
     done: `${formatNumber(done)} of ${required.length} done`,
     goals: set.goals.map(toGoalRowVm),

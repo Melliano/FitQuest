@@ -1,5 +1,5 @@
 import { pointsSummary } from '@core/quest/totals';
-import { aLift, aQuest, aRun, calories, TODAY } from '../../../../testing/builders/quest';
+import { aLift, aQuest, aRun, calories, TODAY, weighIn } from '../../../../testing/builders/quest';
 import { toTodayVm } from './today.mappers';
 
 describe('toTodayVm', () => {
@@ -7,7 +7,7 @@ describe('toTodayVm', () => {
     return toTodayVm(data, pointsSummary(data, TODAY), TODAY);
   }
 
-  it("shows the day and today's three missions from the plan", () => {
+  it("shows the day and today's missions from the plan, with the weigh-in", () => {
     const today = vm(aQuest({ workouts: [aRun('2026-12-12', 5.2, 1900)] }));
 
     expect(today.date).toBe('Sat 12 Dec');
@@ -15,7 +15,21 @@ describe('toTodayVm', () => {
       ['Run day · 5.2 km', '+52', true],
       ["Log today's calories", '+10', false],
       ['Stay within 1,750 kcal', '+30', false],
+      ['Weigh in', '0', false],
     ]);
+  });
+
+  it('links unfinished missions to where they are done, and shows the weight card', () => {
+    const today = vm(aQuest({ weighIns: [weighIn('2026-12-12', 84.4)] }));
+
+    expect(today.missions.map((m) => [m.id, m.link])).toEqual([
+      ['session', '/log'],
+      ['log-calories', '/log'],
+      ['within-calories', undefined],
+      ['weigh-in', undefined],
+    ]);
+    expect(today.weight?.trend).toBe('84.4 kg');
+    expect(vm().weight).toBeUndefined();
   });
 
   it('shows the balance with thousands separators and the level', () => {

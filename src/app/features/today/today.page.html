@@ -27,7 +27,17 @@
 
     <section class="stack" aria-label="Today's missions">
       @for (mission of vm.missions; track mission.id) {
-        <app-goal-row [goal]="mission" />
+        @if (mission.link; as link) {
+          <a
+            class="mission"
+            [routerLink]="link"
+            [attr.aria-label]="mission.title + ', ' + mission.detail"
+          >
+            <app-goal-row [goal]="mission" />
+          </a>
+        } @else {
+          <app-goal-row [goal]="mission" />
+        }
       }
       <div class="bonus banner spread">
         <span class="text-body strong">{{ vm.bonus.label }}</span>
@@ -52,6 +62,23 @@
       </div>
       <app-progress-bar size="lg" [percent]="vm.level.percent" [label]="vm.level.label" />
     </section>
+
+    @if (vm.weight; as weight) {
+      <a class="treat card spread" routerLink="/goals/weight">
+        <span>
+          <span class="text-small strong quest">Weight trend</span>
+          <span class="text-body strong block">
+            {{ weight.trend }}
+            @if (weight.pace; as pace) {
+              <span class="text-small quest">{{ pace }}</span>
+            }
+          </span>
+        </span>
+        @if (weight.projection; as projection) {
+          <span class="text-small muted end">{{ projection }}</span>
+        }
+      </a>
+    }
 
     @if (vm.nextTreat; as treat) {
       <a class="treat card spread" routerLink="/rewards">

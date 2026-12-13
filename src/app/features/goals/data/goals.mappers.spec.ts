@@ -1,4 +1,4 @@
-import { aQuest, aRun, TODAY, weighIn } from '../../../../testing/builders/quest';
+import { aLift, aQuest, aRun, aSet, TODAY, weighIn } from '../../../../testing/builders/quest';
 import { parseGoalPeriod, toGoalsVm } from './goals.mappers';
 
 describe('goals mappers', () => {
@@ -22,12 +22,28 @@ describe('goals mappers', () => {
     });
   });
 
-  it('shows weight and change since the start weight', () => {
+  it('shows the weight trend on the Weight card', () => {
     const vm = toGoalsVm(aQuest({ weighIns: [weighIn('2026-12-12', 84.6)] }), 'daily', TODAY);
 
-    expect(vm.weight).toBe('84.6 kg');
-    expect(vm.change).toBe('−3.4');
-    expect(vm.weightLabel).toBe('Weight · goal 80.0 kg');
+    expect(vm.weight).toEqual({ value: '84.6 kg', sub: 'Weigh in to see your pace' });
+    expect(toGoalsVm(aQuest(), 'daily', TODAY).weight.value).toBe('Weigh in');
+  });
+
+  it('shows the exercise count and a recent new best on the My lifts card', () => {
+    const data = aQuest({
+      workouts: [
+        aLift('2026-11-30', 'chest-triceps', [aSet(70, 8)]),
+        aLift('2026-12-07', 'chest-triceps', [aSet(72.5, 8)]),
+      ],
+    });
+
+    expect(toGoalsVm(data, 'daily', TODAY).lifts).toEqual({
+      value: '12 exercises',
+      sub: 'New best · Bench press',
+    });
+    expect(toGoalsVm(aQuest(), 'daily', TODAY).lifts.sub).toBe(
+      'Bests, history and what to lift next',
+    );
   });
 
   it('shows how much milestones are worth in total', () => {
