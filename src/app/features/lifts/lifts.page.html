@@ -1,0 +1,42 @@
+@let vm = $vm();
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/goals" text="Goals" />
+    </ion-buttons>
+  </ion-toolbar>
+  <app-page-title title="My lifts" />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    @if (vm.bigThree; as big) {
+      <div class="banner big spread">
+        <span>
+          <span class="text-small strong soft block">Big 3 total (best 1RMs)</span>
+          <span class="text-stat">{{ big.total }}</span>
+        </span>
+        <span class="text-small soft parts">{{ big.parts }}</span>
+      </div>
+    }
+
+    <app-segmented-switch
+      ariaLabel="Lifting session"
+      [options]="filters"
+      [value]="$filter()"
+      (valueChange)="choose($event)"
+    />
+
+    <div class="spread text-caption strong muted">
+      <span>{{ vm.heading }}</span><span>Best est. 1RM</span>
+    </div>
+    @for (row of vm.rows; track row.id) {
+      <app-lift-row [lift]="row" />
+    } @empty {
+      <p class="text-caption muted">No exercises for this session yet.</p>
+    }
+
+    <a class="cta text-title" routerLink="new">+ New exercise</a>
+    <p class="text-small muted note">Bests are worked out from your sets, never typed in.</p>
+  </div>
+</ion-content>

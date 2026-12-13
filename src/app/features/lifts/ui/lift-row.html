@@ -1,0 +1,18 @@
+@let row = lift();
+<a class="row card" [class.best]="row.isNewBest" [routerLink]="[row.id, 'edit']">
+  <span class="text">
+    <span class="name">
+      <span class="text-body strong">{{ row.name }}</span>
+      @if (row.isNewBest) {
+        <span class="badge text-tiny">New best</span>
+      }
+    </span>
+    <span class="text-small muted">{{ row.detail }}</span>
+  </span>
+  <span class="end">
+    <span class="text-title value">{{ row.best }}</span>
+    @if (row.trend; as trend) {
+      <span class="text-tiny strong trend" [class]="row.trendTone">{{ trend }}</span>
+    }
+  </span>
+</a>
