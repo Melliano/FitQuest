@@ -1,0 +1,70 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/goals/weight" text="Weight" />
+    </ion-buttons>
+  </ion-toolbar>
+  <app-page-title title="Weight goal" />
+</ion-header>
+
+<ion-content>
+  <form class="page" [formGroup]="form" (ngSubmit)="save()">
+    <ion-input
+      class="number"
+      [label]="'Goal weight (' + $inputUnit() + ')'"
+      labelPlacement="stacked"
+      fill="outline"
+      mode="md"
+      type="number"
+      inputmode="decimal"
+      formControlName="goal"
+      errorText="Type your goal weight."
+    />
+
+    <div class="field">
+      <span class="text-small strong muted">Aim for</span>
+      <app-segmented-switch
+        ariaLabel="Aim for"
+        [options]="aims"
+        [value]="$by()"
+        (valueChange)="chooseAim($event)"
+      />
+    </div>
+
+    @if ($by() === 'date') {
+      <ion-input
+        label="Reach it by"
+        labelPlacement="stacked"
+        fill="outline"
+        mode="md"
+        type="date"
+        formControlName="date"
+        errorText="Pick a date after today."
+      />
+    } @else {
+      <app-segmented-switch
+        ariaLabel="Pace"
+        [options]="$paces()"
+        [value]="$pace()"
+        (valueChange)="choosePace($event)"
+      />
+    }
+
+    <section class="banner plan" aria-live="polite">
+      @if ($plan(); as plan) {
+        <span class="text-small strong soft">{{ plan.head }}</span>
+        <span class="text-title">{{ plan.main }}</span>
+        <span class="text-small soft">{{ plan.sub }}</span>
+      } @else {
+        <span class="text-small soft">Fill in a goal weight and a date after today.</span>
+      }
+    </section>
+
+    <p class="text-caption muted">
+      Projections use your trend over the last 4 weeks, so one heavy morning won't move them. About
+      7,700 kcal is 1 kg, which is how the daily calorie figure is worked out.
+    </p>
+
+    <ion-button type="submit" expand="block" [disabled]="!$plan()">Save goal</ion-button>
+  </form>
+</ion-content>

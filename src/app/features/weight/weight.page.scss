@@ -59,6 +59,12 @@ p {
   color: var(--on-banner-muted);
 }
 
+.edit {
+  padding: var(--space-2) var(--space-3);
+  color: var(--quest);
+  text-decoration: none;
+}
+
 .link {
   display: flex;
   align-items: center;
