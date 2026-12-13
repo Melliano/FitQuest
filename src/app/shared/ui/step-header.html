@@ -1,0 +1,17 @@
+<ion-toolbar>
+  @if (backHref(); as href) {
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="href" text="Back" />
+    </ion-buttons>
+  }
+  @if (skipLabel(); as label) {
+    <ion-buttons slot="end">
+      <ion-button (click)="skip.emit()">{{ label }}</ion-button>
+    </ion-buttons>
+  }
+</ion-toolbar>
+<div class="head">
+  <app-step-progress [step]="step()" [total]="total()" />
+  <h1 class="text-display">{{ title() }}</h1>
+  <p class="text-body muted">{{ intro() }}</p>
+</div>

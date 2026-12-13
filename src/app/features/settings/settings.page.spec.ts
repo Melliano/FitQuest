@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideIonicAngular } from '@ionic/angular';
+import { NavController, provideIonicAngular } from '@ionic/angular';
 import { createToastServiceMock, provideToastServiceMock } from '@core/error/toast.service.mock';
 import {
   createFileShareServiceMock,
@@ -37,16 +37,12 @@ describe('SettingsPage', () => {
       ],
     });
     const fixture = TestBed.createComponent(SettingsPage);
+    const navigate = vi
+      .spyOn(TestBed.inject(NavController), 'navigateRoot')
+      .mockResolvedValue(true);
     await fixture.whenStable();
-    return {
-      fixture,
-      element: fixture.nativeElement as HTMLElement,
-      store,
-      files,
-      toasts,
-      alerts,
-      feedback,
-    };
+    const element = fixture.nativeElement as HTMLElement;
+    return { fixture, element, store, files, toasts, alerts, navigate, feedback };
   }
 
   it('switches lifts to pounds', async () => {
@@ -119,8 +115,8 @@ describe('SettingsPage', () => {
     expect(toasts.show).toHaveBeenCalledWith('Backup saved', 'success');
   });
 
-  it('deletes everything once the person confirms', async () => {
-    const { fixture, element, store, toasts, alerts } = await setup();
+  it('deletes everything once the person confirms, then opens the welcome screen', async () => {
+    const { fixture, element, store, toasts, alerts, navigate } = await setup();
     alerts.answer('destructive');
 
     getButton(element, 'Start again').click();
@@ -128,6 +124,7 @@ describe('SettingsPage', () => {
 
     expect(store.startAgain).toHaveBeenCalledOnce();
     expect(toasts.show).toHaveBeenCalledWith('Everything deleted. Fresh start!', 'success');
+    expect(navigate).toHaveBeenCalledWith('/welcome');
   });
 
   it('keeps everything when the person cancels', async () => {
