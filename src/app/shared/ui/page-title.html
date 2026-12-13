@@ -1,9 +1,16 @@
 <div class="page-title">
-  <div>
+  <div class="top">
     @if (eyebrow(); as eyebrow) {
       <div class="text-caption strong muted">{{ eyebrow }}</div>
     }
-    <h1 class="text-display">{{ title() }}</h1>
+    @if (account()) {
+      <a class="account" routerLink="/settings" aria-label="Settings">
+        <ion-icon [icon]="icons.account" aria-hidden="true" />
+      </a>
+    }
   </div>
-  <ng-content select="[page-title-end]" />
+  <div class="main">
+    <h1 class="text-display">{{ title() }}</h1>
+    <ng-content select="[page-title-end]" />
+  </div>
 </div>

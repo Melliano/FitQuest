@@ -1,6 +1,6 @@
 @let vm = $vm();
 <ion-header class="ion-no-border">
-  <app-page-title title="Today's missions" [eyebrow]="vm.date">
+  <app-page-title title="Today's missions" [eyebrow]="vm.date" account>
     <div page-title-end class="score">
       <span class="text-stat points">{{ vm.points }}<span class="text-caption"> pts</span></span>
       @if (vm.streak; as streak) {
