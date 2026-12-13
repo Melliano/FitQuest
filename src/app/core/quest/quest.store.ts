@@ -24,6 +24,13 @@ import { previewPoints } from './preview';
 import { toggleRestDay } from './rest';
 import { pointsSummary } from './totals';
 import { QuestRepository } from './quest.repository';
+import {
+  isEmptyUntick,
+  restoreUnticked,
+  type Unticked,
+  type UntickableMission,
+  untickMission,
+} from './untick';
 
 /**
  * The one owner of FitQuest's data (§4.2). It's app-wide (`root`) because every tab reads the same
@@ -115,6 +122,24 @@ export class QuestStore {
     }
   }
 
+  /**
+   * Unticks one of today's missions by taking away what was logged for it. Returns what went, for
+   * Undo, or undefined when there was nothing to take.
+   */
+  untickMission(mission: UntickableMission): Unticked | undefined {
+    const { data, removed } = untickMission(this.$data(), mission, this.$today());
+    if (isEmptyUntick(removed)) {
+      return undefined;
+    }
+    this.commit(data);
+    return removed;
+  }
+
+  /** Undo for `untickMission`. */
+  restoreUnticked(removed: Unticked): void {
+    this.commit(restoreUnticked(this.$data(), removed));
+  }
+
   /** Uses `plan` from today on. Past days keep the plan they had, and their points. */
   changePlan(plan: WeekPlan): void {
     const data = this.$data();
@@ -139,7 +164,7 @@ export class QuestStore {
     this.commit(archiveExercise(this.$data(), id));
   }
 
-  /** Units, theme, reminders, calorie and weight goals. The plan has `changePlan`. */
+  /** Units, theme, reminders, sounds, calorie and weight goals. The plan has `changePlan`. */
   changeSettings(changes: Partial<Omit<QuestSettings, 'plan' | 'pastPlans'>>): void {
     this.commit(changeSettings(this.$data(), changes));
   }

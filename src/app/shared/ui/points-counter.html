@@ -1,0 +1,12 @@
+<span class="total text-stat" [class.bump]="$bumping()" (animationend)="settle($event)">
+  {{ $shown() }}<span class="text-caption unit"> {{ unit() }}</span>
+</span>
+@for (delta of $deltas(); track delta.key) {
+  <span
+    class="delta text-title"
+    [class.down]="delta.isDown"
+    aria-hidden="true"
+    (animationend)="settle($event, delta.key)"
+    >{{ delta.text }}</span
+  >
+}

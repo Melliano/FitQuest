@@ -4,8 +4,12 @@ import { provideIonicAngular } from '@ionic/angular';
 import { createToastServiceMock, provideToastServiceMock } from '@core/error/toast.service.mock';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
+import {
+  createFeedbackServiceMock,
+  provideFeedbackServiceMock,
+} from '@core/feedback/feedback.service.mock';
 import type { QuestData } from '@core/models/quest.models';
-import { aQuest, aRun } from '../../../testing/builders/quest';
+import { aQuest, aRun, calories } from '../../../testing/builders/quest';
 import { getByText } from '../../../testing/dom';
 import { TodayPage } from './today.page';
 
@@ -14,6 +18,7 @@ describe('TodayPage', () => {
     const clock = createClockServiceMock();
     const store = createQuestStoreMock(data);
     const toasts = createToastServiceMock();
+    const feedback = createFeedbackServiceMock();
     TestBed.configureTestingModule({
       providers: [
         provideIonicAngular(),
@@ -21,11 +26,19 @@ describe('TodayPage', () => {
         provideClockServiceMock(clock),
         provideToastServiceMock(toasts),
         provideQuestStoreMock(store),
+        provideFeedbackServiceMock(feedback),
       ],
     });
     const fixture = TestBed.createComponent(TodayPage);
     await fixture.whenStable();
-    return { fixture, element: fixture.nativeElement as HTMLElement, clock, store, toasts };
+    return {
+      fixture,
+      element: fixture.nativeElement as HTMLElement,
+      clock,
+      store,
+      toasts,
+      feedback,
+    };
   }
 
   it("shows today's missions and the points balance from the store", async () => {
@@ -53,6 +66,49 @@ describe('TodayPage', () => {
     getButtonByLabel(element, 'Rest day, Tap once you’ve taken it easy').click();
 
     expect(store.toggleRestToday).toHaveBeenCalledOnce();
+  });
+
+  it('celebrates reaching a new level with the chord', async () => {
+    const { fixture, element, store, feedback } = await setup(aQuest());
+    const level = store.$summary().level;
+    expect(element.querySelector('.just-done')).toBeNull();
+
+    store.$data.update((d) => ({ ...d, workouts: [...d.workouts, aRun('2026-12-12', 10)] }));
+    await fixture.whenStable();
+
+    expect(store.$summary().level).toBeGreaterThan(level);
+    expect(element.querySelectorAll('.just-done')).toHaveLength(1);
+    expect(feedback.give).toHaveBeenCalledExactlyOnceWith('celebrate');
+  });
+
+  it('marks a mission done since Today last showed, without the chord', async () => {
+    const { fixture, element, store, feedback } = await setup(
+      aQuest({ calories: [calories('2026-12-12')] }),
+    );
+
+    store.$data.update((d) => ({ ...d, calories: [] }));
+    await fixture.whenStable();
+    store.$data.update((d) => ({ ...d, calories: [calories('2026-12-12')] }));
+    await fixture.whenStable();
+
+    expect(element.querySelectorAll('.just-done')).toHaveLength(1);
+    expect(feedback.give).not.toHaveBeenCalled();
+  });
+
+  it('unticks a done mission by taking back what was logged, and puts it back on Undo', async () => {
+    const { fixture, element, store, toasts, feedback } = await setup();
+    const removed = { workouts: store.$data().workouts, calories: [], weighIns: [] };
+    store.untickMission.mockReturnValue(removed);
+    toasts.showUndo.mockResolvedValue('undo');
+
+    const run = element.querySelector<HTMLElement>('button[aria-label^="Untick Run day"]');
+    run?.click();
+    await fixture.whenStable();
+
+    expect(store.untickMission).toHaveBeenCalledExactlyOnceWith('session');
+    expect(toasts.showUndo).toHaveBeenCalledWith('Run day · 5.2 km unticked');
+    expect(store.restoreUnticked).toHaveBeenCalledExactlyOnceWith(removed);
+    expect(feedback.give.mock.calls).toEqual([['untick'], ['tick']]);
   });
 
   it('checks the date each time the tab is shown', async () => {

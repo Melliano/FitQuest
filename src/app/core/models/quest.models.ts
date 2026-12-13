@@ -111,6 +111,12 @@ export interface UnitSettings {
 
 export type Theme = 'light' | 'dark' | 'system';
 
+/** The chime and vibration when you tick things off. Vibration only works in the iPhone app. */
+export interface FeedbackSettings {
+  readonly sounds: boolean;
+  readonly vibration: boolean;
+}
+
 /** Local phone reminders. They only fire in the iPhone app. */
 export interface ReminderSettings {
   readonly weighIn: boolean;
@@ -131,6 +137,7 @@ export interface QuestSettings {
   readonly units: UnitSettings;
   readonly theme: Theme;
   readonly reminders: ReminderSettings;
+  readonly feedback: FeedbackSettings;
   /** The plan in use now. */
   readonly plan: WeekPlan;
   /** Earlier plans, oldest first. */

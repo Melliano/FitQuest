@@ -6,6 +6,8 @@ export interface GoalRowVm {
   /** "+52", "+1,000". */
   readonly points: string;
   readonly isDone: boolean;
+  /** Done just now, so it celebrates: the tick pops and the row flashes green. */
+  readonly isJustDone?: boolean;
   readonly tone: 'training' | 'food';
   /** An ionicons SVG. */
   readonly icon: string;
