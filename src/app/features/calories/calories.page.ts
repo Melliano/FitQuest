@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import {
   type ValidatorFn,
   FormControl,
@@ -7,6 +7,7 @@ import {
   Validators,
 } from '@angular/forms';
 import {
+  AlertController,
   IonBackButton,
   IonButton,
   IonButtons,
@@ -20,6 +21,8 @@ import { ToastService } from '@core/error/toast.service';
 import { ClockService } from '@core/platform/clock.service';
 import { POINTS } from '@core/quest/rules';
 import { QuestStore } from '@core/quest/quest.store';
+import type { IsoDate } from '@shared/models/iso-date.models';
+import { DayPicker } from '@shared/ui/day-picker';
 import { PageTitle } from '@shared/ui/page-title';
 import { formatPoints } from '@shared/util/format';
 import { toCaloriesVm } from './data/calories.mappers';
@@ -29,7 +32,10 @@ import { WeekChart } from './ui/week-chart';
 /** Wrapped so the validator isn't passed around as an unbound method. */
 const required: ValidatorFn = (control) => Validators.required(control);
 
-/** Calories: today's total from a food app, against the goal, and the week so far. */
+/**
+ * Calories: today's total from a food app, against the goal, and the week so far. A missed day in
+ * the last week can be picked and filled in.
+ */
 @Component({
   selector: 'app-calories-page',
   imports: [
@@ -44,6 +50,7 @@ const required: ValidatorFn = (control) => Validators.required(control);
     PageTitle,
     CalorieRing,
     WeekChart,
+    DayPicker,
   ],
   templateUrl: './calories.page.html',
   styleUrl: './calories.page.scss',
@@ -52,11 +59,20 @@ export class CaloriesPage {
   private readonly store = inject(QuestStore);
   private readonly clock = inject(ClockService);
   private readonly toasts = inject(ToastService);
+  private readonly alerts = inject(AlertController);
 
   /** Set when opened from Today; undefined at the top of the tab. */
   protected readonly back = backLink();
 
-  protected readonly $vm = computed(() => toCaloriesVm(this.store.$data(), this.store.$today()));
+  /** The day picked, or undefined for today (so it follows the date past midnight). */
+  private readonly $pickedState = signal<IsoDate | undefined>(undefined);
+  protected readonly $vm = computed(() =>
+    toCaloriesVm(
+      this.store.$data(),
+      this.store.$today(),
+      this.$pickedState() ?? this.store.$today(),
+    ),
+  );
   protected readonly kcal = new FormControl<number | null>(null, [
     required,
     Validators.min(0),
@@ -67,6 +83,12 @@ export class CaloriesPage {
 
   ionViewWillEnter(): void {
     this.clock.refresh();
+    this.$pickedState.set(undefined);
+    this.kcal.reset(this.$vm().loggedKcal ?? null);
+  }
+
+  protected pickDay(day: IsoDate): void {
+    this.$pickedState.set(day === this.store.$today() ? undefined : day);
     this.kcal.reset(this.$vm().loggedKcal ?? null);
   }
 
@@ -76,10 +98,32 @@ export class CaloriesPage {
       this.kcal.markAsTouched();
       return;
     }
-    const earned = this.store.log({ kind: 'calories', kcal: Math.round(kcal) });
+    const { day, savedName } = this.$vm();
+    const draft = { kind: 'calories', kcal: Math.round(kcal) } as const;
+    if (this.store.wouldOverspend(draft, day) && !(await this.confirmOverspend())) {
+      return;
+    }
+    const earned = this.store.log(draft, day);
     await this.toasts.show(
-      earned.total > 0 ? `Calories saved · ${formatPoints(earned.total)} pts` : 'Calories updated',
+      earned.total > 0
+        ? `${savedName} saved · ${formatPoints(earned.total)} pts`
+        : `${savedName} updated`,
       'success',
     );
+  }
+
+  /** Lowering an old day can take back points already spent on treats. */
+  private async confirmOverspend(): Promise<boolean> {
+    const alert = await this.alerts.create({
+      header: 'This takes back points',
+      message: 'Points from that day are already spent, so your balance would go below zero.',
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Save anyway', role: 'confirm' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    return role === 'confirm';
   }
 }
