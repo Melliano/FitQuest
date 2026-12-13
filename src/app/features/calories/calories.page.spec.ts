@@ -2,6 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { createToastServiceMock, provideToastServiceMock } from '@core/error/toast.service.mock';
+import {
+  createFeedbackServiceMock,
+  provideFeedbackServiceMock,
+} from '@core/feedback/feedback.service.mock';
 import { provideClockServiceMock } from '@core/platform/clock.service.mock';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
 import { aQuest, calories } from '../../../testing/builders/quest';
@@ -13,6 +17,7 @@ describe('CaloriesPage', () => {
     const store = createQuestStoreMock(aQuest({ calories: [calories('2026-12-11', 1600)] }));
     store.log.mockReturnValue({ lines: [], total: 40 });
     const toasts = createToastServiceMock();
+    const feedback = createFeedbackServiceMock();
     TestBed.configureTestingModule({
       providers: [
         provideIonicAngular(),
@@ -20,11 +25,12 @@ describe('CaloriesPage', () => {
         provideClockServiceMock(),
         provideQuestStoreMock(store),
         provideToastServiceMock(toasts),
+        provideFeedbackServiceMock(feedback),
       ],
     });
     const fixture = TestBed.createComponent(CaloriesPage);
     await fixture.whenStable();
-    return { fixture, element: fixture.nativeElement as HTMLElement, store, toasts };
+    return { fixture, element: fixture.nativeElement as HTMLElement, store, toasts, feedback };
   }
 
   it('jumps to the first missed day and saves it for that day', async () => {

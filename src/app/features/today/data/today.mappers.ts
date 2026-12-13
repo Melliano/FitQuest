@@ -177,6 +177,7 @@ export function toTodayVm(data: QuestData, summary: PointsSummary, today: IsoDat
   return {
     date: formatShortDate(today),
     points: formatNumber(summary.balance),
+    balance: summary.balance,
     streak: summary.streak > 0 ? `${summary.streak}-day streak` : undefined,
     periods: periodCards(data, today),
     missions: day.goals.map(toTodayMission),
