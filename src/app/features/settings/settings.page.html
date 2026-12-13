@@ -1,0 +1,74 @@
+@let vm = $vm();
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/goals" text="Goals" />
+    </ion-buttons>
+  </ion-toolbar>
+  <app-page-title title="Settings" />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <section class="card group" aria-labelledby="units-title">
+      <h2 id="units-title" class="text-caption strong muted">Units</h2>
+      <div class="field">
+        <span class="text-small strong">Body weight</span>
+        <app-segmented-switch
+          ariaLabel="Body weight unit"
+          [options]="bodyWeightUnits"
+          [value]="vm.bodyWeight"
+          (valueChange)="chooseUnit('bodyWeight', $event)"
+        />
+      </div>
+      <div class="field">
+        <span class="text-small strong">Lifts</span>
+        <app-segmented-switch
+          ariaLabel="Lift unit"
+          [options]="liftUnits"
+          [value]="vm.lifts"
+          (valueChange)="chooseUnit('lifts', $event)"
+        />
+      </div>
+      <div class="field">
+        <span class="text-small strong">Distance</span>
+        <app-segmented-switch
+          ariaLabel="Distance unit"
+          [options]="distanceUnits"
+          [value]="vm.distance"
+          (valueChange)="chooseUnit('distance', $event)"
+        />
+      </div>
+      <p class="text-caption muted">
+        {{ vm.example }} Everything is saved in metric, so switching never changes your history or
+        points.
+      </p>
+    </section>
+
+    <section class="card group" aria-labelledby="goals-title">
+      <h2 id="goals-title" class="text-caption strong muted">Goals and plan</h2>
+      <ul class="links">
+        @for (row of vm.links; track row.label) {
+          <li>
+            <a class="link" [routerLink]="row.link">
+              <span class="text-body strong">{{ row.label }}</span>
+              <span class="text-small muted">{{ row.value }} ›</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card group" aria-labelledby="look-title">
+      <h2 id="look-title" class="text-caption strong muted">Appearance</h2>
+      <app-segmented-switch
+        ariaLabel="Appearance"
+        [options]="themes"
+        [value]="vm.theme"
+        (valueChange)="chooseTheme($event)"
+      />
+    </section>
+
+    <app-backup-card (backup)="backup()" (restore)="restore($event)" />
+  </div>
+</ion-content>
