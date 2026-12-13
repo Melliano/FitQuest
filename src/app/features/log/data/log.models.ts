@@ -17,12 +17,14 @@ export type LogFields = 'cardio' | 'lift' | 'calories' | 'weigh-in';
 /** The form as typed, before it's checked. */
 export interface LogFormValue {
   readonly option: LogOption;
-  readonly distanceKm: number | null;
+  /** In the distance unit chosen in Settings (km or mi). */
+  readonly distance: number | null;
   /** "31:40". */
   readonly time: string;
   readonly effort: Effort;
   readonly kcal: number | null;
-  readonly kg: number | null;
+  /** In the body-weight input unit chosen in Settings (kg, or lb for pounds and stones). */
+  readonly weight: number | null;
 }
 
 export interface PointsPreviewVm {

@@ -34,6 +34,14 @@ export function aQuest(overrides: Partial<QuestData> = {}): QuestData {
   return { ...emptyQuest(), ...overrides };
 }
 
+/** The same data, shown in stones, pounds and miles. */
+export function inImperial(data: QuestData): QuestData {
+  return {
+    ...data,
+    settings: { ...data.settings, units: { bodyWeight: 'st', lifts: 'lb', distance: 'mi' } },
+  };
+}
+
 export function aRun(date: string, distanceKm = 5.2, durationSeconds = 1900): Workout {
   return {
     id: id(),
