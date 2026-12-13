@@ -1,5 +1,5 @@
 @let row = goal();
-<div class="row card" [class.done]="row.isDone">
+<div class="row card" [class.done]="row.isDone" [class.just-done]="row.isDone && row.isJustDone">
   <div class="tile" [class.food]="row.tone === 'food'">
     <ion-icon [icon]="row.icon" aria-hidden="true" />
   </div>
@@ -22,9 +22,7 @@
   @if (row.percent === undefined) {
     <div class="end">
       <span class="text-title points" [class.earned]="row.isDone">{{ row.points }}</span>
-      @if (row.isDone) {
-        <ion-icon class="tick" [icon]="icons.done" aria-label="Done" role="img" />
-      }
+      <app-tick [done]="row.isDone" [celebrate]="row.isJustDone ?? false" />
     </div>
   }
 </div>
