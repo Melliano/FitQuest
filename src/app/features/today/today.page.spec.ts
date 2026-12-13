@@ -1,30 +1,31 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
-import { provideToastServiceMock } from '@core/error/toast.service.mock';
+import { createToastServiceMock, provideToastServiceMock } from '@core/error/toast.service.mock';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
+import type { QuestData } from '@core/models/quest.models';
 import { aQuest, aRun } from '../../../testing/builders/quest';
-import { getButton, getByText } from '../../../testing/dom';
+import { getByText } from '../../../testing/dom';
 import { TodayPage } from './today.page';
 
 describe('TodayPage', () => {
-  async function setup() {
+  async function setup(data: QuestData = aQuest({ workouts: [aRun('2026-12-12', 5.2)] })) {
     const clock = createClockServiceMock();
+    const store = createQuestStoreMock(data);
+    const toasts = createToastServiceMock();
     TestBed.configureTestingModule({
       providers: [
         provideIonicAngular(),
         provideRouter([]),
         provideClockServiceMock(clock),
-        provideToastServiceMock(),
-        provideQuestStoreMock(
-          createQuestStoreMock(aQuest({ workouts: [aRun('2026-12-12', 5.2)] })),
-        ),
+        provideToastServiceMock(toasts),
+        provideQuestStoreMock(store),
       ],
     });
     const fixture = TestBed.createComponent(TodayPage);
     await fixture.whenStable();
-    return { fixture, element: fixture.nativeElement as HTMLElement, clock };
+    return { fixture, element: fixture.nativeElement as HTMLElement, clock, store, toasts };
   }
 
   it("shows today's missions and the points balance from the store", async () => {
@@ -43,9 +44,33 @@ describe('TodayPage', () => {
     expect(clock.refresh).toHaveBeenCalledOnce();
   });
 
-  it('offers to edit the weekly plan', async () => {
+  function day(root: HTMLElement, label: string): HTMLElement {
+    const button = root.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
+    if (!button) {
+      throw new Error(`No day button "${label}".`);
+    }
+    return button;
+  }
+
+  it('swaps two days when one is picked up and dropped on another, with Undo', async () => {
+    const { fixture, element, store, toasts } = await setup(aQuest());
+    toasts.showUndo.mockResolvedValue('undo');
+    const before = store.$data().settings.plan;
+
+    day(element, 'Saturday, run, today').click();
+    fixture.detectChanges();
+    day(element, 'Sunday, rest').click();
+    await fixture.whenStable();
+
+    expect(store.changePlan).toHaveBeenNthCalledWith(1, { ...before, sat: 'rest', sun: 'run' });
+    expect(toasts.showUndo).toHaveBeenCalledWith('Sat is now Rest, Sun is Run');
+    expect(store.changePlan).toHaveBeenNthCalledWith(2, before);
+  });
+
+  it('keeps days already done out of reach', async () => {
     const { element } = await setup();
 
-    expect(getButton(element, 'Edit')).toBeTruthy();
+    expect(element.querySelector('button[aria-label^="Saturday"]')).toBeNull();
+    expect(getByText(element, 'Hold a day and drag it onto another to swap them.')).toBeTruthy();
   });
 });

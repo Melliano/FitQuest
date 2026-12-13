@@ -4,7 +4,10 @@ import { alertCircleOutline, checkmarkCircleOutline, warningOutline } from 'ioni
 import { ToastService } from './toast.service';
 
 function createToastControllerMock() {
-  const toast = { present: vi.fn<() => Promise<void>>().mockResolvedValue(undefined) };
+  const toast = {
+    present: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+    onDidDismiss: vi.fn<() => Promise<{ role?: string }>>().mockResolvedValue({ role: 'timeout' }),
+  };
   const controller = {
     create: vi
       .fn<ToastController['create']>()
@@ -43,6 +46,34 @@ describe('ToastService', () => {
       await service.show('Outfit saved.', 'success');
 
       expect(toast.present).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('showUndo', () => {
+    it('shows the message with an Undo button', async () => {
+      const { service, controller } = setup();
+
+      await service.showUndo('Spa day deleted');
+
+      expect(controller.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'Spa day deleted',
+          buttons: [{ text: 'Undo', role: 'undo' }],
+        }),
+      );
+    });
+
+    it('reports when Undo was pressed', async () => {
+      const { service, toast } = setup();
+      toast.onDidDismiss.mockResolvedValue({ role: 'undo' });
+
+      expect(await service.showUndo('Spa day deleted')).toBe('undo');
+    });
+
+    it('reports when the toast went away by itself', async () => {
+      const { service } = setup();
+
+      expect(await service.showUndo('Spa day deleted')).toBe('dismissed');
     });
   });
 

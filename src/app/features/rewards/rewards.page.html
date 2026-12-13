@@ -8,44 +8,41 @@
     </ion-toolbar>
   }
   <app-page-title title="Rewards" [account]="!back">
-    <span page-title-end class="text-stat points"
-      >{{ vm.points }}<span class="text-caption"> pts</span></span
-    >
+    <span page-title-end class="end">
+      <span class="text-stat points">{{ vm.points }}<span class="text-caption"> pts</span></span>
+      <button type="button" class="add" aria-label="Add a treat" (click)="openNew()">
+        <ion-icon [icon]="icons.add" aria-hidden="true" />
+      </button>
+    </span>
   </app-page-title>
 </ion-header>
 
 <ion-content>
   <div class="page">
-    @for (treat of vm.treats; track treat.id) {
-      <app-treat-row [treat]="treat" (redeem)="redeem($event)" />
-    } @empty {
-      <p class="text-caption muted">Add a treat to work towards.</p>
+    @if (vm.treats.length > 0) {
+      <p class="text-small muted">Tap a treat to change it. Swipe left to delete.</p>
     }
-
-    <form class="add card" [formGroup]="newTreat" (ngSubmit)="addTreat()">
-      <h2 class="text-title">Add a treat</h2>
-      <ion-input
-        label="Treat"
-        labelPlacement="stacked"
-        fill="outline"
-        mode="md"
-        placeholder="New headphones"
-        formControlName="title"
-        errorText="Give the treat a name."
-      />
-      <ion-input
-        label="Cost (points)"
-        labelPlacement="stacked"
-        fill="outline"
-        mode="md"
-        type="number"
-        inputmode="numeric"
-        placeholder="5000"
-        formControlName="cost"
-        errorText="Set a cost of at least 1 point."
-      />
-      <ion-button type="submit" expand="block">Add treat</ion-button>
-    </form>
+    <ion-list lines="none" class="treats">
+      @for (treat of vm.treats; track treat.id) {
+        <ion-item-sliding>
+          <ion-item>
+            <app-treat-row
+              class="treat"
+              [treat]="treat"
+              (redeem)="redeem($event)"
+              (edit)="openEdit($event)"
+            />
+          </ion-item>
+          <ion-item-options side="end" (ionSwipe)="remove(treat.id)">
+            <ion-item-option color="danger" expandable (click)="remove(treat.id)">
+              Delete
+            </ion-item-option>
+          </ion-item-options>
+        </ion-item-sliding>
+      } @empty {
+        <p class="text-caption muted">Add a treat to work towards.</p>
+      }
+    </ion-list>
 
     @if (vm.history.length > 0) {
       <section aria-labelledby="history-title" class="history">
@@ -55,7 +52,61 @@
             <span>{{ entry.label }}</span><span class="strong">{{ entry.cost }}</span>
           </div>
         }
+        <p class="text-small muted">
+          Changing or deleting a treat never changes what you've already cashed in.
+        </p>
       </section>
     }
   </div>
 </ion-content>
+
+<ion-modal [isOpen]="$sheet() !== undefined" (didDismiss)="closeSheet()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start">
+          <ion-button (click)="closeSheet()">Cancel</ion-button>
+        </ion-buttons>
+        <ion-title>{{ $sheetTitle() }}</ion-title>
+        <ion-buttons slot="end">
+          <ion-button [strong]="true" (click)="save()">Save</ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content>
+      <form class="sheet" [formGroup]="form" (ngSubmit)="save()">
+        <ion-input
+          label="What's the treat?"
+          labelPlacement="stacked"
+          fill="outline"
+          mode="md"
+          placeholder="New headphones"
+          formControlName="title"
+          errorText="Give the treat a name."
+        />
+        <ion-input
+          label="Price in points"
+          labelPlacement="stacked"
+          fill="outline"
+          mode="md"
+          type="number"
+          inputmode="numeric"
+          placeholder="5000"
+          formControlName="cost"
+          errorText="Set a price of at least 1 point."
+        />
+        <p class="text-caption muted">{{ $costHint() }}</p>
+        @if ($isEditing()) {
+          <p class="text-small muted">
+            A new price counts from now on. Past cash-ins keep the price you paid.
+          </p>
+          <ion-button fill="outline" color="danger" expand="block" (click)="deleteFromSheet()">
+            <ion-icon slot="start" [icon]="icons.delete" aria-hidden="true" />
+            Delete treat
+          </ion-button>
+        }
+        <button type="submit" hidden></button>
+      </form>
+    </ion-content>
+  </ng-template>
+</ion-modal>

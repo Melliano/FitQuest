@@ -27,22 +27,7 @@ export function changePlan(data: QuestData, plan: WeekPlan, today: IsoDate): Que
   return { ...data, settings: { ...settings, plan, pastPlans } };
 }
 
-/** Moves one day's session to another day; the days in between shift along by one. */
-export function moveSession(plan: WeekPlan, from: Weekday, to: Weekday): WeekPlan {
-  const days = weekdays();
-  const sessions = days.map((day) => plan[day]);
-  const [moved] = sessions.splice(days.indexOf(from), 1);
-  if (moved === undefined) {
-    return plan;
-  }
-  sessions.splice(days.indexOf(to), 0, moved);
-  return {
-    mon: sessions[0] ?? plan.mon,
-    tue: sessions[1] ?? plan.tue,
-    wed: sessions[2] ?? plan.wed,
-    thu: sessions[3] ?? plan.thu,
-    fri: sessions[4] ?? plan.fri,
-    sat: sessions[5] ?? plan.sat,
-    sun: sessions[6] ?? plan.sun,
-  };
+/** Swaps two days' sessions, as when one day is dragged onto another on Today. */
+export function swapSessions(plan: WeekPlan, a: Weekday, b: Weekday): WeekPlan {
+  return { ...plan, [a]: plan[b], [b]: plan[a] };
 }
