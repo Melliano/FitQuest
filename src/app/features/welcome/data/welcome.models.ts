@@ -1,6 +1,13 @@
-import type { EntryId, LiftSession, WeekPlan, WeightGoalAim } from '@core/models/quest.models';
+import type {
+  EntryId,
+  LiftSession,
+  ReminderSettings,
+  Theme,
+  WeekPlan,
+  WeightGoalAim,
+} from '@core/models/quest.models';
 import type { CheckItem } from '@shared/ui/check-list.models';
-import type { WeightUnit } from '@shared/models/units.models';
+import type { DistanceUnit, LiftUnit, WeightUnit } from '@shared/models/units.models';
 
 /** What the weight step's form holds: weights as typed, in kg or pounds. */
 export interface WelcomeFormValue {
@@ -25,6 +32,19 @@ export interface OnboardingDraft {
   readonly exerciseIds: readonly EntryId[];
   /** The starter treats kept so far. */
   readonly treatIds: readonly EntryId[];
+  readonly liftUnit: LiftUnit;
+  readonly distanceUnit: DistanceUnit;
+  readonly theme: Theme;
+  readonly reminders: ReminderSettings;
+}
+
+/** One reminder on the last touches step. */
+export interface ReminderRowVm {
+  readonly kind: keyof ReminderSettings;
+  readonly label: string;
+  readonly detail: string;
+  readonly on: boolean;
+  readonly time: string;
 }
 
 /** One lift day's card on the lifts step: "Chest & triceps", "Mon · 3 picked". */

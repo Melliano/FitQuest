@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { clockTime } from '@shared/util/clock-time';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
 import { aLift, aQuest, day, TODAY } from '../../../testing/builders/quest';
 import { toBackup } from './backup';
@@ -181,6 +182,10 @@ describe('QuestStore', () => {
   it('sets up with a first weigh-in and every onboarding answer', async () => {
     const store = await setup();
     const bench = toEntryId('exercise-bench-press');
+    const reminders = {
+      ...emptyQuest().settings.reminders,
+      liftDay: { on: true, time: clockTime('06:30') },
+    };
     const runsOnly = {
       ...emptyQuest().settings.plan,
       mon: 'run',
@@ -197,6 +202,10 @@ describe('QuestStore', () => {
       plan: runsOnly,
       exerciseIds: [bench],
       treatIds: [toEntryId('treat-spa')],
+      liftUnit: 'lb',
+      distanceUnit: 'mi',
+      theme: 'dark',
+      reminders,
     });
 
     expect(store.$data().weighIns).toEqual([{ date: TODAY, kg: 92.4 }]);
@@ -205,7 +214,9 @@ describe('QuestStore', () => {
       goalWeightKg: 85,
       weightGoalAim: { by: 'pace', kgPerWeek: 0.25 },
       calorieGoal: 2000,
-      units: { bodyWeight: 'st', lifts: 'kg', distance: 'km' },
+      units: { bodyWeight: 'st', lifts: 'lb', distance: 'mi' },
+      theme: 'dark',
+      reminders,
       plan: runsOnly,
     });
     expect(store.$data().exercises.map((e) => e.id)).toEqual([bench]);

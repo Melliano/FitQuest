@@ -208,7 +208,13 @@ export class QuestStore {
         goalWeightKg: setup.goalKg,
         weightGoalAim: setup.weightGoalAim,
         calorieGoal: setup.calorieGoal,
-        units: { ...settings.units, bodyWeight: setup.bodyWeightUnit },
+        units: {
+          bodyWeight: setup.bodyWeightUnit,
+          lifts: setup.liftUnit,
+          distance: setup.distanceUnit,
+        },
+        theme: setup.theme,
+        reminders: setup.reminders,
       },
     });
   }

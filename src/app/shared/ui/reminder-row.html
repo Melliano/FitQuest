@@ -1,0 +1,15 @@
+<div class="row">
+  <div class="text">
+    <span class="text-body strong">{{ label() }}</span>
+    <span class="text-small muted">{{ detail() }}</span>
+  </div>
+  <input
+    class="time text-title"
+    type="time"
+    [class.off]="!on()"
+    [value]="time()"
+    [attr.aria-label]="label() + ' time'"
+    (change)="changeTime($event)"
+  />
+  <ion-toggle [checked]="on()" [attr.aria-label]="label()" (ionChange)="toggle($event)" />
+</div>

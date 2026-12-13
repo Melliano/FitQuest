@@ -20,13 +20,12 @@ import { SwitchRow } from '@shared/ui/switch-row';
 import { assertNever } from '@shared/util/assert-never';
 import {
   BODY_WEIGHT_UNITS,
-  changeUnit,
   DISTANCE_UNITS,
   LIFT_UNITS,
   parseTheme,
   THEMES,
-  toSettingsVm,
-} from './data/settings.mappers';
+} from '@core/quest/setting-options';
+import { changeUnit, toSettingsVm } from './data/settings.mappers';
 import { BackupCard } from './ui/backup-card';
 
 /** Settings: units, appearance, sounds, links to the goals and plan, backups and starting again. */
