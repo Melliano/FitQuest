@@ -31,7 +31,7 @@ describe('goals mappers', () => {
   });
 
   it('shows how much milestones are worth in total', () => {
-    expect(toGoalsVm(aQuest(), 'milestone', TODAY).bonus).toBe('Worth up to +2,250');
+    expect(toGoalsVm(aQuest(), 'milestone', TODAY).bonus).toBe('Worth up to +2,550');
   });
 
   it('fills a finished goal and swaps its icon for a tick', () => {

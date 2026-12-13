@@ -1,4 +1,4 @@
-import type { GoalSet, PointsSummary } from '@core/models/points.models';
+import type { GoalProgress, GoalSet, PointsSummary } from '@core/models/points.models';
 import type { QuestData } from '@core/models/quest.models';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { addDays, dayRange, daysBetween, startOfMonth, startOfWeek } from '@shared/util/dates';
@@ -39,6 +39,26 @@ function longestWithinStreak(data: QuestData, today: IsoDate): { best: number; c
   return { best, current };
 }
 
+/** One milestone per `checkpointKg` lost, short of the goal weight (which has its own). */
+function checkpoints(data: QuestData, lost: number): readonly GoalProgress[] {
+  const { startWeightKg, goalWeightKg } = data.settings;
+  const step = TARGETS.milestone.checkpointKg;
+  const count = Math.ceil((startWeightKg - goalWeightKg) / step) - 1;
+  return Array.from({ length: Math.max(0, count) }, (_, i) => {
+    const kg = step * (i + 1);
+    return goal({
+      id: `checkpoint-${kg}`,
+      title: `Under ${formatOneDecimal(startWeightKg - kg)} kg`,
+      points: POINTS.milestone.checkpoint,
+      have: Math.min(lost, kg),
+      need: kg,
+      detail: `${formatOneDecimal(Math.min(lost, kg))} of ${kg} kg lost`,
+      tone: 'training',
+      icon: 'scale',
+    });
+  });
+}
+
 export function milestones(data: QuestData, today: IsoDate): GoalSet {
   const runs = runsOf(data.workouts);
   const longest = Math.max(0, ...runs.map((r) => r.km));
@@ -46,6 +66,8 @@ export function milestones(data: QuestData, today: IsoDate): GoalSet {
   const lightest = Math.min(Infinity, ...data.weighIns.map((w) => w.kg));
   const { startWeightKg, goalWeightKg } = data.settings;
   const lost = latest ? Math.max(0, round1(startWeightKg - latest.kg)) : 0;
+  // Checkpoints stay reached once reached, like the goal weight.
+  const lightestLost = data.weighIns.length > 0 ? Math.max(0, round1(startWeightKg - lightest)) : 0;
   const streak = longestWithinStreak(data, today);
   const toGoal = Math.max(0, startWeightKg - goalWeightKg);
   const towardsGoal = latest ? Math.max(0, round1(startWeightKg - latest.kg)) : 0;
@@ -84,6 +106,7 @@ export function milestones(data: QuestData, today: IsoDate): GoalSet {
         tone: 'training',
         icon: 'scale',
       }),
+      ...checkpoints(data, lightestLost),
       goal({
         id: 'within-streak',
         title: `Within ${formatNumber(data.settings.calorieGoal)} kcal ${t.withinStreak} days in a row`,

@@ -18,23 +18,34 @@ import { formatDuration, formatNumber, formatOneDecimal } from '@shared/util/for
 import { assertNever } from '@shared/util/assert-never';
 import { liftLabel } from './labels';
 import { planOn } from './plan';
+import { newBestsOn } from './strength';
 
 export const POINTS = {
   lift: 60,
+  /** At most once a lifting day, however many lifts beat their best. */
+  newBest: 20,
   runPerKm: 10,
   logCalories: 10,
   withinCalories: 30,
   dailyBonus: 50,
   weekly: { lifts: 100, runs: 100, within: 80, logged: 40, weighIns: 20, bonus: 150 },
   monthly: { lifts: 300, runs: 300, within: 250, logged: 150, weightLoss: 200, bonus: 500 },
-  milestone: { first5k: 250, first10k: 500, lose5kg: 300, withinStreak: 200, goalWeight: 1000 },
+  milestone: {
+    first5k: 250,
+    first10k: 500,
+    lose5kg: 300,
+    withinStreak: 200,
+    goalWeight: 1000,
+    checkpoint: 100,
+  },
   perLevel: 500,
 } as const;
 
 export const TARGETS = {
-  weekly: { lifts: 3, runs: 3, runKm: 15, withinDays: 5, weighIns: 2 },
+  weekly: { lifts: 3, runs: 3, runKm: 15, withinDays: 5, weighInDays: 5 },
   monthly: { lifts: 12, runs: 12, runKm: 60, withinDays: 20, lossKg: 2 },
-  milestone: { lossKg: 5, withinStreak: 7 },
+  /** A checkpoint every `checkpointKg` lost, on the way to the goal weight. */
+  milestone: { lossKg: 5, withinStreak: 7, checkpointKg: 2 },
 } as const;
 
 // ---------- Looking things up ----------
@@ -75,9 +86,22 @@ export function isWithinGoal(data: QuestData, day: IsoDate, today: IsoDate): boo
 }
 
 export function goal(
-  fields: Omit<GoalProgress, 'isDone' | 'isPending'> & { isPending?: boolean },
+  fields: Omit<GoalProgress, 'isDone' | 'isPending' | 'isExtra'> & {
+    isPending?: boolean;
+    isExtra?: boolean;
+  },
 ): GoalProgress {
-  return { ...fields, isDone: fields.have >= fields.need, isPending: fields.isPending ?? false };
+  return {
+    ...fields,
+    isDone: fields.have >= fields.need,
+    isPending: fields.isPending ?? false,
+    isExtra: fields.isExtra ?? false,
+  };
+}
+
+/** The goals the "all done" bonus needs: every goal but the extra ones. */
+export function requiredGoals(set: GoalSet): readonly GoalProgress[] {
+  return set.goals.filter((g) => !g.isExtra);
 }
 
 export function goalSet(
@@ -85,7 +109,7 @@ export function goalSet(
   goals: readonly GoalProgress[],
   bonus: number,
 ): GoalSet {
-  return { period, goals, bonus, isBonusEarned: goals.every((g) => g.isDone) };
+  return { period, goals, bonus, isBonusEarned: goals.every((g) => g.isDone || g.isExtra) };
 }
 
 // ---------- Daily ----------
@@ -138,6 +162,29 @@ function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
   }
 }
 
+/** On a lifting day: +20 for beating any lift's best (see strength.ts), once however many do. */
+function newBestGoal(data: QuestData, day: IsoDate): readonly GoalProgress[] {
+  const planned = planOn(data.settings, day)[weekdayOf(day)];
+  const bests = newBestsOn(data, day);
+  if (planned === 'run' || planned === 'rest') {
+    return [];
+  }
+  const names = data.exercises.filter((e) => bests.includes(e.id)).map((e) => e.name);
+  return [
+    goal({
+      id: 'new-best',
+      title: 'Set a new best',
+      points: POINTS.newBest,
+      have: bests.length > 0 ? 1 : 0,
+      need: 1,
+      detail: names.length > 0 ? names.join(', ') : 'Beat any lift’s best estimated 1RM',
+      tone: 'training',
+      icon: 'lift',
+      isExtra: true,
+    }),
+  ];
+}
+
 export function dailyGoals(data: QuestData, day: IsoDate, today: IsoDate): GoalSet {
   const goalKcal = data.settings.calorieGoal;
   const logged = caloriesOn(data, day);
@@ -179,6 +226,7 @@ export function dailyGoals(data: QuestData, day: IsoDate, today: IsoDate): GoalS
         tone: 'food',
         icon: 'calories',
       }),
+      ...newBestGoal(data, day),
     ],
     POINTS.dailyBonus,
   );
@@ -259,11 +307,11 @@ export function weeklyGoals(data: QuestData, day: IsoDate, today: IsoDate): Goal
       }),
       goal({
         id: 'weigh-ins',
-        title: 'Weigh in twice',
+        title: `Weigh in on ${t.weighInDays} days`,
         points: p.weighIns,
         have: weighIns,
-        need: t.weighIns,
-        detail: `${weighIns} of ${t.weighIns}`,
+        need: t.weighInDays,
+        detail: `${weighIns} of ${t.weighInDays} days`,
         tone: 'training',
         icon: 'scale',
       }),

@@ -36,6 +36,21 @@ describe('milestones and totals', () => {
       expect(goal(milestones(data, TODAY), 'within-streak').isDone).toBe(true);
     });
 
+    it('adds a checkpoint every 2 kg down on the way to the goal weight', () => {
+      // Start 88 kg, goal 80 kg: checkpoints under 86, 84 and 82 kg.
+      const data = aQuest({ weighIns: [weighIn('2026-12-01', 83.9), weighIn('2026-12-12', 84.6)] });
+
+      const set = milestones(data, TODAY);
+
+      expect(
+        set.goals.filter((g) => g.id.startsWith('checkpoint')).map((g) => [g.title, g.isDone]),
+      ).toEqual([
+        ['Under 86.0 kg', true],
+        ['Under 84.0 kg', true],
+        ['Under 82.0 kg', false],
+      ]);
+    });
+
     it('reaches the goal weight from any weigh-in at or below it', () => {
       const data = aQuest({ weighIns: [weighIn('2026-12-12', 80)] });
 

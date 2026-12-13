@@ -2,6 +2,7 @@ import {
   aLift,
   aQuest,
   aRun,
+  aSet,
   calories,
   day,
   TODAY,
@@ -44,6 +45,30 @@ describe('points rules', () => {
       const session = goal(dailyGoals(data, day('2026-12-07'), TODAY), 'session');
 
       expect(session).toMatchObject({ isDone: true, points: 60, title: 'Chest & triceps' });
+    });
+
+    it('earns 20 points once for new bests on a lifting day, without needing them for the bonus', () => {
+      const data = aQuest({
+        workouts: [
+          aLift('2026-11-30', 'chest-triceps', [aSet(70, 8), aSet(0, 10, 'exercise-dips')]),
+          aLift('2026-12-07', 'chest-triceps', [aSet(72.5, 8), aSet(0, 12, 'exercise-dips')]),
+        ],
+        calories: [calories('2026-12-07', 1700)],
+      });
+
+      const set = dailyGoals(data, day('2026-12-07'), TODAY);
+
+      expect(goal(set, 'new-best')).toMatchObject({
+        isDone: true,
+        points: 20,
+        isExtra: true,
+        detail: 'Bench press, Dips',
+      });
+      expect(set.isBonusEarned).toBe(true);
+    });
+
+    it('has no new-best goal on a run day', () => {
+      expect(dailyGoals(aQuest(), TODAY, TODAY).goals.map((g) => g.id)).not.toContain('new-best');
     });
 
     it('treats the rest day as done', () => {
@@ -137,7 +162,9 @@ describe('points rules', () => {
           aRun('2026-12-12', 5),
         ],
         calories: week.map((d) => calories(d, 1600)),
-        weighIns: [weighIn('2026-12-07', 85), weighIn('2026-12-12', 84.6)],
+        weighIns: ['2026-12-07', '2026-12-08', '2026-12-10', '2026-12-12', '2026-12-13'].map((d) =>
+          weighIn(d, 85),
+        ),
       });
 
       const set = weeklyGoals(data, day('2026-12-13'), day('2026-12-14'));

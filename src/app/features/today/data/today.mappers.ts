@@ -3,7 +3,7 @@ import type { PlannedSession, QuestData } from '@core/models/quest.models';
 import { goalIconSvg } from '@core/quest/icons';
 import { planTag } from '@core/quest/labels';
 import { planOn } from '@core/quest/plan';
-import { dailyGoals, monthlyGoals, weeklyGoals } from '@core/quest/rules';
+import { dailyGoals, monthlyGoals, requiredGoals, weeklyGoals } from '@core/quest/rules';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { GoalRowVm } from '@shared/ui/goal-row.models';
 import {
@@ -35,15 +35,16 @@ export function toMissionVm(goal: GoalProgress): GoalRowVm {
 }
 
 function doneCount(set: GoalSet): number {
-  return set.goals.filter((g) => g.isDone).length;
+  return requiredGoals(set).filter((g) => g.isDone).length;
 }
 
 /** How far through a set: finished goals count whole, unfinished ones by their progress. */
 function setPercent(set: GoalSet): number {
-  const parts = set.goals.map((g) => (g.isDone ? 1 : Math.min(1, g.have / g.need)));
+  const goals = requiredGoals(set);
+  const parts = goals.map((g) => (g.isDone ? 1 : Math.min(1, g.have / g.need)));
   return toPercent(
     parts.reduce((a, b) => a + b, 0),
-    set.goals.length,
+    goals.length,
   );
 }
 
@@ -58,21 +59,21 @@ function periodCards(data: QuestData, today: IsoDate): readonly PeriodCardVm[] {
     {
       id: 'daily',
       label: 'Today',
-      count: `${doneCount(day)} of ${day.goals.length}`,
+      count: `${doneCount(day)} of ${requiredGoals(day).length}`,
       note: 'goals done',
       percent: setPercent(day),
     },
     {
       id: 'weekly',
       label: 'This week',
-      count: `${doneCount(week)} of ${week.goals.length}`,
+      count: `${doneCount(week)} of ${requiredGoals(week).length}`,
       note: restDay ? `${capitalise(restDay[0])} is rest` : 'goals done',
       percent: setPercent(week),
     },
     {
       id: 'monthly',
       label: formatMonth(today),
-      count: `${doneCount(month)} of ${month.goals.length}`,
+      count: `${doneCount(month)} of ${requiredGoals(month).length}`,
       note: `${left} ${left === 1 ? 'day' : 'days'} left`,
       percent: setPercent(month),
     },
@@ -142,7 +143,7 @@ export function toTodayVm(data: QuestData, summary: PointsSummary, today: IsoDat
     periods: periodCards(data, today),
     missions: day.goals.map(toMissionVm),
     bonus: {
-      label: `Clear all ${day.goals.length} today`,
+      label: `Clear all ${requiredGoals(day).length} today`,
       points: `${formatPoints(day.bonus)} bonus`,
       isEarned: day.isBonusEarned,
     },
