@@ -73,3 +73,22 @@ export interface WeightWeeksVm {
   /** Newest first. */
   readonly rows: readonly WeekRowVm[];
 }
+
+/** How the goal is aimed at, as typed. */
+export type AimBy = 'date' | 'pace';
+
+/** The weight goal form as typed, in the input unit. */
+export interface WeightGoalFormValue {
+  readonly goal: number | null;
+  readonly by: AimBy;
+  /** "2027-03-31". */
+  readonly date: string;
+  readonly kgPerWeek: number;
+}
+
+/** What the aim asks for. */
+export interface GoalPlanVm {
+  readonly head: string;
+  readonly main: string;
+  readonly sub: string;
+}
