@@ -79,3 +79,35 @@ export function bodyWeightInputUnit(unit: WeightUnit): 'kg' | 'lb' {
 export function formatDistance(km: number, unit: DistanceUnit): string {
   return unit === 'km' ? `${formatOneDecimal(km)} km` : `${formatOneDecimal(km * MILES_PER_KM)} mi`;
 }
+
+/** A distance as a number in the chosen unit, to 0.1: for inputs and "3.1 of 9.3 mi". */
+export function distanceToUnit(km: number, unit: DistanceUnit): number {
+  const value = unit === 'km' ? km : km * MILES_PER_KM;
+  return Math.round(value * TENTHS) / TENTHS;
+}
+
+/** A typed distance back to km, as it's saved (to 0.01 km, so 3.1 mi comes back as 3.1 mi). */
+export function distanceFromUnit(value: number, unit: DistanceUnit): number {
+  const km = unit === 'km' ? value : value / MILES_PER_KM;
+  return Math.round(km * TENTHS * TENTHS) / (TENTHS * TENTHS);
+}
+
+/** A goal's distance, without a trailing ".0": "15 km" or "9.3 mi". */
+export function formatDistanceTarget(km: number, unit: DistanceUnit): string {
+  return `${formatNumber(distanceToUnit(km, unit))} ${unit}`;
+}
+
+/** Progress towards a distance: "4.2 of 15 km" or "2.6 of 9.3 mi". */
+export function formatDistanceProgress(km: number, targetKm: number, unit: DistanceUnit): string {
+  return `${formatOneDecimal(distanceToUnit(km, unit))} of ${formatDistanceTarget(targetKm, unit)}`;
+}
+
+/** A goal's weight change, without a trailing ".0": "2 kg", or "4.4 lb" for pounds and stones. */
+export function formatWeightTarget(kg: number, unit: WeightUnit): string {
+  return `${formatNumber(bodyWeightToInput(kg, unit))} ${bodyWeightInputUnit(unit)}`;
+}
+
+/** Progress towards a weight change: "1.2 of 2 kg" or "2.6 of 4.4 lb". */
+export function formatWeightProgress(kg: number, targetKg: number, unit: WeightUnit): string {
+  return `${formatOneDecimal(bodyWeightToInput(kg, unit))} of ${formatWeightTarget(targetKg, unit)}`;
+}

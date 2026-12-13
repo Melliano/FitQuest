@@ -31,6 +31,7 @@ import { PageTitle } from '@shared/ui/page-title';
 import { SegmentedSwitch } from '@shared/ui/segmented-switch';
 import type { SegmentOption } from '@shared/ui/segmented-switch.models';
 import { formatPoints } from '@shared/util/format';
+import { bodyWeightInputUnit } from '@shared/util/units';
 import {
   addExercise,
   addSet,
@@ -112,11 +113,11 @@ export class LogPage {
 
   protected readonly form = new FormGroup({
     option: new FormControl<LogOption>('run', { nonNullable: true }),
-    distanceKm: new FormControl<number | null>(null),
+    distance: new FormControl<number | null>(null),
     time: new FormControl('', { nonNullable: true }),
     effort: new FormControl<Effort>('steady', { nonNullable: true }),
     kcal: new FormControl<number | null>(null),
-    kg: new FormControl<number | null>(null),
+    weight: new FormControl<number | null>(null),
   });
 
   // valueChanges can carry a partial value, so read the whole form each time it changes.
@@ -130,7 +131,13 @@ export class LogPage {
   /** The exercises on a lift day and their sets, as typed. Starts from the day's list. */
   private readonly $liftState = signal<readonly ExerciseLogState[]>([]);
   private readonly $pickerFilterState = signal<PickerFilter | undefined>(undefined);
-  private readonly $liftUnit = computed(() => this.store.$data().settings.units.lifts);
+  private readonly $units = computed(() => this.store.$data().settings.units);
+  private readonly $liftUnit = computed(() => this.$units().lifts);
+  /** "Distance (km)", "Weight (lb)": the fields are typed in the units chosen in Settings. */
+  protected readonly $distanceLabel = computed(() => `Distance (${this.$units().distance})`);
+  protected readonly $weightLabel = computed(
+    () => `Weight (${bodyWeightInputUnit(this.$units().bodyWeight)})`,
+  );
 
   protected readonly $option = computed(() => this.$value().option);
   protected readonly $fields = computed(() => fieldsFor(this.$option()));
@@ -145,7 +152,7 @@ export class LogPage {
     toPickerRows(this.store.$data(), this.$pickerFilter(), this.$liftState()),
   );
   protected readonly $draft = computed(() =>
-    toDraft(this.$value(), toLiftSets(this.$liftState(), this.$liftUnit())),
+    toDraft(this.$value(), this.$units(), toLiftSets(this.$liftState(), this.$liftUnit())),
   );
   protected readonly $preview = computed(() => {
     const draft = this.$draft();

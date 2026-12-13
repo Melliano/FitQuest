@@ -3,7 +3,12 @@ import type { DistanceUnit, LiftUnit, WeightUnit } from '@shared/models/units.mo
 import type { SegmentOption } from '@shared/ui/segmented-switch.models';
 import { formatDayMonth } from '@shared/util/dates';
 import { formatNumber } from '@shared/util/format';
-import { formatBodyWeight, formatDistance, formatLift } from '@shared/util/units';
+import {
+  formatBodyWeight,
+  formatDistance,
+  formatLift,
+  formatWeightChange,
+} from '@shared/util/units';
 import type { SettingsVm } from './settings.models';
 
 export const BODY_WEIGHT_UNITS: readonly (SegmentOption & { readonly id: WeightUnit })[] = [
@@ -54,6 +59,11 @@ export function parseTheme(id: string): Theme | undefined {
 /** What the examples on Settings show, in kg and km. */
 const EXAMPLE = { bodyKg: 84.6, benchKg: 72.5, runKm: 5.2 } as const;
 
+/** A weekly pace: "0.25 kg" (kg keeps two decimals), or "0.6 lb". */
+function formatPace(kgPerWeek: number, unit: WeightUnit): string {
+  return unit === 'kg' ? `${formatNumber(kgPerWeek)} kg` : formatWeightChange(kgPerWeek, unit);
+}
+
 export function toSettingsVm(data: QuestData): SettingsVm {
   const { units, goalWeightKg, weightGoalAim: aim, plan } = data.settings;
   const sessions = Object.values(plan);
@@ -73,7 +83,7 @@ export function toSettingsVm(data: QuestData): SettingsVm {
         value:
           aim.by === 'date'
             ? `${goal} by ${formatDayMonth(aim.date)}`
-            : `${goal} at ${aim.kgPerWeek} kg a week`,
+            : `${goal} at ${formatPace(aim.kgPerWeek, units.bodyWeight)} a week`,
         link: '/settings/weight-goal',
       },
       {

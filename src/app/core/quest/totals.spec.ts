@@ -1,6 +1,14 @@
 import { type dailyGoals } from './rules';
 import { milestones, pointsSummary, streak, totalEarned } from './totals';
-import { aLift, aQuest, aRun, calories, TODAY, weighIn } from '../../../testing/builders/quest';
+import {
+  aLift,
+  aQuest,
+  aRun,
+  calories,
+  inImperial,
+  TODAY,
+  weighIn,
+} from '../../../testing/builders/quest';
 
 function goal(set: ReturnType<typeof dailyGoals>, id: string) {
   const found = set.goals.find((g) => g.id === id);
@@ -19,6 +27,21 @@ describe('milestones and totals', () => {
 
       expect(goal(set, 'first-5k').isDone).toBe(true);
       expect(goal(set, 'first-10k')).toMatchObject({ isDone: false, detail: 'Best so far 5.2 km' });
+    });
+
+    it('uses the units chosen in Settings', () => {
+      const data = inImperial(
+        aQuest({ workouts: [aRun('2026-12-12', 5.2)], weighIns: [weighIn('2026-12-12', 84.6)] }),
+      );
+
+      const set = milestones(data, TODAY);
+
+      expect(goal(set, 'first-10k').detail).toBe('Best so far 3.2 mi');
+      expect(goal(set, 'lose-5kg')).toMatchObject({ title: 'Lose 11 lb' });
+      expect(goal(set, 'goal-weight')).toMatchObject({
+        title: 'Reach 12 st 8.4 lb goal weight',
+        detail: '10.1 lb to go',
+      });
     });
 
     it('counts the longest run of days within the goal', () => {
