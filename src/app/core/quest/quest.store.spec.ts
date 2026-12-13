@@ -178,13 +178,25 @@ describe('QuestStore', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
-  it('sets up with a first weigh-in, start weight and goal weight', async () => {
+  it('sets up with a first weigh-in and every onboarding answer', async () => {
     const store = await setup();
 
-    store.setUp(92.4, 85);
+    store.setUp({
+      currentKg: 92.4,
+      goalKg: 85,
+      weightGoalAim: { by: 'pace', kgPerWeek: 0.25 },
+      calorieGoal: 2000,
+      bodyWeightUnit: 'st',
+    });
 
     expect(store.$data().weighIns).toEqual([{ date: TODAY, kg: 92.4 }]);
-    expect(store.$data().settings).toMatchObject({ startWeightKg: 92.4, goalWeightKg: 85 });
+    expect(store.$data().settings).toMatchObject({
+      startWeightKg: 92.4,
+      goalWeightKg: 85,
+      weightGoalAim: { by: 'pace', kgPerWeek: 0.25 },
+      calorieGoal: 2000,
+      units: { bodyWeight: 'st', lifts: 'kg', distance: 'km' },
+    });
     expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
   });
 

@@ -1,14 +1,14 @@
 <ion-header class="ion-no-border">
-  <app-page-title title="Welcome" eyebrow="FitQuest" />
+  <app-step-header
+    [step]="1"
+    [total]="total"
+    title="Your weight"
+    intro="Where you are today and where you want to get to."
+  />
 </ion-header>
 
 <ion-content>
-  <form class="page" [formGroup]="form" (ngSubmit)="start()">
-    <p class="text-body muted">
-      Start with your weight. Your weight milestones count down from today, so nothing is done until
-      you do it.
-    </p>
-
+  <form class="page" [formGroup]="form" (ngSubmit)="next()">
     <div class="field">
       <span class="text-small strong muted">Weigh in</span>
       <app-segmented-switch
@@ -44,9 +44,10 @@
     />
 
     <p class="text-caption muted">
-      You can change the goal, aim for a date or a pace, and switch units any time in Settings.
+      Today's weight is your first weigh-in. Weight milestones count down from it, so nothing is
+      done until you do it.
     </p>
 
-    <ion-button type="submit" expand="block" [disabled]="!$weights()">Start</ion-button>
+    <ion-button class="next" type="submit" expand="block" [disabled]="!$weights()">Next</ion-button>
   </form>
 </ion-content>
