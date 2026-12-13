@@ -2,12 +2,10 @@ import type { GoalRowVm } from '@shared/ui/goal-row.models';
 
 export interface GoalsVm {
   readonly date: string;
-  /** "Weight · goal 80.0 kg". */
-  readonly weightLabel: string;
-  /** "84.6 kg", or "No weigh-in yet". */
-  readonly weight: string;
-  /** "−3.4" since the start weight, or undefined. */
-  readonly change: string | undefined;
+  /** The Weight card: "84.8 kg" and "▼ 0.4 kg a week · 80.0 kg by ~7 Mar". */
+  readonly weight: { readonly value: string; readonly sub: string };
+  /** The My lifts card. */
+  readonly lifts: { readonly value: string; readonly sub: string };
   readonly heading: string;
   readonly when: string;
   /** "3 of 5 done". */

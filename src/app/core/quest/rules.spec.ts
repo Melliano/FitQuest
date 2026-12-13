@@ -47,6 +47,40 @@ describe('points rules', () => {
       expect(session).toMatchObject({ isDone: true, points: 60, title: 'Chest & triceps' });
     });
 
+    it('says how many sets a lift day logged, or how many exercises to log', () => {
+      const monday = day('2026-12-07');
+      const before = goal(dailyGoals(aQuest(), monday, TODAY), 'session');
+      const after = goal(
+        dailyGoals(
+          aQuest({ workouts: [aLift('2026-12-07', 'chest-triceps', [aSet(70, 8), aSet(70, 8)])] }),
+          monday,
+          TODAY,
+        ),
+        'session',
+      );
+
+      expect(before.detail).toBe('Log sets for 4 exercises');
+      expect(after.detail).toBe('2 sets logged');
+    });
+
+    it('asks for a daily weigh-in that earns nothing and isn’t needed for the bonus', () => {
+      const data = aQuest({ weighIns: [weighIn('2026-12-07', 85), weighIn('2026-12-12', 84.4)] });
+
+      const set = dailyGoals(data, TODAY, TODAY);
+      const missing = goal(dailyGoals(data, day('2026-12-11'), TODAY), 'weigh-in');
+
+      expect(goal(set, 'weigh-in')).toMatchObject({
+        isDone: true,
+        isExtra: true,
+        points: 0,
+        detail: '84.4 kg · 2 of 5 days this week',
+      });
+      expect(missing).toMatchObject({
+        isDone: false,
+        detail: 'Counts towards 5 days this week · 1 so far',
+      });
+    });
+
     it('earns 20 points once for new bests on a lifting day, without needing them for the bonus', () => {
       const data = aQuest({
         workouts: [

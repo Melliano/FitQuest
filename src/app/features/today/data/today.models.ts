@@ -1,3 +1,4 @@
+import type { WeightSummary } from '@core/models/weight.models';
 import type { GoalRowVm } from '@shared/ui/goal-row.models';
 import type { WeekPlanDayVm } from '../ui/week-plan.models';
 
@@ -11,17 +12,24 @@ export interface PeriodCardVm {
   readonly percent: number;
 }
 
+/** A mission, with where to go to do it while it isn't done. */
+export interface MissionVm extends GoalRowVm {
+  readonly link: string | undefined;
+}
+
 export interface TodayVm {
   readonly date: string;
   readonly points: string;
   /** "5-day streak", or undefined with no streak yet. */
   readonly streak: string | undefined;
   readonly periods: readonly PeriodCardVm[];
-  readonly missions: readonly GoalRowVm[];
+  readonly missions: readonly MissionVm[];
   readonly bonus: { readonly label: string; readonly points: string; readonly isEarned: boolean };
   readonly week: readonly WeekPlanDayVm[];
   readonly weekSummary: string;
   readonly level: { readonly label: string; readonly toNext: string; readonly percent: number };
+  /** The weight card, once there's a weigh-in. */
+  readonly weight: WeightSummary | undefined;
   readonly nextTreat:
     { readonly title: string; readonly cost: string; readonly toGo: string } | undefined;
 }

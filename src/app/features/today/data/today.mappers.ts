@@ -3,6 +3,7 @@ import type { PlannedSession, QuestData } from '@core/models/quest.models';
 import { goalIconSvg } from '@core/quest/icons';
 import { planTag } from '@core/quest/labels';
 import { planOn } from '@core/quest/plan';
+import { weightSummary } from '@core/quest/weight-summary';
 import { dailyGoals, monthlyGoals, requiredGoals, weeklyGoals } from '@core/quest/rules';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { GoalRowVm } from '@shared/ui/goal-row.models';
@@ -18,7 +19,7 @@ import {
 } from '@shared/util/dates';
 import { formatNumber, formatPoints, toPercent } from '@shared/util/format';
 import type { WeekPlanDayVm } from '../ui/week-plan.models';
-import type { PeriodCardVm, TodayVm } from './today.models';
+import type { MissionVm, PeriodCardVm, TodayVm } from './today.models';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -32,6 +33,26 @@ export function toMissionVm(goal: GoalProgress): GoalRowVm {
     tone: goal.tone,
     icon: goalIconSvg(goal.icon, false),
   };
+}
+
+/** Where to go to finish a mission: Log for sessions and calories, Weight for the weigh-in. */
+function missionLink(goal: GoalProgress): string | undefined {
+  if (goal.isDone) {
+    return undefined;
+  }
+  switch (goal.id) {
+    case 'session':
+    case 'log-calories':
+      return '/log';
+    case 'weigh-in':
+      return '/goals/weight';
+    default:
+      return undefined;
+  }
+}
+
+function toTodayMission(goal: GoalProgress): MissionVm {
+  return { ...toMissionVm(goal), link: missionLink(goal) };
 }
 
 function doneCount(set: GoalSet): number {
@@ -141,7 +162,7 @@ export function toTodayVm(data: QuestData, summary: PointsSummary, today: IsoDat
     points: formatNumber(summary.balance),
     streak: summary.streak > 0 ? `${summary.streak}-day streak` : undefined,
     periods: periodCards(data, today),
-    missions: day.goals.map(toMissionVm),
+    missions: day.goals.map(toTodayMission),
     bonus: {
       label: `Clear all ${requiredGoals(day).length} today`,
       points: `${formatPoints(day.bonus)} bonus`,
@@ -154,6 +175,7 @@ export function toTodayVm(data: QuestData, summary: PointsSummary, today: IsoDat
       toNext: `${formatNumber(toNext)} pts to level ${summary.level + 1}`,
       percent: toPercent(summary.pointsIntoLevel, summary.pointsPerLevel),
     },
+    weight: weightSummary(data, today),
     nextTreat: nextTreat(data, summary.balance),
   };
 }

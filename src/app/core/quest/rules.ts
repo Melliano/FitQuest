@@ -4,7 +4,7 @@
  * about points is ever stored and the rules can change without migrating data.
  */
 import type { GoalProgress, GoalSet } from '@core/models/points.models';
-import type { CalorieDay, QuestData, Workout } from '@core/models/quest.models';
+import type { CalorieDay, LiftSession, QuestData, Workout } from '@core/models/quest.models';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import {
   addDays,
@@ -16,6 +16,8 @@ import {
 } from '@shared/util/dates';
 import { formatDuration, formatNumber, formatOneDecimal } from '@shared/util/format';
 import { assertNever } from '@shared/util/assert-never';
+import { formatBodyWeight } from '@shared/util/units';
+import { activeExercises } from './exercises';
 import { liftLabel } from './labels';
 import { planOn } from './plan';
 import { newBestsOn } from './strength';
@@ -156,13 +158,51 @@ function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
         points: POINTS.lift,
         have: Math.min(1, liftCount(done)),
         need: 1,
-        detail: 'Lifting session',
+        detail: liftDetail(data, done, planned),
         tone: 'training',
         icon: 'lift',
       });
     default:
       return assertNever(planned);
   }
+}
+
+/** "12 sets logged" once done, "Log sets for 4 exercises" before, or "Lifting session". */
+function liftDetail(data: QuestData, done: readonly Workout[], session: LiftSession): string {
+  const sets = sum(done.map((w) => (w.kind === 'lift' ? w.sets.length : 0)));
+  if (liftCount(done) > 0) {
+    return sets > 0 ? `${sets} ${sets === 1 ? 'set' : 'sets'} logged` : 'Lifting session';
+  }
+  const exercises = activeExercises(data, session).length;
+  return exercises > 0
+    ? `Log sets for ${exercises} ${exercises === 1 ? 'exercise' : 'exercises'}`
+    : 'Lifting session';
+}
+
+/**
+ * Weighing in earns nothing on its own and isn't needed for the daily bonus: it counts towards the
+ * weekly "weigh in on 5 days" goal, which says how many so far.
+ */
+function weighInGoal(data: QuestData, day: IsoDate): GoalProgress {
+  const monday = startOfWeek(day);
+  const days = new Set(
+    data.weighIns.filter((w) => w.date >= monday && w.date <= day).map((w) => w.date),
+  ).size;
+  const today = data.weighIns.filter((w) => w.date === day).at(-1);
+  const need = TARGETS.weekly.weighInDays;
+  return goal({
+    id: 'weigh-in',
+    title: 'Weigh in',
+    points: 0,
+    have: today ? 1 : 0,
+    need: 1,
+    detail: today
+      ? `${formatBodyWeight(today.kg, data.settings.units.bodyWeight)} · ${days} of ${need} days this week`
+      : `Counts towards ${need} days this week · ${days} so far`,
+    tone: 'training',
+    icon: 'scale',
+    isExtra: true,
+  });
 }
 
 /** On a lifting day: +20 for beating any lift's best (see strength.ts), once however many do. */
@@ -230,6 +270,7 @@ export function dailyGoals(data: QuestData, day: IsoDate, today: IsoDate): GoalS
         icon: 'calories',
       }),
       ...newBestGoal(data, day),
+      weighInGoal(data, day),
     ],
     POINTS.dailyBonus,
   );
