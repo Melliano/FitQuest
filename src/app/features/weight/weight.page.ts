@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   IonBackButton,
   IonButton,
@@ -35,6 +36,7 @@ import type { WeightRange } from './data/weight.models';
     IonModal,
     IonTitle,
     ReactiveFormsModule,
+    RouterLink,
     PageTitle,
     SegmentedSwitch,
     LineChart,
