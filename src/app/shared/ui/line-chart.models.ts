@@ -16,4 +16,6 @@ export interface LineChartVm {
   readonly yLabels: readonly string[];
   /** The first and last dates, already formatted. */
   readonly xLabels: readonly [string, string];
+  /** A dashed level line, such as the goal weight, with its legend ("Goal 80 kg"). */
+  readonly goal: { readonly y: number; readonly label: string } | undefined;
 }

@@ -1,0 +1,81 @@
+@let vm = $vm();
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/goals" text="Goals" />
+    </ion-buttons>
+  </ion-toolbar>
+  <app-page-title title="Weight" />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <section class="card hero" aria-label="Trend weight">
+      <span class="text-small strong muted">Trend weight</span>
+      <span class="text-display value">{{ vm.trend }}</span>
+      <span class="text-small strong pace">{{ vm.pace }}</span>
+      <app-segmented-switch
+        ariaLabel="Chart range"
+        [options]="ranges"
+        [value]="$range()"
+        (valueChange)="chooseRange($event)"
+      />
+      @if (vm.chart; as chart) {
+        <app-line-chart [chart]="chart" />
+      } @else {
+        <p class="text-caption muted">Weigh in on two days in this range to see a trend.</p>
+      }
+    </section>
+
+    <section class="banner projection" aria-live="polite">
+      <span class="text-small strong soft">{{ vm.projection.head }}</span>
+      <span class="text-title">{{ vm.projection.main }}</span>
+      <span class="text-small soft">{{ vm.projection.sub }}</span>
+    </section>
+
+    <div class="stats">
+      @for (stat of vm.stats; track stat.label) {
+        <div class="card stat">
+          <span class="text-tiny strong muted">{{ stat.label }}</span>
+          <span class="text-title value">{{ stat.value }}</span>
+          <span class="text-tiny muted">{{ stat.sub }}</span>
+        </div>
+      }
+    </div>
+
+    <ion-button expand="block" (click)="openWeighIn()">+ Weigh in</ion-button>
+  </div>
+</ion-content>
+
+<ion-modal [isOpen]="$isWeighing()" (didDismiss)="closeWeighIn()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start">
+          <ion-button (click)="closeWeighIn()">Cancel</ion-button>
+        </ion-buttons>
+        <ion-title>Weigh in</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content>
+      <div class="sheet">
+        <ion-input
+          class="number"
+          [label]="'Weight (' + vm.inputUnit + ')'"
+          labelPlacement="stacked"
+          fill="outline"
+          mode="md"
+          type="number"
+          inputmode="decimal"
+          [formControl]="weight"
+          errorText="Type your weight."
+        />
+        <p class="text-caption muted">
+          Weigh in first thing, after the loo, before food. Daily ups and downs are mostly water:
+          the trend line smooths them out.
+        </p>
+        <ion-button expand="block" (click)="saveWeighIn()">Save weigh-in</ion-button>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>

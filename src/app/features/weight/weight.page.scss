@@ -1,0 +1,60 @@
+.page,
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.sheet {
+  padding-block-start: var(--space-4);
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.value {
+  font-family: var(--font-display);
+}
+
+.pace {
+  color: var(--quest);
+}
+
+.projection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3);
+}
+
+.number {
+  --border-radius: var(--radius-control);
+  --border-color: var(--field-edge);
+
+  font-family: var(--font-display);
+}
+
+p {
+  margin: 0;
+}
+
+.soft {
+  color: var(--on-banner-muted);
+}
