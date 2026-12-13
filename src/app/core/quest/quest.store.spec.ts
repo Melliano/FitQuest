@@ -13,9 +13,9 @@ import { QuestStore } from './quest.store';
 describe('QuestStore', () => {
   let repository: QuestRepositoryMock;
 
-  function setup(data = aQuest()) {
+  async function setup(data = aQuest()) {
     repository = createQuestRepositoryMock();
-    repository.load.mockReturnValue(data);
+    repository.load.mockResolvedValue(data);
     TestBed.configureTestingModule({
       providers: [
         provideQuestRepositoryMock(repository),
@@ -23,18 +23,18 @@ describe('QuestStore', () => {
       ],
     });
     const store = TestBed.inject(QuestStore);
-    store.load();
+    await store.load();
     return store;
   }
 
-  it('loads the saved data', () => {
+  it('loads the saved data', async () => {
     const data = aQuest({ treats: [] });
 
-    expect(setup(data).$data()).toBe(data);
+    expect((await setup(data)).$data()).toBe(data);
   });
 
-  it('previews points without saving anything', () => {
-    const store = setup();
+  it('previews points without saving anything', async () => {
+    const store = await setup();
 
     const preview = store.preview({ kind: 'calories', kcal: 1480 });
 
@@ -43,8 +43,8 @@ describe('QuestStore', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
-  it('saves a logged entry and updates the balance', () => {
-    const store = setup();
+  it('saves a logged entry and updates the balance', async () => {
+    const store = await setup();
 
     const earned = store.log({ kind: 'calories', kcal: 1480 });
 
@@ -53,8 +53,10 @@ describe('QuestStore', () => {
     expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
   });
 
-  it('spends points on a treat it can afford', () => {
-    const store = setup(aQuest({ treats: [{ id: toEntryId('t'), title: 'Coffee', cost: 10 }] }));
+  it('spends points on a treat it can afford', async () => {
+    const store = await setup(
+      aQuest({ treats: [{ id: toEntryId('t'), title: 'Coffee', cost: 10 }] }),
+    );
     store.log({ kind: 'calories', kcal: 1480 });
 
     const result = store.redeem(toEntryId('t'));
@@ -63,8 +65,8 @@ describe('QuestStore', () => {
     expect(store.$summary().balance).toBe(0);
   });
 
-  it('does not save when a treat costs too much', () => {
-    const store = setup(
+  it('does not save when a treat costs too much', async () => {
+    const store = await setup(
       aQuest({ treats: [{ id: toEntryId('t'), title: 'Spa day', cost: 12000 }] }),
     );
 
@@ -72,8 +74,8 @@ describe('QuestStore', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
-  it('keeps points already earned when the plan changes', () => {
-    const store = setup(aQuest({ workouts: [aLift('2026-12-07', 'chest-triceps')] }));
+  it('keeps points already earned when the plan changes', async () => {
+    const store = await setup(aQuest({ workouts: [aLift('2026-12-07', 'chest-triceps')] }));
     const before = store.$summary().earned;
     const plan = store.$data().settings.plan;
 
@@ -84,28 +86,28 @@ describe('QuestStore', () => {
     expect(repository.save).toHaveBeenCalledOnce();
   });
 
-  it('does not save an unchanged plan', () => {
-    const store = setup();
+  it('does not save an unchanged plan', async () => {
+    const store = await setup();
 
     store.changePlan({ ...store.$data().settings.plan });
 
     expect(repository.save).not.toHaveBeenCalled();
   });
 
-  it('exports a backup named after today', () => {
-    expect(setup().exportBackup().fileName).toBe('fitquest-backup-2026-12-12.json');
+  it('exports a backup named after today', async () => {
+    expect((await setup()).exportBackup().fileName).toBe('fitquest-backup-2026-12-12.json');
   });
 
-  it('adds a treat', () => {
-    const store = setup(aQuest({ treats: [] }));
+  it('adds a treat', async () => {
+    const store = await setup(aQuest({ treats: [] }));
 
     store.addTreat('Headphones', 5000);
 
     expect(store.$data().treats).toEqual([{ id: 'id-1', title: 'Headphones', cost: 5000 }]);
   });
 
-  it('restores a backup and saves it', () => {
-    const store = setup(aQuest({ treats: [] }));
+  it('restores a backup and saves it', async () => {
+    const store = await setup(aQuest({ treats: [] }));
     const backup = toBackup(
       aQuest({ treats: [{ id: toEntryId('t'), title: 'Coffee', cost: 10 }] }),
       TODAY,
@@ -116,9 +118,9 @@ describe('QuestStore', () => {
     expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
   });
 
-  it('keeps the data when a backup is unreadable', () => {
+  it('keeps the data when a backup is unreadable', async () => {
     const data = aQuest();
-    const store = setup(data);
+    const store = await setup(data);
 
     expect(store.importBackup('not a backup')).toBe('unreadable');
     expect(store.$data()).toBe(data);

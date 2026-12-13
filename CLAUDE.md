@@ -31,7 +31,7 @@ differs, it says so.
     `track`, no `any`, no `as` (except `as const`), no `!`, no methods called from templates, no
     manual `subscribe()`, no inline templates or styles.
   - Folders: `core/`, `shared/`, `features/`. No feature → feature imports.
-- **Storage (§8):** only `core/platform/local-storage.service.ts` touches `localStorage`; data is
+- **Storage (§8):** only `core/platform/storage.service.ts` touches storage (Capacitor Preferences); data is
   checked with Zod in `core/quest/quest.schema.ts` and versioned. Change the saved shape → bump
   `STORAGE_VERSION` and write a migration.
 - **Testing:** `docs/testing.md`. Every injected dependency is mocked with typed `.mock.ts`

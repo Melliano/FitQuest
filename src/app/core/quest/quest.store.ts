@@ -97,13 +97,14 @@ export class QuestStore {
     return 'imported';
   }
 
-  load(): void {
-    this.$dataState.set(this.repository.load());
+  async load(): Promise<void> {
+    this.$dataState.set(await this.repository.load());
   }
 
   private commit(data: QuestData): void {
     this.$dataState.set(data);
-    this.repository.save(data);
+    // The screen updates at once; a failed save reaches the global error handler.
+    void this.repository.save(data);
   }
 
   private newId(): EntryId {

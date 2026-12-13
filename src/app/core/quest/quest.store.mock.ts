@@ -11,7 +11,7 @@ export function createQuestStoreMock(data: QuestData = emptyQuest(), today = '20
     $data,
     $today,
     $summary: computed(() => pointsSummary($data(), $today())),
-    load: vi.fn<QuestStore['load']>(),
+    load: vi.fn<QuestStore['load']>().mockResolvedValue(undefined),
     preview: vi.fn<QuestStore['preview']>().mockReturnValue({ lines: [], total: 0 }),
     log: vi.fn<QuestStore['log']>().mockReturnValue({ lines: [], total: 0 }),
     redeem: vi.fn<QuestStore['redeem']>().mockReturnValue({ status: 'not-found' }),
