@@ -32,6 +32,8 @@ const required: ValidatorFn = (control) => Validators.required(control);
  */
 @Component({
   selector: 'app-treat-form',
+  // Ionic lays out a modal's header and content only inside an .ion-page element.
+  host: { class: 'ion-page' },
   imports: [
     ReactiveFormsModule,
     IonHeader,
