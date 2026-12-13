@@ -7,6 +7,12 @@
     <ion-button fill="outline" (click)="backup.emit()">Back up</ion-button>
     <ion-button fill="clear" (click)="picker.click()">Restore</ion-button>
   </div>
+  <div class="start-again">
+    <p class="text-caption muted">
+      Start again deletes every logged day, weigh-in, lift, point and treat on this phone.
+    </p>
+    <ion-button fill="outline" color="danger" (click)="startAgain.emit()">Start again</ion-button>
+  </div>
   <input
     #picker
     class="picker"

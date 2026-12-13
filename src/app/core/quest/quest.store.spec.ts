@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
 import { aLift, aQuest, day, TODAY } from '../../../testing/builders/quest';
 import { toBackup } from './backup';
-import { toEntryId } from './defaults';
+import { emptyQuest, toEntryId } from './defaults';
 import {
   createQuestRepositoryMock,
   provideQuestRepositoryMock,
@@ -176,6 +176,16 @@ describe('QuestStore', () => {
     expect(store.importBackup('not a backup')).toBe('unreadable');
     expect(store.$data()).toBe(data);
     expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('starts again from an empty quest and saves it', async () => {
+    const store = await setup(aQuest({ workouts: [aLift(TODAY)] }));
+
+    store.startAgain();
+
+    expect(store.$data()).toEqual(emptyQuest());
+    expect(store.$data().workouts).toEqual([]);
+    expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
   });
 
   it('saves a new exercise and returns its id', async () => {

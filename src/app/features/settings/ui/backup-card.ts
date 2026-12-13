@@ -1,7 +1,7 @@
 import { Component, output } from '@angular/core';
 import { IonButton } from '@ionic/angular';
 
-/** Back up all FitQuest data to a file, or restore it from one. */
+/** Back up all FitQuest data to a file, restore it from one, or delete it all and start again. */
 @Component({
   selector: 'app-backup-card',
   imports: [IonButton],
@@ -11,6 +11,7 @@ import { IonButton } from '@ionic/angular';
 export class BackupCard {
   readonly backup = output();
   readonly restore = output<File>();
+  readonly startAgain = output();
 
   protected picked(input: HTMLInputElement): void {
     const file = input.files?.item(0);
