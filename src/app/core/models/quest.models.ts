@@ -1,3 +1,4 @@
+import type { ClockTime } from '@shared/models/clock-time.models';
 import type { IsoDate, Weekday } from '@shared/models/iso-date.models';
 import type { DistanceUnit, LiftUnit, WeightUnit } from '@shared/models/units.models';
 
@@ -111,11 +112,17 @@ export interface UnitSettings {
 
 export type Theme = 'light' | 'dark' | 'system';
 
+/** One daily reminder: whether it's on, and when it goes off. */
+export interface Reminder {
+  readonly on: boolean;
+  readonly time: ClockTime;
+}
+
 /** Local phone reminders. They only fire in the iPhone app. */
 export interface ReminderSettings {
-  readonly weighIn: boolean;
-  readonly calories: boolean;
-  readonly liftDay: boolean;
+  readonly weighIn: Reminder;
+  readonly calories: Reminder;
+  readonly liftDay: Reminder;
 }
 
 /** How the weight goal is aimed at: by a date, or by a weekly pace. */
