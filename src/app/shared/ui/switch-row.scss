@@ -1,0 +1,15 @@
+:host {
+  display: block;
+}
+
+.row {
+  width: 100%;
+  min-height: var(--size-tap);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  white-space: normal;
+}

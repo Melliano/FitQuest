@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS: QuestSettings = {
   units: { bodyWeight: 'kg', lifts: 'kg', distance: 'km' },
   theme: 'system',
   reminders: { weighIn: false, calories: false, liftDay: false },
+  feedback: { sounds: true, vibration: true },
   plan: {
     mon: 'chest-triceps',
     tue: 'run',
