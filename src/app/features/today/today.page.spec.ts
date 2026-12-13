@@ -95,6 +95,22 @@ describe('TodayPage', () => {
     expect(feedback.give).not.toHaveBeenCalled();
   });
 
+  it('unticks a done mission by taking back what was logged, and puts it back on Undo', async () => {
+    const { fixture, element, store, toasts, feedback } = await setup();
+    const removed = { workouts: store.$data().workouts, calories: [], weighIns: [] };
+    store.untickMission.mockReturnValue(removed);
+    toasts.showUndo.mockResolvedValue('undo');
+
+    const run = element.querySelector<HTMLElement>('button[aria-label^="Untick Run day"]');
+    run?.click();
+    await fixture.whenStable();
+
+    expect(store.untickMission).toHaveBeenCalledExactlyOnceWith('session');
+    expect(toasts.showUndo).toHaveBeenCalledWith('Run day · 5.2 km unticked');
+    expect(store.restoreUnticked).toHaveBeenCalledExactlyOnceWith(removed);
+    expect(feedback.give.mock.calls).toEqual([['untick'], ['tick']]);
+  });
+
   it('checks the date each time the tab is shown', async () => {
     const { fixture, clock } = await setup();
 
