@@ -42,3 +42,9 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Apple signing keys and certificates: these live in GitHub secrets, never in the repo (docs/ios.md)
+*.p8
+*.p12
+*.cer
+*.mobileprovision
