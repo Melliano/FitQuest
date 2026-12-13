@@ -17,6 +17,7 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { provideIonicAngular } from '@ionic/angular';
 import { fadeTransition, prefersReducedMotion } from '@shared/ui/motion';
 import { GlobalErrorHandler } from '@core/error/global-error-handler';
+import { AppUpdateService } from '@core/platform/app-update.service';
 import { ClockService } from '@core/platform/clock.service';
 import { isNativeApp } from '@core/platform/native';
 import { StorageService } from '@core/platform/storage.service';
@@ -36,6 +37,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
     provideAppInitializer(() => {
       inject(ClockService).watchForNewDay();
+      inject(AppUpdateService).watch();
       if (!isNativeApp()) {
         // Not awaited: start-up shouldn't wait for the browser's answer.
         void inject(StorageService).requestPersistence();
