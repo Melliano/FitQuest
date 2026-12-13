@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { QuestStore } from '@core/quest/quest.store';
 import { startDraft, toSetup } from './welcome.mappers';
 import type { OnboardingDraft } from './welcome.models';
@@ -11,8 +11,10 @@ import type { OnboardingDraft } from './welcome.models';
 export class OnboardingStore {
   private readonly quest = inject(QuestStore);
 
-  private readonly $draftState = signal<OnboardingDraft>(startDraft(this.quest.$data().settings));
+  private readonly $draftState = signal<OnboardingDraft>(startDraft(this.quest.$data()));
   readonly $draft = this.$draftState.asReadonly();
+  /** The starter exercises to pick from on the lifts step. */
+  readonly $exercises = computed(() => this.quest.$data().exercises);
 
   update(changes: Partial<OnboardingDraft>): void {
     this.$draftState.update((draft) => ({ ...draft, ...changes }));

@@ -35,16 +35,18 @@ describe('welcome mappers', () => {
   });
 
   const draft: OnboardingDraft = {
-    ...startDraft(emptyQuest().settings),
+    ...startDraft(emptyQuest()),
     weights: { currentKg: 92.4, goalKg: 85 },
   };
 
   it('starts from a new install’s defaults with no weights yet', () => {
-    expect(startDraft(emptyQuest().settings)).toEqual({
+    expect(startDraft(emptyQuest())).toEqual({
       bodyWeightUnit: 'kg',
       weights: undefined,
       weightGoalAim: { by: 'pace', kgPerWeek: 0.5 },
       calorieGoal: 1750,
+      plan: emptyQuest().settings.plan,
+      exerciseIds: emptyQuest().exercises.map((e) => e.id),
     });
   });
 
@@ -81,6 +83,8 @@ describe('welcome mappers', () => {
       weightGoalAim: { by: 'pace', kgPerWeek: 0.5 },
       calorieGoal: 1750,
       bodyWeightUnit: 'kg',
+      plan: draft.plan,
+      exerciseIds: draft.exerciseIds,
     });
   });
 });

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
+import { emptyQuest } from '@core/quest/defaults';
 import { OnboardingStore } from './onboarding.store';
 
 describe('OnboardingStore', () => {
@@ -29,6 +30,8 @@ describe('OnboardingStore', () => {
       weightGoalAim: { by: 'pace', kgPerWeek: 0.5 },
       calorieGoal: 2000,
       bodyWeightUnit: 'kg',
+      plan: emptyQuest().settings.plan,
+      exerciseIds: emptyQuest().exercises.map((e) => e.id),
     });
   });
 

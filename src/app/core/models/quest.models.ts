@@ -166,6 +166,9 @@ export interface QuestSetup {
   readonly weightGoalAim: WeightGoalAim;
   readonly calorieGoal: number;
   readonly bodyWeightUnit: WeightUnit;
+  readonly plan: WeekPlan;
+  /** The exercises to keep from the starter list; the rest are dropped. */
+  readonly exerciseIds: readonly EntryId[];
 }
 
 /** Something the person logs from the Log or Calories screen, before it's saved. */
