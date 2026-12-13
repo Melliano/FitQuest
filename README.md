@@ -45,6 +45,11 @@ full screen with its own icon and works offline. Its data stays in Safari's stor
 screen app: removing the icon deletes it, so use **Back up** in Settings now and then. Data in the
 web app and the TestFlight app are separate; move it across with a backup.
 
+**Getting a new version:** the app checks for one when it opens and switches to it the next time it
+opens. So after a deploy, close it fully (swipe it away), open it, wait a few seconds, then close
+and open it again. It only switches once every file on the site matches the build. The workflow's
+**Verify live files** job checks this after each deploy; if it fails, re-run the workflow.
+
 ## Install on an iPhone (native)
 
 FitQuest is a native iOS app built with Capacitor. A GitHub Actions macOS runner builds it, signs it
