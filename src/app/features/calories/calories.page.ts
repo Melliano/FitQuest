@@ -6,7 +6,17 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { AlertController, IonButton, IonContent, IonHeader, IonInput } from '@ionic/angular';
+import {
+  AlertController,
+  IonBackButton,
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonInput,
+  IonToolbar,
+} from '@ionic/angular';
+import { backLink } from '@core/layout/back-link';
 import { ToastService } from '@core/error/toast.service';
 import { ClockService } from '@core/platform/clock.service';
 import { POINTS } from '@core/quest/rules';
@@ -29,6 +39,9 @@ const required: ValidatorFn = (control) => Validators.required(control);
 @Component({
   selector: 'app-calories-page',
   imports: [
+    IonBackButton,
+    IonButtons,
+    IonToolbar,
     IonHeader,
     IonContent,
     IonInput,
@@ -47,6 +60,9 @@ export class CaloriesPage {
   private readonly clock = inject(ClockService);
   private readonly toasts = inject(ToastService);
   private readonly alerts = inject(AlertController);
+
+  /** Set when opened from Today; undefined at the top of the tab. */
+  protected readonly back = backLink();
 
   /** The day picked, or undefined for today (so it follows the date past midnight). */
   private readonly $pickedState = signal<IsoDate | undefined>(undefined);

@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { map } from 'rxjs';
 import {
+  IonBackButton,
   IonButton,
   IonButtons,
   IonContent,
@@ -12,6 +13,7 @@ import {
   IonModal,
   IonTitle,
   IonToolbar,
+  NavController,
 } from '@ionic/angular';
 import {
   barbellOutline,
@@ -21,6 +23,7 @@ import {
   scaleOutline,
   walkOutline,
 } from 'ionicons/icons';
+import { backLink } from '@core/layout/back-link';
 import type { Effort } from '@core/models/quest.models';
 import { ToastService } from '@core/error/toast.service';
 import { QuestStore } from '@core/quest/quest.store';
@@ -31,6 +34,7 @@ import { SegmentedSwitch } from '@shared/ui/segmented-switch';
 import type { SegmentOption } from '@shared/ui/segmented-switch.models';
 import { formatShortDate } from '@shared/util/dates';
 import { formatPoints } from '@shared/util/format';
+import { bodyWeightInputUnit } from '@shared/util/units';
 import {
   addExercise,
   addSet,
@@ -89,6 +93,7 @@ const EFFORTS: readonly (SegmentOption & { readonly id: Effort })[] = [
 @Component({
   selector: 'app-log-page',
   imports: [
+    IonBackButton,
     IonHeader,
     IonContent,
     IonInput,
@@ -112,17 +117,21 @@ export class LogPage {
   private readonly store = inject(QuestStore);
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly nav = inject(NavController);
+
+  /** Set when opened from Today; undefined at the top of the tab. */
+  protected readonly back = backLink();
 
   protected readonly options = OPTIONS;
   protected readonly efforts = EFFORTS;
 
   protected readonly form = new FormGroup({
     option: new FormControl<LogOption>('run', { nonNullable: true }),
-    distanceKm: new FormControl<number | null>(null),
+    distance: new FormControl<number | null>(null),
     time: new FormControl('', { nonNullable: true }),
     effort: new FormControl<Effort>('steady', { nonNullable: true }),
     kcal: new FormControl<number | null>(null),
-    kg: new FormControl<number | null>(null),
+    weight: new FormControl<number | null>(null),
   });
 
   // valueChanges can carry a partial value, so read the whole form each time it changes.
@@ -151,7 +160,13 @@ export class LogPage {
   /** The exercises on a lift day and their sets, as typed. Starts from the day's list. */
   private readonly $liftState = signal<readonly ExerciseLogState[]>([]);
   private readonly $pickerFilterState = signal<PickerFilter | undefined>(undefined);
-  private readonly $liftUnit = computed(() => this.store.$data().settings.units.lifts);
+  private readonly $units = computed(() => this.store.$data().settings.units);
+  private readonly $liftUnit = computed(() => this.$units().lifts);
+  /** "Distance (km)", "Weight (lb)": the fields are typed in the units chosen in Settings. */
+  protected readonly $distanceLabel = computed(() => `Distance (${this.$units().distance})`);
+  protected readonly $weightLabel = computed(
+    () => `Weight (${bodyWeightInputUnit(this.$units().bodyWeight)})`,
+  );
 
   protected readonly $option = computed(() => this.$value().option);
   protected readonly $fields = computed(() => fieldsFor(this.$option()));
@@ -166,7 +181,7 @@ export class LogPage {
     toPickerRows(this.store.$data(), this.$pickerFilter(), this.$liftState()),
   );
   protected readonly $draft = computed(() =>
-    toDraft(this.$value(), toLiftSets(this.$liftState(), this.$liftUnit())),
+    toDraft(this.$value(), this.$units(), toLiftSets(this.$liftState(), this.$liftUnit())),
   );
   protected readonly $preview = computed(() => {
     const draft = this.$draft();
@@ -249,6 +264,11 @@ export class LogPage {
       earned.total > 0 ? `${what} · ${formatPoints(earned.total)} pts` : what,
       'success',
     );
-    await this.router.navigateByUrl('/today');
+    if (this.back) {
+      // Opened from a mission on Today: go straight back to it.
+      await this.nav.navigateBack(this.back.href);
+    } else {
+      await this.router.navigateByUrl('/today');
+    }
   }
 }

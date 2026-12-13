@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonContent, IonHeader } from '@ionic/angular';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonToolbar } from '@ionic/angular';
+import { backLink } from '@core/layout/back-link';
 import type { GoalPeriod } from '@core/models/points.models';
 import { ClockService } from '@core/platform/clock.service';
 import { QuestStore } from '@core/quest/quest.store';
@@ -20,13 +21,26 @@ const PERIODS: readonly (SegmentOption & { readonly id: GoalPeriod })[] = [
 /** Goals: every daily, weekly, monthly and one-off goal, with progress and points. */
 @Component({
   selector: 'app-goals-page',
-  imports: [IonHeader, IonContent, RouterLink, PageTitle, GoalRow, SegmentedSwitch],
+  imports: [
+    IonBackButton,
+    IonButtons,
+    IonToolbar,
+    IonHeader,
+    IonContent,
+    RouterLink,
+    PageTitle,
+    GoalRow,
+    SegmentedSwitch,
+  ],
   templateUrl: './goals.page.html',
   styleUrl: './goals.page.scss',
 })
 export class GoalsPage {
   private readonly store = inject(QuestStore);
   private readonly clock = inject(ClockService);
+
+  /** Set when opened from Today; undefined at the top of the tab. */
+  protected readonly back = backLink();
 
   /** `?period=` from Today's period cards. */
   readonly period = input<string>();

@@ -16,7 +16,7 @@
   <div class="page">
     <nav class="periods" aria-label="Goal periods">
       @for (period of vm.periods; track period.id) {
-        <a class="period card" routerLink="/goals" [queryParams]="{ period: period.id }">
+        <a class="period card" routerLink="/today/goals" [queryParams]="{ period: period.id }">
           <span class="text-small strong muted">{{ period.label }}</span>
           <span class="text-title">{{ period.count }}</span>
           <span class="text-tiny muted">{{ period.note }}</span>
@@ -61,7 +61,7 @@
     </section>
 
     @if (vm.weight; as weight) {
-      <a class="treat card spread" routerLink="/goals/weight">
+      <a class="treat card spread" routerLink="/today/weight">
         <span>
           <span class="text-small strong quest">Weight trend</span>
           <span class="text-body strong block">
@@ -78,7 +78,7 @@
     }
 
     @if (vm.nextTreat; as treat) {
-      <a class="treat card spread" routerLink="/rewards">
+      <a class="treat card spread" routerLink="/today/rewards">
         <span>
           <span class="text-small strong food">Next treat</span>
           <span class="text-body strong block">{{ treat.title }}</span>

@@ -15,6 +15,10 @@ import { personCircleOutline } from 'ionicons/icons';
   imports: [RouterLink, IonIcon],
   templateUrl: './page-title.html',
   styleUrl: './page-title.scss',
+  // A block, not a custom element's default inline box: Ionic slides a header's non-toolbar
+  // children with their screen, and a transform does nothing on an inline box, so the old title
+  // stayed on top of the next screen during transitions.
+  host: { style: 'display: block' },
 })
 export class PageTitle {
   readonly title = input.required<string>();

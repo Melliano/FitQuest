@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonToolbar } from '@ionic/angular';
+import { backLink } from '@core/layout/back-link';
 import { ClockService } from '@core/platform/clock.service';
 import { QuestStore } from '@core/quest/quest.store';
 import { PageTitle } from '@shared/ui/page-title';
@@ -37,6 +38,8 @@ const FILTERS: readonly (SegmentOption & { readonly id: LiftsFilter })[] = [
 export class LiftsPage {
   private readonly store = inject(QuestStore);
   private readonly clock = inject(ClockService);
+
+  protected readonly back = backLink();
 
   /** `?session=` to open on one lifting session's exercises. */
   readonly session = input<string>();

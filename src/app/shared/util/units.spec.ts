@@ -2,11 +2,17 @@ import {
   bodyWeightFromInput,
   bodyWeightInputUnit,
   bodyWeightToInput,
+  distanceFromUnit,
+  distanceToUnit,
   formatBodyWeight,
   formatDistance,
+  formatDistanceProgress,
+  formatDistanceTarget,
   formatLift,
   formatLiftNumber,
   formatWeightChange,
+  formatWeightProgress,
+  formatWeightTarget,
   liftFromUnit,
   liftToUnit,
 } from './units';
@@ -45,6 +51,19 @@ describe('units', () => {
     expect(bodyWeightFromInput(186.5, 'lb')).toBe(84.6);
     expect(bodyWeightFromInput(84.64, 'kg')).toBe(84.6);
     expect(formatWeightChange(0.4, 'st')).toBe('0.9 lb');
+  });
+
+  it('types distances in km or miles and saves them in km', () => {
+    expect(distanceToUnit(5.2, 'mi')).toBe(3.2);
+    expect(distanceFromUnit(3.1, 'mi')).toBe(4.99);
+    expect(distanceFromUnit(5.234, 'km')).toBe(5.23);
+  });
+
+  it('shows goal targets and progress without a trailing .0', () => {
+    expect(formatDistanceTarget(15, 'km')).toBe('15 km');
+    expect(formatDistanceProgress(4.2, 15, 'mi')).toBe('2.6 of 9.3 mi');
+    expect(formatWeightTarget(2, 'kg')).toBe('2 kg');
+    expect(formatWeightProgress(1.2, 2, 'st')).toBe('2.6 of 4.4 lb');
   });
 
   it('shows a lift weight without its unit', () => {

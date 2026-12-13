@@ -12,6 +12,7 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/angular';
+import { backLink } from '@core/layout/back-link';
 import { ToastService } from '@core/error/toast.service';
 import { QuestStore } from '@core/quest/quest.store';
 import { LineChart } from '@shared/ui/line-chart';
@@ -47,6 +48,8 @@ import type { WeightRange } from './data/weight.models';
 export class WeightPage {
   private readonly store = inject(QuestStore);
   private readonly toasts = inject(ToastService);
+
+  protected readonly back = backLink();
 
   protected readonly ranges = WEIGHT_RANGES;
   protected readonly $range = signal<WeightRange>('3m');

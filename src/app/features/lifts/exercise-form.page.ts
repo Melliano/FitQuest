@@ -1,7 +1,6 @@
 import { Component, computed, effect, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { map } from 'rxjs';
 import {
   IonBackButton,
@@ -11,9 +10,11 @@ import {
   IonHeader,
   IonInput,
   IonToolbar,
+  NavController,
 } from '@ionic/angular';
 import type { Equipment, LiftSession, TrackBy } from '@core/models/quest.models';
 import { ToastService } from '@core/error/toast.service';
+import { backLink } from '@core/layout/back-link';
 import { QuestStore } from '@core/quest/quest.store';
 import { PageTitle } from '@shared/ui/page-title';
 import { SegmentedSwitch } from '@shared/ui/segmented-switch';
@@ -64,7 +65,10 @@ const TRACK_BY: readonly (SegmentOption & { readonly id: TrackBy })[] = [
 export class ExerciseFormPage {
   private readonly store = inject(QuestStore);
   private readonly toasts = inject(ToastService);
-  private readonly router = inject(Router);
+  private readonly nav = inject(NavController);
+
+  /** My lifts for a new exercise; the exercise's history when changing one. */
+  protected readonly back = backLink();
 
   /** The exercise to edit; none for a new one. */
   readonly id = input<string>();
@@ -145,7 +149,7 @@ export class ExerciseFormPage {
       this.store.addExercise(draft);
     }
     await this.toasts.show(`${draft.name} saved`, 'success');
-    await this.router.navigateByUrl('/goals/lifts');
+    await this.nav.navigateBack(this.back?.href ?? '/goals/lifts');
   }
 
   protected async archive(): Promise<void> {
@@ -153,7 +157,8 @@ export class ExerciseFormPage {
     if (exercise) {
       this.store.archiveExercise(exercise.id);
       await this.toasts.show(`${exercise.name} archived · its history is kept`, 'success');
-      await this.router.navigateByUrl('/goals/lifts');
+      // Its history screen is behind this one: skip it and go back to My lifts.
+      await this.nav.navigateBack(this.back?.href.replace(/\/[^/]+$/u, '') ?? '/goals/lifts');
     }
   }
 }

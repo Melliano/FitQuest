@@ -1,5 +1,11 @@
 import type { PointsPreview } from '@core/models/points.models';
-import type { LiftSession, LiftSet, QuestData, QuestEntryDraft } from '@core/models/quest.models';
+import type {
+  LiftSession,
+  LiftSet,
+  QuestData,
+  QuestEntryDraft,
+  UnitSettings,
+} from '@core/models/quest.models';
 import { loggableDays } from '@core/quest/backfill';
 import { planLabel } from '@core/quest/labels';
 import { planOn } from '@core/quest/plan';
@@ -8,6 +14,7 @@ import type { DayPickerDayVm } from '@shared/ui/day-picker.models';
 import { formatLongDate, formatShortDate, weekdayOf } from '@shared/util/dates';
 import { assertNever } from '@shared/util/assert-never';
 import { formatPoints, parseDuration } from '@shared/util/format';
+import { bodyWeightFromInput, distanceFromUnit } from '@shared/util/units';
 import type { LogFields, LogFormValue, LogOption, PointsPreviewVm } from './log.models';
 
 export function fieldsFor(option: LogOption): LogFields {
@@ -53,10 +60,12 @@ function isPositive(value: number | null): value is number {
 
 /**
  * The entry the form describes, or undefined while it's incomplete or not valid. A lift carries
- * the sets ticked on its exercise cards, which may be none.
+ * the sets ticked on its exercise cards, which may be none. Distances and weights are typed in the
+ * units chosen in Settings and saved in km and kg.
  */
 export function toDraft(
   form: LogFormValue,
+  units: UnitSettings,
   sets: readonly LiftSet[] = [],
 ): QuestEntryDraft | undefined {
   const { option } = form;
@@ -65,11 +74,11 @@ export function toDraft(
     case 'walk':
     case 'cycle': {
       const seconds = parseDuration(form.time);
-      return isPositive(form.distanceKm) && seconds !== undefined && seconds > 0
+      return isPositive(form.distance) && seconds !== undefined && seconds > 0
         ? {
             kind: 'cardio',
             activity: option,
-            distanceKm: Math.round(form.distanceKm * 100) / 100,
+            distanceKm: distanceFromUnit(form.distance, units.distance),
             durationSeconds: seconds,
             effort: form.effort,
           }
@@ -82,8 +91,8 @@ export function toDraft(
     case 'calories':
       return isPositive(form.kcal) ? { kind: 'calories', kcal: Math.round(form.kcal) } : undefined;
     case 'weigh-in':
-      return isPositive(form.kg)
-        ? { kind: 'weigh-in', kg: Math.round(form.kg * 10) / 10 }
+      return isPositive(form.weight)
+        ? { kind: 'weigh-in', kg: bodyWeightFromInput(form.weight, units.bodyWeight) }
         : undefined;
     default:
       return assertNever(option);

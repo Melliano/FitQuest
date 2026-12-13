@@ -14,9 +14,18 @@ import {
   startOfWeek,
   weekdayOf,
 } from '@shared/util/dates';
-import { formatDuration, formatNumber, formatOneDecimal } from '@shared/util/format';
+import { formatDuration, formatNumber } from '@shared/util/format';
 import { assertNever } from '@shared/util/assert-never';
-import { formatBodyWeight } from '@shared/util/units';
+import type { DistanceUnit } from '@shared/models/units.models';
+import {
+  MILES_PER_KM,
+  formatBodyWeight,
+  formatDistance,
+  formatDistanceProgress,
+  formatDistanceTarget,
+  formatWeightProgress,
+  formatWeightTarget,
+} from '@shared/util/units';
 import { activeExercises } from './exercises';
 import { liftLabel } from './labels';
 import { planOn } from './plan';
@@ -119,6 +128,12 @@ export function goalSet(
 
 // ---------- Daily ----------
 
+/** "+10 per km", or "+16 per mi" (points are worked out per km, so this is rounded). */
+function runRate(unit: DistanceUnit): string {
+  const perUnit = unit === 'km' ? POINTS.runPerKm : Math.round(POINTS.runPerKm / MILES_PER_KM);
+  return `+${perUnit} per ${unit}`;
+}
+
 function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
   const planned = planOn(data.settings, day)[weekdayOf(day)];
   const done = workoutsBetween(data, day, day);
@@ -140,11 +155,11 @@ function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
       const seconds = sum(runs.map((r) => r.seconds));
       return goal({
         id: 'session',
-        title: km > 0 ? `Run day · ${formatOneDecimal(km)} km` : 'Run day',
+        title: km > 0 ? `Run day · ${formatDistance(km, data.settings.units.distance)}` : 'Run day',
         points: Math.round(km * POINTS.runPerKm),
         have: km > 0 ? 1 : 0,
         need: 1,
-        detail: km > 0 ? formatDuration(seconds) : `+${POINTS.runPerKm} per km`,
+        detail: km > 0 ? formatDuration(seconds) : runRate(data.settings.units.distance),
         tone: 'training',
         icon: 'run',
       });
@@ -283,6 +298,7 @@ function countDays(days: readonly IsoDate[], test: (day: IsoDate) => boolean): n
 }
 
 function runGoal(
+  data: QuestData,
   workouts: readonly Workout[],
   runsNeeded: number,
   kmNeeded: number,
@@ -292,13 +308,14 @@ function runGoal(
   const km = round1(sum(runs.map((r) => r.km)));
   // Both halves matter, so progress is the weaker of the two.
   const progress = Math.min(runs.length / runsNeeded, km / kmNeeded, 1);
+  const unit = data.settings.units.distance;
   return goal({
     id: 'runs',
-    title: `${runsNeeded} runs, ${kmNeeded} km in total`,
+    title: `${runsNeeded} runs, ${formatDistanceTarget(kmNeeded, unit)} in total`,
     points,
     have: progress,
     need: 1,
-    detail: `${runs.length} of ${runsNeeded} runs · ${formatOneDecimal(km)} of ${kmNeeded} km`,
+    detail: `${runs.length} of ${runsNeeded} runs · ${formatDistanceProgress(km, kmNeeded, unit)}`,
     tone: 'training',
     icon: 'run',
   });
@@ -330,7 +347,7 @@ export function weeklyGoals(data: QuestData, day: IsoDate, today: IsoDate): Goal
         tone: 'training',
         icon: 'lift',
       }),
-      runGoal(workouts, t.runs, t.runKm, p.runs),
+      runGoal(data, workouts, t.runs, t.runKm, p.runs),
       goal({
         id: 'logged',
         title: 'Log calories all 7 days',
@@ -405,8 +422,8 @@ export function monthlyGoals(data: QuestData, day: IsoDate, today: IsoDate): Goa
         icon: 'lift',
       }),
       {
-        ...runGoal(workouts, t.runs, t.runKm, p.runs),
-        title: `Run ${t.runs} times, ${t.runKm} km`,
+        ...runGoal(data, workouts, t.runs, t.runKm, p.runs),
+        title: `Run ${t.runs} times, ${formatDistanceTarget(t.runKm, data.settings.units.distance)}`,
       },
       goal({
         id: 'logged',
@@ -430,11 +447,11 @@ export function monthlyGoals(data: QuestData, day: IsoDate, today: IsoDate): Goa
       }),
       goal({
         id: 'weight-loss',
-        title: `Lose ${t.lossKg} kg this month`,
+        title: `Lose ${formatWeightTarget(t.lossKg, data.settings.units.bodyWeight)} this month`,
         points: p.weightLoss,
         have: lost,
         need: t.lossKg,
-        detail: `${formatOneDecimal(lost)} of ${t.lossKg} kg`,
+        detail: formatWeightProgress(lost, t.lossKg, data.settings.units.bodyWeight),
         tone: 'training',
         icon: 'scale',
       }),

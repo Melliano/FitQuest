@@ -1,6 +1,13 @@
 @let vm = $vm();
 <ion-header class="ion-no-border">
-  <app-page-title title="Rewards" account>
+  @if (back; as back) {
+    <ion-toolbar>
+      <ion-buttons slot="start">
+        <ion-back-button [defaultHref]="back.href" [text]="back.text" />
+      </ion-buttons>
+    </ion-toolbar>
+  }
+  <app-page-title title="Rewards" [account]="!back">
     <span page-title-end class="end">
       <span class="text-stat points">{{ vm.points }}<span class="text-caption"> pts</span></span>
       <button type="button" class="add" aria-label="Add a treat" (click)="openNew()">
