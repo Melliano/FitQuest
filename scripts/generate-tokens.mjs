@@ -95,7 +95,8 @@ function tokensCss() {
       ...themedDeclarations('shadow', darkTheme),
     ];
     // Match phone by default; a .light or .dark class on <html> (Settings → Appearance) wins.
-    css += '\n@media (prefers-color-scheme: dark) {\n' + block(':root:not(.light)', dark, '  ') + '}\n';
+    css +=
+      '\n@media (prefers-color-scheme: dark) {\n' + block(':root:not(.light)', dark, '  ') + '}\n';
     css += '\n' + block(':root.dark', dark);
   }
   return css;
