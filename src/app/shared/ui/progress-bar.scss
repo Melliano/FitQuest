@@ -11,6 +11,9 @@
 
 .fill {
   height: 100%;
+
+  // Grows or shrinks to a new value instead of jumping (not on first show).
+  transition: width 600ms cubic-bezier(0.32, 0.72, 0, 1);
   background: var(--quest);
   border-radius: var(--radius-bar);
 
