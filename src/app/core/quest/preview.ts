@@ -44,12 +44,20 @@ function linesFor(before: GoalSet, after: GoalSet): readonly PointsLine[] {
   return [...lines, ...bonus];
 }
 
-/** What saving `after` in place of `before` would earn today, goal by goal. */
-export function previewPoints(before: QuestData, after: QuestData, today: IsoDate): PointsPreview {
+/**
+ * What saving `after` in place of `before` would earn, goal by goal. `day` is the day the entry is
+ * for: its daily goals, and the week and month it falls in, are the ones that can change.
+ */
+export function previewPoints(
+  before: QuestData,
+  after: QuestData,
+  day: IsoDate,
+  today: IsoDate,
+): PointsPreview {
   const lines = [
-    ...linesFor(dailyGoals(before, today, today), dailyGoals(after, today, today)),
-    ...linesFor(weeklyGoals(before, today, today), weeklyGoals(after, today, today)),
-    ...linesFor(monthlyGoals(before, today, today), monthlyGoals(after, today, today)),
+    ...linesFor(dailyGoals(before, day, today), dailyGoals(after, day, today)),
+    ...linesFor(weeklyGoals(before, day, today), weeklyGoals(after, day, today)),
+    ...linesFor(monthlyGoals(before, day, today), monthlyGoals(after, day, today)),
     ...linesFor(milestones(before, today), milestones(after, today)),
   ];
   return { lines, total: lines.reduce((total, line) => total + line.points, 0) };

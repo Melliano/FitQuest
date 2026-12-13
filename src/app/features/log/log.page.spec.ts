@@ -42,12 +42,15 @@ describe('LogPage', () => {
     getButton(element, 'Chest & triceps').click();
     await fixture.whenStable();
 
-    expect(store.preview).toHaveBeenLastCalledWith({
-      kind: 'lift',
-      session: 'chest-triceps',
-      effort: 'steady',
-      sets: [],
-    });
+    expect(store.preview).toHaveBeenLastCalledWith(
+      {
+        kind: 'lift',
+        session: 'chest-triceps',
+        effort: 'steady',
+        sets: [],
+      },
+      '2026-12-12',
+    );
     expect(getByText(element, '+60 pts')).toBeTruthy();
   });
 
@@ -59,12 +62,10 @@ describe('LogPage', () => {
     getButton(element, 'Complete mission').click();
     await fixture.whenStable();
 
-    expect(store.log).toHaveBeenCalledExactlyOnceWith({
-      kind: 'lift',
-      session: 'chest-triceps',
-      effort: 'steady',
-      sets: [],
-    });
+    expect(store.log).toHaveBeenCalledExactlyOnceWith(
+      { kind: 'lift', session: 'chest-triceps', effort: 'steady', sets: [] },
+      '2026-12-12',
+    );
     expect(toasts.show).toHaveBeenCalledWith('Mission complete · +60 pts', 'success');
     expect(navigate).toHaveBeenCalledWith('/today');
   });
@@ -98,11 +99,32 @@ describe('LogPage', () => {
     getButton(element, 'Complete mission').click();
     await fixture.whenStable();
 
-    expect(store.log).toHaveBeenCalledExactlyOnceWith({
-      kind: 'lift',
-      session: 'chest-triceps',
-      effort: 'steady',
-      sets: [{ exerciseId: 'exercise-bench-press', kg: 70, reps: 8 }],
-    });
+    expect(store.log).toHaveBeenCalledExactlyOnceWith(
+      {
+        kind: 'lift',
+        session: 'chest-triceps',
+        effort: 'steady',
+        sets: [{ exerciseId: 'exercise-bench-press', kg: 70, reps: 8 }],
+      },
+      '2026-12-12',
+    );
+  });
+
+  it('logs a session for a day missed earlier in the week', async () => {
+    const { fixture, element, store, toasts } = await setup();
+
+    element.querySelector<HTMLElement>('button[aria-label="Thursday 10 December, run"]')?.click();
+    await fixture.whenStable();
+    expect(getByText(element, 'Logging for Thu 10 Dec')).toBeTruthy();
+    getButton(element, 'Chest & triceps').click();
+    await fixture.whenStable();
+    getButton(element, 'Save to Thu 10 Dec').click();
+    await fixture.whenStable();
+
+    expect(store.log).toHaveBeenCalledExactlyOnceWith(
+      { kind: 'lift', session: 'chest-triceps', effort: 'steady', sets: [] },
+      '2026-12-10',
+    );
+    expect(toasts.show).toHaveBeenCalledWith('Saved to Thu 10 Dec · +60 pts', 'success');
   });
 });

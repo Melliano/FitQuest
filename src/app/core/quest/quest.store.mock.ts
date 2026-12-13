@@ -14,6 +14,7 @@ export function createQuestStoreMock(data: QuestData = emptyQuest(), today = '20
     load: vi.fn<QuestStore['load']>().mockResolvedValue(undefined),
     preview: vi.fn<QuestStore['preview']>().mockReturnValue({ lines: [], total: 0 }),
     log: vi.fn<QuestStore['log']>().mockReturnValue({ lines: [], total: 0 }),
+    wouldOverspend: vi.fn<QuestStore['wouldOverspend']>().mockReturnValue(false),
     redeem: vi.fn<QuestStore['redeem']>().mockReturnValue({ status: 'not-found' }),
     addTreat: vi.fn<QuestStore['addTreat']>(),
     updateTreat: vi.fn<QuestStore['updateTreat']>(),

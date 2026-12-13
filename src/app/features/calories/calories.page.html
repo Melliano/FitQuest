@@ -12,6 +12,25 @@
 
 <ion-content>
   <div class="page">
+    <section class="days" aria-labelledby="days-title">
+      <div class="spread text-small strong muted">
+        <span id="days-title">Last 7 days</span>
+        @if (vm.missed; as missed) {
+          <button type="button" class="missed text-small strong" (click)="pickDay(missed.first)">
+            {{ missed.label }}
+          </button>
+        } @else {
+          <span>Tap a day to change it</span>
+        }
+      </div>
+      <app-day-picker
+        label="Day to log"
+        [days]="vm.days"
+        [selected]="vm.day"
+        (pick)="pickDay($event)"
+      />
+    </section>
+
     <section class="summary card">
       <app-calorie-ring [ring]="vm.ring" />
       <span class="text-body strong status" [class.over]="vm.isOver">{{ vm.status }}</span>
@@ -19,7 +38,7 @@
     </section>
 
     <form class="entry card" [formGroup]="form" (ngSubmit)="save()">
-      <label class="text-caption strong muted" for="kcal">Today's total from your food app</label>
+      <label class="text-caption strong muted" for="kcal">{{ vm.inputLabel }}</label>
       <div class="row">
         <ion-input
           id="kcal"
@@ -28,9 +47,9 @@
           inputmode="numeric"
           fill="outline"
           mode="md"
-          aria-label="Today's total in kcal"
+          [attr.aria-label]="vm.inputLabel + ', in kcal'"
           formControlName="kcal"
-          errorText="Type today's total, like 1480."
+          errorText="Type the day's total, like 1480."
         />
         <ion-button type="submit" class="update">Update</ion-button>
       </div>

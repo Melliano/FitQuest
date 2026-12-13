@@ -1,0 +1,22 @@
+<div class="days" role="group" [attr.aria-label]="label()">
+  @for (day of days(); track day.date) {
+    <button
+      type="button"
+      class="day"
+      [class.selected]="day.date === selected()"
+      [class.missing]="day.state === 'missing'"
+      [attr.aria-pressed]="day.date === selected()"
+      [attr.aria-label]="day.description"
+      (click)="pick.emit(day.date)"
+    >
+      <span class="text-tiny strong" aria-hidden="true">{{ day.label }}</span>
+      <span class="text-title number" aria-hidden="true">{{ day.number }}</span>
+      <span
+        class="dot"
+        [class.logged]="day.state === 'logged'"
+        [class.over]="day.state === 'over' || day.state === 'missing'"
+        aria-hidden="true"
+      ></span>
+    </button>
+  }
+</div>
