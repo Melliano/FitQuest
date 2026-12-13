@@ -9,6 +9,7 @@ export function createOnboardingStoreMock(draft: OnboardingDraft = startDraft(em
   return {
     $draft,
     $exercises: signal(emptyQuest().exercises),
+    $treats: signal(emptyQuest().treats),
     update: vi.fn<OnboardingStore['update']>(),
     finish: vi.fn<OnboardingStore['finish']>().mockReturnValue(true),
   } satisfies Partial<OnboardingStore>;

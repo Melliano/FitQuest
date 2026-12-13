@@ -1,4 +1,11 @@
-import type { QuestData, QuestSetup, WeightGoalAim } from '@core/models/quest.models';
+import type {
+  EntryId,
+  QuestData,
+  QuestSetup,
+  Treat,
+  WeightGoalAim,
+} from '@core/models/quest.models';
+import type { CheckItem } from '@shared/ui/check-list.models';
 import { paceText } from '@core/quest/pace';
 import { goalPlan } from '@core/quest/weight';
 import type { IsoDate } from '@shared/models/iso-date.models';
@@ -15,7 +22,7 @@ import type {
 } from './welcome.models';
 
 /** The steps, in order: each path is under /welcome. */
-export const ONBOARDING_STEPS = ['', 'pace', 'calories', 'plan', 'lifts'] as const;
+export const ONBOARDING_STEPS = ['', 'pace', 'calories', 'plan', 'lifts', 'treats'] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 /** "/welcome/pace": where a step lives. */
@@ -51,9 +58,9 @@ export function parseWeightUnit(id: string): WeightUnit | undefined {
 
 /**
  * Onboarding starts from what a new install has: 0.5 kg a week, 1,750 kcal a day, the 3 lifts and
- * 3 runs plan and every starter exercise.
+ * 3 runs plan, every starter exercise and every starter treat.
  */
-export function startDraft({ settings, exercises }: QuestData): OnboardingDraft {
+export function startDraft({ settings, exercises, treats }: QuestData): OnboardingDraft {
   return {
     bodyWeightUnit: settings.units.bodyWeight,
     weights: undefined,
@@ -61,7 +68,36 @@ export function startDraft({ settings, exercises }: QuestData): OnboardingDraft 
     calorieGoal: settings.calorieGoal,
     plan: settings.plan,
     exerciseIds: exercises.filter((e) => !e.archived).map((e) => e.id),
+    treatIds: treats.map((t) => t.id),
   };
+}
+
+/** The picked ids with this one ticked or unticked. Ids not in `all` change nothing. */
+export function togglePicked(
+  picked: readonly EntryId[],
+  all: readonly { readonly id: EntryId }[],
+  id: string,
+): readonly EntryId[] {
+  const item = all.find((i) => i.id === id);
+  if (!item) {
+    return picked;
+  }
+  return picked.includes(item.id) ? picked.filter((i) => i !== item.id) : [...picked, item.id];
+}
+
+/** The treats to tick, cheapest first: "Lie-in Sunday", "800 pts". */
+export function toTreatItems(
+  treats: readonly Treat[],
+  picked: readonly EntryId[],
+): readonly CheckItem[] {
+  return [...treats]
+    .sort((a, b) => a.cost - b.cost)
+    .map((t) => ({
+      id: t.id,
+      label: t.title,
+      detail: `${formatNumber(t.cost)} pts`,
+      checked: picked.includes(t.id),
+    }));
 }
 
 function isPositive(value: number | null): value is number {
@@ -132,5 +168,6 @@ export function toSetup(draft: OnboardingDraft): QuestSetup | undefined {
     bodyWeightUnit: draft.bodyWeightUnit,
     plan: draft.plan,
     exerciseIds: draft.exerciseIds,
+    treatIds: draft.treatIds,
   };
 }

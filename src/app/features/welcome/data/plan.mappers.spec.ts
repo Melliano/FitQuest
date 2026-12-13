@@ -4,7 +4,6 @@ import {
   planSummary,
   presetOf,
   presetPlan,
-  toggleExercise,
   toLiftGroups,
   toPlanRows,
 } from './plan.mappers';
@@ -13,7 +12,6 @@ describe('plan mappers', () => {
   const { plan } = emptyQuest().settings;
   const { exercises } = emptyQuest();
   const bench = toEntryId('exercise-bench-press');
-  const dips = toEntryId('exercise-dips');
 
   it('knows which preset a plan matches until a day is changed', () => {
     expect(presetOf(plan)).toBe('3-lifts-3-runs');
@@ -41,12 +39,6 @@ describe('plan mappers', () => {
     expect(planSummary({ ...plan, tue: 'rest', thu: 'rest', mon: 'run' })).toBe(
       '2 lifts · 2 runs · 3 rest',
     );
-  });
-
-  it('ticks and unticks an exercise', () => {
-    expect(toggleExercise([bench, dips], exercises, 'exercise-dips')).toEqual([bench]);
-    expect(toggleExercise([bench], exercises, 'exercise-dips')).toEqual([bench, dips]);
-    expect(toggleExercise([bench], exercises, 'nope')).toEqual([bench]);
   });
 
   it('lists each lift day in the plan once, with its starter exercises', () => {

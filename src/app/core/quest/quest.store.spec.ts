@@ -196,6 +196,7 @@ describe('QuestStore', () => {
       bodyWeightUnit: 'st',
       plan: runsOnly,
       exerciseIds: [bench],
+      treatIds: [toEntryId('treat-spa')],
     });
 
     expect(store.$data().weighIns).toEqual([{ date: TODAY, kg: 92.4 }]);
@@ -208,6 +209,7 @@ describe('QuestStore', () => {
       plan: runsOnly,
     });
     expect(store.$data().exercises.map((e) => e.id)).toEqual([bench]);
+    expect(store.$data().treats.map((t) => t.title)).toEqual(['Spa day']);
     expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
   });
 
