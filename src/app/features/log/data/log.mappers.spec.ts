@@ -1,4 +1,5 @@
-import { fieldsFor, toDraft, toPointsPreviewVm } from './log.mappers';
+import { aQuest, aRun, TODAY, day } from '../../../../testing/builders/quest';
+import { fieldsFor, toDayNote, toDraft, toLogDays, toPointsPreviewVm } from './log.mappers';
 import type { LogFormValue } from './log.models';
 
 function aForm(overrides: Partial<LogFormValue> = {}): LogFormValue {
@@ -73,5 +74,43 @@ describe('log mappers', () => {
       lines: [{ id: 'm', label: 'Run your first 5K', points: '+250', isMilestone: true }],
       total: '+302 pts',
     });
+  });
+});
+
+describe('toLogDays', () => {
+  it('picks out planned days with nothing logged', () => {
+    // Sat 5 → Sat 12 Dec: run, rest, chest, run, back, run, shoulders, today.
+    const days = toLogDays(aQuest({ workouts: [aRun('2026-12-08')] }), TODAY);
+
+    expect(days.map((d) => d.state)).toEqual([
+      'missing',
+      'open',
+      'missing',
+      'logged',
+      'missing',
+      'missing',
+      'missing',
+      'open',
+    ]);
+    expect(days[3]?.description).toBe('Tuesday 8 December, run, logged');
+  });
+});
+
+describe('toDayNote', () => {
+  it('says nothing for today', () => {
+    expect(toDayNote(aQuest(), TODAY, TODAY)).toBeUndefined();
+  });
+
+  it('names the day and its plan', () => {
+    expect(toDayNote(aQuest(), day('2026-12-10'), TODAY)).toEqual({
+      title: 'Logging for Thu 10 Dec',
+      detail: "The plan was run. It counts for Thu 10 Dec, as if you'd logged it on time.",
+    });
+  });
+
+  it('warns that a second session that day adds no session points', () => {
+    const note = toDayNote(aQuest({ workouts: [aRun('2026-12-10')] }), day('2026-12-10'), TODAY);
+
+    expect(note?.detail).toContain('a day earns its session points once');
   });
 });
