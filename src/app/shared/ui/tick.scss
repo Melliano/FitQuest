@@ -1,0 +1,56 @@
+// The check is drawn by shrinking the gap in its dashed outline from its full length to nothing.
+$check-length: 20;
+
+:host {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-tick);
+  height: var(--size-tick);
+  border: var(--border-control) solid var(--field-edge);
+  border-radius: var(--radius-pill);
+  transition:
+    background-color 250ms ease-out,
+    border-color 250ms ease-out;
+}
+
+svg {
+  width: 70%;
+  height: 70%;
+  fill: none;
+  stroke: var(--on-quest);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: $check-length;
+  stroke-dashoffset: $check-length;
+  transition: stroke-dashoffset 200ms ease-in;
+}
+
+:host(.done) {
+  background-color: var(--quest);
+  border-color: var(--quest);
+
+  svg {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 350ms 100ms ease-out;
+  }
+}
+
+:host(.celebrate) {
+  animation: tick-pop 500ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes tick-pop {
+  0% {
+    transform: scale(0.6);
+  }
+
+  60% {
+    transform: scale(1.25);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}

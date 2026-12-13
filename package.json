@@ -27,6 +27,7 @@
     "@angular/service-worker": "^22.3.0",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
+    "@capacitor/haptics": "^8.0.2",
     "@capacitor/ios": "^8.7.1",
     "@capacitor/keyboard": "^8.0.6",
     "@capacitor/preferences": "^8.0.1",

@@ -9,12 +9,14 @@ import {
   IonToolbar,
   NavController,
 } from '@ionic/angular';
-import type { UnitSettings } from '@core/models/quest.models';
+import type { FeedbackSettings, UnitSettings } from '@core/models/quest.models';
+import { FeedbackService } from '@core/feedback/feedback.service';
 import { ToastService } from '@core/error/toast.service';
 import { FileShareService } from '@core/platform/file-share.service';
 import { QuestStore } from '@core/quest/quest.store';
 import { PageTitle } from '@shared/ui/page-title';
 import { SegmentedSwitch } from '@shared/ui/segmented-switch';
+import { SwitchRow } from '@shared/ui/switch-row';
 import { assertNever } from '@shared/util/assert-never';
 import {
   BODY_WEIGHT_UNITS,
@@ -26,7 +28,7 @@ import {
 import { changeUnit, toSettingsVm } from './data/settings.mappers';
 import { BackupCard } from './ui/backup-card';
 
-/** Settings: units, appearance, links to the goals and plan, backups and starting again. */
+/** Settings: units, appearance, sounds, links to the goals and plan, backups and starting again. */
 @Component({
   selector: 'app-settings-page',
   imports: [
@@ -38,6 +40,7 @@ import { BackupCard } from './ui/backup-card';
     RouterLink,
     PageTitle,
     SegmentedSwitch,
+    SwitchRow,
     BackupCard,
   ],
   templateUrl: './settings.page.html',
@@ -48,6 +51,7 @@ export class SettingsPage {
   private readonly toasts = inject(ToastService);
   private readonly alerts = inject(AlertController);
   private readonly files = inject(FileShareService);
+  private readonly feedback = inject(FeedbackService);
   private readonly nav = inject(NavController);
 
   protected readonly bodyWeightUnits = BODY_WEIGHT_UNITS;
@@ -68,6 +72,18 @@ export class SettingsPage {
     const theme = parseTheme(id);
     if (theme) {
       this.store.changeSettings({ theme });
+    }
+  }
+
+  /** Turning one on plays it, so you know what you've chosen. */
+  protected chooseFeedback(kind: keyof FeedbackSettings, on: boolean): void {
+    const feedback = this.store.$data().settings.feedback;
+    if (feedback[kind] === on) {
+      return;
+    }
+    this.store.changeSettings({ feedback: { ...feedback, [kind]: on } });
+    if (on) {
+      this.feedback.give(kind === 'sounds' ? 'earn' : 'tick');
     }
   }
 

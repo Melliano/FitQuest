@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
 import {
   addCircleOutline,
@@ -22,4 +22,17 @@ export class TabsPage {
     { tab: 'goals', label: 'Goals', icon: flagOutline },
     { tab: 'rewards', label: 'Rewards', icon: giftOutline },
   ] as const;
+
+  /** True while a tab switch fades the new tab in (src/theme/motion.scss). */
+  protected readonly $switching = signal(false);
+
+  protected startTabFade(): void {
+    this.$switching.set(true);
+  }
+
+  protected endTabFade(event: AnimationEvent): void {
+    if (event.animationName === 'tab-enter') {
+      this.$switching.set(false);
+    }
+  }
 }

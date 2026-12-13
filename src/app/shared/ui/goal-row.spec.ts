@@ -40,6 +40,21 @@ describe('GoalRow', () => {
     expect(getByText(element, '1,480 kcal logged · done')).toBeTruthy();
   });
 
+  it('celebrates a mission done just now, and not one that was already done', async () => {
+    const justDone = await setup(aGoalRow({ isDone: true, isJustDone: true }));
+    const done = await setup(aGoalRow({ isDone: true }));
+
+    expect(justDone.querySelector('.row')?.classList.contains('just-done')).toBe(true);
+    expect(justDone.querySelector('app-tick')?.classList.contains('celebrate')).toBe(true);
+    expect(done.querySelector('.row')?.classList.contains('just-done')).toBe(false);
+  });
+
+  it('shows an empty tick on a mission still to do', async () => {
+    const element = await setup(aGoalRow());
+
+    expect(element.querySelector('[aria-label="Not done"]')).not.toBeNull();
+  });
+
   it('shows a progress bar only when given a percentage', async () => {
     const plain = await setup(aGoalRow());
     const withBar = await setup(aGoalRow({ percent: 40 }));

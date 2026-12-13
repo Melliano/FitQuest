@@ -1,0 +1,70 @@
+:host {
+  position: relative;
+  display: inline-block;
+  color: var(--quest);
+  font-family: var(--font-display);
+}
+
+.total {
+  display: inline-block;
+  transform-origin: right center;
+
+  &.bump {
+    animation: points-bump 450ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+
+.unit {
+  color: var(--ink-muted);
+}
+
+// The change rises off the top of the number and fades; a loss drops below it instead.
+.delta {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: points-rise 900ms ease-out forwards;
+
+  &.down {
+    top: 100%;
+    bottom: auto;
+    color: var(--ink-muted);
+    animation-name: points-drop;
+  }
+}
+
+@keyframes points-bump {
+  40% {
+    transform: scale(1.2);
+  }
+}
+
+@keyframes points-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(50%);
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-60%);
+  }
+}
+
+@keyframes points-drop {
+  from {
+    opacity: 1;
+    transform: translateY(-40%);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(60%);
+  }
+}

@@ -18,6 +18,9 @@ import { addOutline } from 'ionicons/icons';
 import { backLink } from '@core/layout/back-link';
 import type { EntryId } from '@core/models/quest.models';
 import { ToastService } from '@core/error/toast.service';
+import { FeedbackService } from '@core/feedback/feedback.service';
+import { Confetti } from '@shared/ui/confetti';
+import { PointsCounter } from '@shared/ui/points-counter';
 import { QuestStore } from '@core/quest/quest.store';
 import { PageTitle } from '@shared/ui/page-title';
 import { assertNever } from '@shared/util/assert-never';
@@ -49,6 +52,8 @@ type Sheet = { readonly mode: 'new' } | { readonly mode: 'edit'; readonly id: En
     PageTitle,
     TreatRow,
     TreatForm,
+    PointsCounter,
+    Confetti,
   ],
   templateUrl: './rewards.page.html',
   styleUrl: './rewards.page.scss',
@@ -57,6 +62,7 @@ export class RewardsPage {
   private readonly store = inject(QuestStore);
   private readonly toasts = inject(ToastService);
   private readonly alerts = inject(AlertController);
+  private readonly feedback = inject(FeedbackService);
 
   /** Set when opened from another screen (Today, Settings); undefined at the top of the tab. */
   protected readonly back = backLink();
@@ -68,6 +74,8 @@ export class RewardsPage {
   );
 
   private readonly $sheetState = signal<Sheet | undefined>(undefined);
+  /** Goes up with each treat cashed in, which fires the confetti. */
+  protected readonly $treatsCashed = signal(0);
   protected readonly $sheet = this.$sheetState.asReadonly();
   /** The treat open in the sheet, or undefined when adding a new one. */
   protected readonly $editing = computed(() => {
@@ -154,6 +162,8 @@ export class RewardsPage {
     const result = this.store.redeem(treat.id);
     switch (result.status) {
       case 'redeemed':
+        this.$treatsCashed.update((n) => n + 1);
+        this.feedback.give('celebrate');
         await this.toasts.show(`Enjoy your ${treat.title.toLowerCase()}!`, 'success');
         return;
       case 'not-enough-points':

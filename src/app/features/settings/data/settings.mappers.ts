@@ -53,6 +53,8 @@ export function toSettingsVm(data: QuestData): SettingsVm {
     lifts: units.lifts,
     distance: units.distance,
     theme: data.settings.theme,
+    sounds: data.settings.feedback.sounds,
+    vibration: data.settings.feedback.vibration,
     example: `Example: ${formatBodyWeight(EXAMPLE.bodyKg, units.bodyWeight)} · bench ${formatLift(EXAMPLE.benchKg, units.lifts)} · ${formatDistance(EXAMPLE.runKm, units.distance)} run.`,
     links: [
       {
