@@ -58,11 +58,23 @@ export interface Redemption {
   readonly date: IsoDate;
 }
 
+/** What each day of the week asks for. */
+export type WeekPlan = Readonly<Record<Weekday, PlannedSession>>;
+
+/** A plan that was in use until the day before `until`, kept so past days keep their points. */
+export interface PastPlan {
+  readonly until: IsoDate;
+  readonly plan: WeekPlan;
+}
+
 export interface QuestSettings {
   readonly calorieGoal: number;
   readonly startWeightKg: number;
   readonly goalWeightKg: number;
-  readonly plan: Readonly<Record<Weekday, PlannedSession>>;
+  /** The plan in use now. */
+  readonly plan: WeekPlan;
+  /** Earlier plans, oldest first. */
+  readonly pastPlans: readonly PastPlan[];
 }
 
 /** Everything FitQuest keeps. Saved as one document in local storage. */

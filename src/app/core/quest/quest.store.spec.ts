@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
-import { aQuest, TODAY } from '../../../testing/builders/quest';
+import { aLift, aQuest, TODAY } from '../../../testing/builders/quest';
 import { toBackup } from './backup';
 import { toEntryId } from './defaults';
 import {
@@ -69,6 +69,26 @@ describe('QuestStore', () => {
     );
 
     expect(store.redeem(toEntryId('t')).status).toBe('not-enough-points');
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('keeps points already earned when the plan changes', () => {
+    const store = setup(aQuest({ workouts: [aLift('2026-12-07', 'chest-triceps')] }));
+    const before = store.$summary().earned;
+    const plan = store.$data().settings.plan;
+
+    store.changePlan({ ...plan, mon: 'run', tue: plan.mon });
+
+    expect(store.$summary().earned).toBe(before);
+    expect(store.$data().settings.plan.mon).toBe('run');
+    expect(repository.save).toHaveBeenCalledOnce();
+  });
+
+  it('does not save an unchanged plan', () => {
+    const store = setup();
+
+    store.changePlan({ ...store.$data().settings.plan });
+
     expect(repository.save).not.toHaveBeenCalled();
   });
 

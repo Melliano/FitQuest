@@ -625,6 +625,11 @@ FitQuest has one user and no backend. Everything is one document in the browser'
   (generated client, mappers to domain models, `AppError` at the boundary).
 - Points are never stored. They're worked out from the entries every time, so the rules can change
   without migrating data.
+- Anything the points depend on that can change must keep its history, or past points would move.
+  The weekly plan does this: `settings.pastPlans` keeps earlier plans, and `planOn()` in
+  `core/quest/plan.ts` picks the one that applied on a given day.
+- Backups (`core/quest/backup.ts`) use the same versioned shape, so an old backup goes through the
+  same migrations.
 
 ## 9. Ionic and Capacitor
 

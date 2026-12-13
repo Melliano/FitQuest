@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS: QuestSettings = {
     sat: 'run',
     sun: 'rest',
   },
+  pastPlans: [],
 };
 
 function treat(id: string, title: string, cost: number): Treat {

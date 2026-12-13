@@ -1,10 +1,17 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { PointsPreview } from '@core/models/points.models';
-import type { EntryId, QuestData, QuestEntryDraft, Treat } from '@core/models/quest.models';
+import type {
+  EntryId,
+  QuestData,
+  QuestEntryDraft,
+  Treat,
+  WeekPlan,
+} from '@core/models/quest.models';
 import { ClockService } from '@core/platform/clock.service';
 import { emptyQuest, toEntryId } from './defaults';
 import { parseBackup, toBackup, type QuestBackup } from './backup';
 import { applyEntry, redeemTreat, type RedeemResult } from './entries';
+import { changePlan } from './plan';
 import { previewPoints } from './preview';
 import { pointsSummary } from './totals';
 import { QuestRepository } from './quest.repository';
@@ -64,6 +71,15 @@ export class QuestStore {
   removeTreat(treatId: EntryId): void {
     const data = this.$data();
     this.commit({ ...data, treats: data.treats.filter((t) => t.id !== treatId) });
+  }
+
+  /** Uses `plan` from today on. Past days keep the plan they had, and their points. */
+  changePlan(plan: WeekPlan): void {
+    const data = this.$data();
+    const changed = changePlan(data, plan, this.$today());
+    if (changed !== data) {
+      this.commit(changed);
+    }
   }
 
   /** Everything, as a file to keep somewhere safe. */
