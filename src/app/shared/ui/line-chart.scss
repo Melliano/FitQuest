@@ -1,0 +1,50 @@
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.plot {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: end;
+  font-family: var(--font-display);
+}
+
+svg {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  overflow: visible;
+}
+
+.line {
+  fill: none;
+  stroke: var(--quest);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.dot {
+  fill: var(--card);
+  stroke: var(--quest);
+  stroke-width: 2;
+
+  &.last {
+    fill: var(--quest);
+  }
+}
+
+.x {
+  display: flex;
+  justify-content: space-between;
+  padding-inline-start: var(--space-8);
+}

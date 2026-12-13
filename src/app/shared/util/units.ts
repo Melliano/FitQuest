@@ -20,6 +20,11 @@ export function formatLift(kg: number, unit: LiftUnit): string {
   }
 }
 
+/** A lift weight without its unit, for a column headed with it: "91.8", "202". */
+export function formatLiftNumber(kg: number, unit: LiftUnit): string {
+  return formatNumber(Math.round(liftToUnit(kg, unit) * TENTHS) / TENTHS);
+}
+
 /** A lift weight as a number in the chosen unit, for inputs. */
 export function liftToUnit(kg: number, unit: LiftUnit): number {
   return unit === 'kg' ? kg : Math.round(kg * LB_PER_KG);
