@@ -13,7 +13,7 @@ describe('previewPoints', () => {
       toEntryId('run'),
     );
 
-    const preview = previewPoints(before, after, TODAY);
+    const preview = previewPoints(before, after, TODAY, TODAY);
 
     expect(
       preview.lines.map(({ label, points, isMilestone }) => ({ label, points, isMilestone })),
@@ -33,7 +33,7 @@ describe('previewPoints', () => {
       toEntryId('run-2'),
     );
 
-    expect(previewPoints(before, after, TODAY).total).toBe(20);
+    expect(previewPoints(before, after, TODAY, TODAY).total).toBe(20);
   });
 
   it('earns nothing for a walk', () => {
@@ -45,6 +45,6 @@ describe('previewPoints', () => {
       toEntryId('walk'),
     );
 
-    expect(previewPoints(before, after, TODAY)).toEqual({ lines: [], total: 0 });
+    expect(previewPoints(before, after, TODAY, TODAY)).toEqual({ lines: [], total: 0 });
   });
 });

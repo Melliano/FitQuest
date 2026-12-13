@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
-import { aLift, aQuest, TODAY } from '../../../testing/builders/quest';
+import { aLift, aQuest, day, TODAY } from '../../../testing/builders/quest';
 import { toBackup } from './backup';
 import { toEntryId } from './defaults';
 import {
@@ -51,6 +51,36 @@ describe('QuestStore', () => {
     expect(earned.total).toBe(10);
     expect(store.$summary().balance).toBe(10);
     expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
+  });
+
+  it('fills in a missed day, which counts for that day', async () => {
+    const store = await setup();
+
+    const earned = store.log({ kind: 'calories', kcal: 1600 }, day('2026-12-10'));
+
+    expect(earned.total).toBe(40);
+    expect(store.$data().calories).toEqual([{ date: '2026-12-10', kcal: 1600 }]);
+  });
+
+  it('does not save a day more than a week back', async () => {
+    const store = await setup();
+
+    expect(store.log({ kind: 'calories', kcal: 1600 }, day('2026-12-04')).total).toBe(0);
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('warns when fixing an old day would leave less than has been spent', async () => {
+    const store = await setup(
+      aQuest({
+        calories: [{ date: day('2026-12-10'), kcal: 1600 }],
+        redemptions: [
+          { id: toEntryId('r'), treatId: toEntryId('t'), title: 'Coffee', cost: 40, date: TODAY },
+        ],
+      }),
+    );
+
+    expect(store.wouldOverspend({ kind: 'calories', kcal: 2400 }, day('2026-12-10'))).toBe(true);
+    expect(store.wouldOverspend({ kind: 'calories', kcal: 1500 }, day('2026-12-10'))).toBe(false);
   });
 
   it('spends points on a treat it can afford', async () => {
