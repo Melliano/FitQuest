@@ -1,0 +1,12 @@
+.plan {
+  border-radius: var(--radius-card);
+}
+
+.day {
+  min-width: calc(var(--space-16) + var(--space-4));
+  color: var(--muted);
+
+  &.today {
+    color: var(--quest);
+  }
+}

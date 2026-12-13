@@ -1,10 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
+import { provideToastServiceMock } from '@core/error/toast.service.mock';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
 import { aQuest, aRun } from '../../../testing/builders/quest';
-import { getByText } from '../../../testing/dom';
+import { getButton, getByText } from '../../../testing/dom';
 import { TodayPage } from './today.page';
 
 describe('TodayPage', () => {
@@ -15,6 +16,7 @@ describe('TodayPage', () => {
         provideIonicAngular(),
         provideRouter([]),
         provideClockServiceMock(clock),
+        provideToastServiceMock(),
         provideQuestStoreMock(
           createQuestStoreMock(aQuest({ workouts: [aRun('2026-12-12', 5.2)] })),
         ),
@@ -39,5 +41,11 @@ describe('TodayPage', () => {
     fixture.componentInstance.ionViewWillEnter();
 
     expect(clock.refresh).toHaveBeenCalledOnce();
+  });
+
+  it('offers to edit the weekly plan', async () => {
+    const { element } = await setup();
+
+    expect(getButton(element, 'Edit')).toBeTruthy();
   });
 });
