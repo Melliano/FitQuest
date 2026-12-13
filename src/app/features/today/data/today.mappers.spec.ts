@@ -1,6 +1,6 @@
 import { pointsSummary } from '@core/quest/totals';
 import { aLift, aQuest, aRun, calories, TODAY, weighIn } from '../../../../testing/builders/quest';
-import { toTodayVm } from './today.mappers';
+import { toSwapMessage, toTodayVm } from './today.mappers';
 
 describe('toTodayVm', () => {
   function vm(data = aQuest()) {
@@ -65,6 +65,16 @@ describe('toTodayVm', () => {
       'rest',
     ]);
     expect(today.week[0]?.description).toBe('Monday, chest tris, done');
+    // Today is Saturday: only it and Sunday can still be moved.
+    expect(today.week.map((d) => d.canMove)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
     expect(today.weekSummary).toBe('3 lifts · 3 runs · 1 rest');
   });
 
@@ -80,5 +90,15 @@ describe('toTodayVm', () => {
       'This week: 0 of 5, Sun is rest',
       'December: 0 of 5, 19 days left',
     ]);
+  });
+});
+
+describe('toSwapMessage', () => {
+  it('says what each day holds now', () => {
+    const plan = aQuest().settings.plan;
+
+    expect(toSwapMessage(plan, { from: 'fri', to: 'sat' })).toBe(
+      'Fri is now Run, Sat is Shoulders & legs',
+    );
   });
 });

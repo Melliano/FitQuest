@@ -1,13 +1,42 @@
-<ol class="week">
+<ol class="week" [class.lifting]="$picked() !== undefined" (touchmove)="onTouchMove($event)">
   @for (day of days(); track day.date) {
-    <li
-      class="day"
-      [class.done]="day.state === 'done'"
-      [class.today]="day.state === 'today'"
-      [attr.aria-label]="day.description"
-    >
-      <span class="text-tiny letter" aria-hidden="true">{{ day.letter }}</span>
-      <span class="text-tiny tag" aria-hidden="true">{{ day.tag }}</span>
+    <li>
+      @if (day.canMove) {
+        <button
+          type="button"
+          class="day"
+          [attr.data-weekday]="day.weekday"
+          [class.today]="day.state === 'today'"
+          [class.picked]="$picked() === day.weekday"
+          [class.over]="$dragging() && $over() === day.weekday && $picked() !== day.weekday"
+          [attr.aria-label]="day.description"
+          [attr.aria-pressed]="$picked() === day.weekday"
+          (pointerdown)="onPointerDown(day, $event)"
+          (click)="onClick(day)"
+          (contextmenu)="$event.preventDefault()"
+        >
+          <span class="text-tiny letter" aria-hidden="true">{{ day.letter }}</span>
+          <span class="text-tiny tag" aria-hidden="true">{{ day.tag }}</span>
+        </button>
+      } @else {
+        <div
+          class="day fixed"
+          [class.done]="day.state === 'done'"
+          [class.today]="day.state === 'today'"
+          [attr.aria-label]="day.description"
+          role="img"
+        >
+          <span class="text-tiny letter" aria-hidden="true">{{ day.letter }}</span>
+          <span class="text-tiny tag" aria-hidden="true">{{ day.tag }}</span>
+        </div>
+      }
     </li>
   }
 </ol>
+<p class="text-small hint" [class.active]="$picked() !== undefined" aria-live="polite">
+  @if ($pickedLabel(); as picked) {
+    Drop {{ picked }} on another day to swap them. Tap it again to put it back.
+  } @else {
+    Hold a day and drag it onto another to swap them.
+  }
+</p>

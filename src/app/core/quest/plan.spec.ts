@@ -1,6 +1,6 @@
 import type { WeekPlan } from '@core/models/quest.models';
 import { aQuest, day } from '../../../testing/builders/quest';
-import { changePlan, moveSession, planOn } from './plan';
+import { changePlan, planOn, swapSessions } from './plan';
 
 const PLAN: WeekPlan = {
   mon: 'chest-triceps',
@@ -12,27 +12,17 @@ const PLAN: WeekPlan = {
   sun: 'rest',
 };
 
-describe('moveSession', () => {
-  it('moves a session later and shifts the days in between back', () => {
-    expect(moveSession(PLAN, 'mon', 'wed')).toEqual({
+describe('swapSessions', () => {
+  it("swaps two days' sessions and leaves the rest", () => {
+    expect(swapSessions(PLAN, 'fri', 'sat')).toEqual({
       ...PLAN,
-      mon: 'run',
-      tue: 'back-biceps',
-      wed: 'chest-triceps',
-    });
-  });
-
-  it('moves a session earlier and shifts the days in between on', () => {
-    expect(moveSession(PLAN, 'sun', 'fri')).toEqual({
-      ...PLAN,
-      fri: 'rest',
+      fri: 'run',
       sat: 'shoulders-legs',
-      sun: 'run',
     });
   });
 
-  it('leaves the plan alone when a session is dropped where it was', () => {
-    expect(moveSession(PLAN, 'thu', 'thu')).toEqual(PLAN);
+  it('leaves the plan as it was when a day is dropped on itself', () => {
+    expect(swapSessions(PLAN, 'thu', 'thu')).toEqual(PLAN);
   });
 });
 

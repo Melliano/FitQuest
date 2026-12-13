@@ -48,12 +48,9 @@
     <section aria-labelledby="plan-title">
       <div class="spread text-caption strong muted heading">
         <span id="plan-title">This week's plan</span>
-        <span class="plan-meta">
-          <span>{{ vm.weekSummary }}</span>
-          <button type="button" class="edit text-caption strong" (click)="editPlan()">Edit</button>
-        </span>
+        <span>{{ vm.weekSummary }}</span>
       </div>
-      <app-week-plan [days]="vm.week" />
+      <app-week-plan [days]="vm.week" (swap)="swapDays($event)" />
     </section>
 
     <section>
@@ -94,28 +91,3 @@
     }
   </div>
 </ion-content>
-
-<ion-modal [isOpen]="$isEditing()" (didDismiss)="closeEditor()">
-  <ng-template>
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-button (click)="closeEditor()">Cancel</ion-button>
-        </ion-buttons>
-        <ion-title>Edit plan</ion-title>
-        <ion-buttons slot="end">
-          <ion-button [strong]="true" (click)="savePlan()">Save</ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content>
-      <div class="editor">
-        <p class="text-caption muted">
-          Drag a session by its handle to another day. The new plan counts from today, so days
-          already done keep their points.
-        </p>
-        <app-plan-editor [days]="$editorDays()" (moved)="moveSession($event)" />
-      </div>
-    </ion-content>
-  </ng-template>
-</ion-modal>
