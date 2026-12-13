@@ -26,6 +26,8 @@ import {
 import { backLink } from '@core/layout/back-link';
 import type { Effort } from '@core/models/quest.models';
 import { ToastService } from '@core/error/toast.service';
+import { cheer } from '@core/feedback/cheers';
+import { FeedbackService } from '@core/feedback/feedback.service';
 import { QuestStore } from '@core/quest/quest.store';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { DayPicker } from '@shared/ui/day-picker';
@@ -120,6 +122,7 @@ export class LogPage {
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   private readonly nav = inject(NavController);
+  private readonly feedback = inject(FeedbackService);
 
   /** Set when opened from Today; undefined at the top of the tab. */
   protected readonly back = backLink();
@@ -209,10 +212,22 @@ export class LogPage {
     );
   }
 
+  /** A click as a set is ticked; the chord the moment it makes a new best. */
   protected tickSet(id: string, index: number): void {
+    const wasBest = this.isNewBest(id);
+    const wasDone = this.$liftState().find((s) => s.exerciseId === id)?.rows[index]?.isDone;
     this.$liftState.update((states) =>
       updateExerciseState(states, id, (state) => toggleSet(state, index)),
     );
+    if (wasDone) {
+      this.feedback.give('untick');
+    } else {
+      this.feedback.give(!wasBest && this.isNewBest(id) ? 'celebrate' : 'tick');
+    }
+  }
+
+  private isNewBest(id: string): boolean {
+    return this.$cards().some((card) => card.id === id && card.isNewBest);
   }
 
   protected addSet(id: string): void {
@@ -257,8 +272,11 @@ export class LogPage {
       return;
     }
     const day = this.$day();
-    const what = this.$isToday() ? 'Mission complete' : `Saved to ${this.$dayName()}`;
+    const what = this.$isToday()
+      ? cheer(draft, this.store.$data().workouts.length)
+      : `Saved to ${this.$dayName()}`;
     const earned = this.store.log(draft, day);
+    this.feedback.give(earned.total > 0 ? 'earn' : 'tick');
     this.form.reset();
     this.$liftState.set([]);
     this.$pickedState.set(undefined);

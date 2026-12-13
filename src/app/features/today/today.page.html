@@ -2,7 +2,7 @@
 <ion-header class="ion-no-border">
   <app-page-title title="Today's missions" [eyebrow]="vm.date" account>
     <div page-title-end class="score">
-      <span class="text-stat points">{{ vm.points }}<span class="text-caption"> pts</span></span>
+      <app-points-counter [value]="vm.balance" />
       @if (vm.streak; as streak) {
         <span class="text-small streak">
           <ion-icon [icon]="icons.streak" aria-hidden="true" />{{ streak }}
@@ -101,3 +101,5 @@
     }
   </div>
 </ion-content>
+
+<app-confetti [burst]="$wins()" [origin]="{ x: 0.5, y: 0.45 }" />

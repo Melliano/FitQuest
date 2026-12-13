@@ -21,6 +21,8 @@ export interface MissionVm extends GoalRowVm {
 export interface TodayVm {
   readonly date: string;
   readonly points: string;
+  /** The balance as a number, for the counter that counts to it. */
+  readonly balance: number;
   /** "5-day streak", or undefined with no streak yet. */
   readonly streak: string | undefined;
   readonly periods: readonly PeriodCardVm[];
