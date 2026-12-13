@@ -18,6 +18,10 @@ export function createQuestStoreMock(data: QuestData = emptyQuest(), today = '20
     addTreat: vi.fn<QuestStore['addTreat']>(),
     removeTreat: vi.fn<QuestStore['removeTreat']>(),
     changePlan: vi.fn<QuestStore['changePlan']>(),
+    addExercise: vi.fn<QuestStore['addExercise']>(),
+    updateExercise: vi.fn<QuestStore['updateExercise']>(),
+    archiveExercise: vi.fn<QuestStore['archiveExercise']>(),
+    changeSettings: vi.fn<QuestStore['changeSettings']>(),
     exportBackup: vi
       .fn<QuestStore['exportBackup']>()
       .mockReturnValue({ fileName: 'fitquest-backup.json', text: '{}' }),
