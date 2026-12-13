@@ -1,4 +1,5 @@
 import type { Equipment, LiftSession, TrackBy } from '@core/models/quest.models';
+import type { LineChartVm } from '@shared/ui/line-chart.models';
 
 /** Which exercises the list shows: one lifting session's, or all of them. */
 export type LiftsFilter = LiftSession | 'all';
@@ -34,4 +35,44 @@ export interface ExerciseFormValue {
   readonly targetSets: number | null;
   readonly targetReps: number | null;
   readonly step: number | null;
+}
+
+/** How far back the exercise history chart goes. */
+export type HistoryRange = '8w' | '6m' | 'all';
+
+export interface HistoryBestVm {
+  /** "Heaviest", "5 reps", "Most reps". */
+  readonly label: string;
+  /** "80 kg", "–" before there is one. */
+  readonly value: string;
+  /** "× 3 · 16 Nov". */
+  readonly when: string;
+}
+
+export interface HistorySessionVm {
+  readonly date: string;
+  /** "72.5 kg × 8, 8, 7", or "12, 10, 9 reps". */
+  readonly sets: string;
+  /** "91.8" (est. 1RM in the lift unit) or "12" (most reps). */
+  readonly score: string;
+  /** The session that set the all-time best. */
+  readonly isBest: boolean;
+}
+
+/** One exercise's history page. */
+export interface ExerciseHistoryVm {
+  readonly name: string;
+  /** "Barbell · 3 × 8 · Chest & triceps". */
+  readonly detail: string;
+  /** "Estimated 1-rep max" or "Most reps". */
+  readonly heroLabel: string;
+  readonly hero: string;
+  readonly trend: string | undefined;
+  readonly trendTone: TrendTone;
+  readonly chart: LineChartVm | undefined;
+  readonly bests: readonly HistoryBestVm[];
+  /** "Est. 1RM" or "Reps", above the session scores. */
+  readonly scoreLabel: string;
+  /** Newest first. */
+  readonly sessions: readonly HistorySessionVm[];
 }

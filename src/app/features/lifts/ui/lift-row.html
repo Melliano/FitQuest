@@ -1,5 +1,5 @@
 @let row = lift();
-<a class="row card" [class.best]="row.isNewBest" [routerLink]="[row.id, 'edit']">
+<a class="row card" [class.best]="row.isNewBest" [routerLink]="row.id">
   <span class="text">
     <span class="name">
       <span class="text-body strong">{{ row.name }}</span>

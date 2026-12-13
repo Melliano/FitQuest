@@ -1,0 +1,26 @@
+@let vm = chart();
+<figure class="chart">
+  <div class="plot">
+    <div class="y text-tiny muted" aria-hidden="true">
+      @for (label of vm.yLabels; track $index) {
+        <span>{{ label }}</span>
+      }
+    </div>
+    <svg [attr.viewBox]="viewBox" role="img" [attr.aria-label]="vm.label">
+      <polyline class="line" [attr.points]="vm.line" />
+      @for (dot of vm.dots; track $index) {
+        <circle
+          class="dot"
+          [class.last]="dot.isLast"
+          [attr.cx]="dot.x"
+          [attr.cy]="dot.y"
+          [attr.r]="dot.isLast ? 5 : 3"
+        />
+      }
+    </svg>
+  </div>
+  <figcaption class="x text-tiny muted" aria-hidden="true">
+    <span>{{ vm.xLabels[0] }}</span>
+    <span>{{ vm.xLabels[1] }}</span>
+  </figcaption>
+</figure>

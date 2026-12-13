@@ -1,0 +1,83 @@
+@let vm = $vm();
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/goals/lifts" text="My lifts" />
+    </ion-buttons>
+    @if (vm) {
+      <ion-buttons slot="end">
+        <a class="edit text-body strong" routerLink="edit">Edit</a>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+  <app-page-title [title]="vm?.name ?? 'Exercise'" />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    @if (vm) {
+      <p class="text-small muted detail">{{ vm.detail }}</p>
+
+      <section class="card hero" [attr.aria-label]="vm.heroLabel">
+        <div class="spread">
+          <span>
+            <span class="text-small strong muted block">{{ vm.heroLabel }}</span>
+            <span class="text-display value">{{ vm.hero }}</span>
+            @if (vm.trend; as trend) {
+              <span class="text-small strong trend block" [class]="vm.trendTone">{{ trend }}</span>
+            }
+          </span>
+        </div>
+        <app-segmented-switch
+          ariaLabel="Chart range"
+          [options]="ranges"
+          [value]="$range()"
+          (valueChange)="chooseRange($event)"
+        />
+        @if (vm.chart; as chart) {
+          <app-line-chart [chart]="chart" />
+        } @else {
+          <p class="text-caption muted">Log two sessions in this range to see a trend.</p>
+        }
+      </section>
+
+      <section aria-labelledby="bests-title">
+        <h2 id="bests-title" class="text-caption strong muted">Personal bests</h2>
+        <div class="bests">
+          @for (best of vm.bests; track best.label) {
+            <div class="card best">
+              <span class="text-tiny strong muted">{{ best.label }}</span>
+              <span class="text-title value">{{ best.value }}</span>
+              <span class="text-tiny muted">{{ best.when }}</span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section aria-labelledby="sessions-title">
+        <div class="spread">
+          <h2 id="sessions-title" class="text-caption strong muted">Recent sessions</h2>
+          <span class="text-caption strong muted">{{ vm.scoreLabel }}</span>
+        </div>
+        <ul class="sessions">
+          @for (session of vm.sessions; track session.date) {
+            <li class="card session" [class.top]="session.isBest">
+              <span class="text">
+                <span class="text-body strong">{{ session.date }}</span>
+                <span class="text-small muted">{{ session.sets }}</span>
+              </span>
+              @if (session.isBest) {
+                <span class="badge text-tiny">Best</span>
+              }
+              <span class="text-title value">{{ session.score }}</span>
+            </li>
+          } @empty {
+            <li class="text-caption muted">No sessions yet. Log a lift day to start.</li>
+          }
+        </ul>
+      </section>
+    } @else {
+      <p class="text-caption muted">This exercise isn't on your list.</p>
+    }
+  </div>
+</ion-content>
