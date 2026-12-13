@@ -1,0 +1,13 @@
+<ion-list lines="full" class="plan">
+  <ion-reorder-group [disabled]="false" (ionReorderEnd)="reorder($event)">
+    @for (day of days(); track day.weekday) {
+      <ion-item>
+        <span slot="start" class="text-small strong day" [class.today]="day.isToday">{{
+          day.day
+        }}</span>
+        <ion-label class="text-body strong">{{ day.session }}</ion-label>
+        <ion-reorder slot="end" [attr.aria-label]="'Move ' + day.session" />
+      </ion-item>
+    }
+  </ion-reorder-group>
+</ion-list>

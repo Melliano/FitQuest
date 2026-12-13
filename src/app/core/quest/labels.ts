@@ -44,3 +44,19 @@ export function planTag(session: PlannedSession): string {
       return assertNever(session);
   }
 }
+
+/** The full name of a planned session: "Chest & triceps", "Run", "Rest". */
+export function planLabel(session: PlannedSession): string {
+  switch (session) {
+    case 'chest-triceps':
+    case 'back-biceps':
+    case 'shoulders-legs':
+      return liftLabel(session);
+    case 'run':
+      return 'Run';
+    case 'rest':
+      return 'Rest';
+    default:
+      return assertNever(session);
+  }
+}
