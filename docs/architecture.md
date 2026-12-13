@@ -378,6 +378,19 @@ A component goes in `shared/ui` only if it:
   (`/today/calories`), never another tab's URL. After saving, a pushed screen goes back with
   `NavController.navigateBack(back.href)`.
 
+### Moving between screens
+
+- **Pushes and Back** use Ionic's own iOS slide, so swipe-back follows your finger. Don't replace it.
+- **Tab switches** fade the new tab in over 150 ms (`TabsPage` adds `.tab-switching` for the moment
+  of the switch; the keyframes live in `src/theme/motion.scss`).
+- **Settings** opens as a sheet that rises over the tabs and closes with **Done**: the user icon's
+  link passes `[routerAnimation]="sheet"` (`sheetTransition` in `shared/ui/motion.ts`) and Ionic
+  reuses it for Back and swipe-back. A screen pushed from Settings slides in as usual.
+- **Values that change** (progress bars, points) move to the new value instead of jumping.
+- **Reduce motion** on the phone turns every screen change into a short fade (`fadeTransition`,
+  set as Ionic's `navAnimation` in `app.config.ts`) and cuts CSS transitions and animations to
+  1 ms. Nothing may depend on motion to make sense.
+
 ## 6. Styling and theming
 
 Every visual value in the app comes from the design system. If a screen looks wrong, we fix it by

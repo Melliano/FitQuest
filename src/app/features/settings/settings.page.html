@@ -1,8 +1,9 @@
 @let vm = $vm();
 <ion-header class="ion-no-border">
   <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/today" text="Back" />
+    <!-- Settings is a sheet over the tabs (shared/ui/motion.ts), so it closes with Done. -->
+    <ion-buttons slot="end">
+      <ion-back-button defaultHref="/today" text="Done" icon="" />
     </ion-buttons>
   </ion-toolbar>
   <app-page-title title="Settings" />

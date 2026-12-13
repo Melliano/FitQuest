@@ -1,0 +1,29 @@
+// Motion that isn't one component's own (docs/architecture.md §5, "Moving between screens").
+// Screen pushes, Back and the Settings sheet are Ionic page transitions (shared/ui/motion.ts).
+
+// Switching tabs fades the new tab in instead of cutting to it. TabsPage adds .tab-switching for
+// the moment of the switch only, so pushes and Back inside a tab keep their iOS slide.
+@keyframes tab-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+ion-tabs.tab-switching ion-router-outlet > .ion-page {
+  animation: tab-enter 150ms ease-out;
+}
+
+// "Reduce motion" on the phone: things still change state, they just don't travel. Durations
+// stay above zero so animationend still fires for anything that waits on it.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}
