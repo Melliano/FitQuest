@@ -2,6 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { createToastServiceMock, provideToastServiceMock } from '@core/error/toast.service.mock';
+import {
+  createFeedbackServiceMock,
+  provideFeedbackServiceMock,
+} from '@core/feedback/feedback.service.mock';
 import { toEntryId } from '@core/quest/defaults';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
 import { aQuest } from '../../../testing/builders/quest';
@@ -22,17 +26,19 @@ describe('RewardsPage', () => {
   async function setup() {
     const store = createQuestStoreMock(aQuest({ treats: [cinema] }));
     const toasts = createToastServiceMock();
+    const feedback = createFeedbackServiceMock();
     TestBed.configureTestingModule({
       providers: [
         provideIonicAngular(),
         provideRouter([]),
         provideQuestStoreMock(store),
         provideToastServiceMock(toasts),
+        provideFeedbackServiceMock(feedback),
       ],
     });
     const fixture = TestBed.createComponent(RewardsPage);
     await fixture.whenStable();
-    return { fixture, element: fixture.nativeElement as HTMLElement, store, toasts };
+    return { fixture, element: fixture.nativeElement as HTMLElement, store, toasts, feedback };
   }
 
   it('lists the treats', async () => {

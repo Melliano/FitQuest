@@ -1,8 +1,9 @@
 @let vm = $vm();
 <ion-header class="ion-no-border">
   <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/today" text="Back" />
+    <!-- Settings is a sheet over the tabs (shared/ui/motion.ts), so it closes with Done. -->
+    <ion-buttons slot="end">
+      <ion-back-button defaultHref="/today" text="Done" icon="" />
     </ion-buttons>
   </ion-toolbar>
   <app-page-title title="Settings" />
@@ -66,6 +67,22 @@
         [options]="themes"
         [value]="vm.theme"
         (valueChange)="chooseTheme($event)"
+      />
+    </section>
+
+    <section class="card group" aria-labelledby="feedback-title">
+      <h2 id="feedback-title" class="text-caption strong muted">Sounds and vibration</h2>
+      <app-switch-row
+        label="Sounds"
+        note="A short chime when you earn points. Follows the silent switch."
+        [checked]="vm.sounds"
+        (checkedChange)="chooseFeedback('sounds', $event)"
+      />
+      <app-switch-row
+        label="Vibration"
+        note="A tap you can feel when you tick things off. iPhone app only."
+        [checked]="vm.vibration"
+        (checkedChange)="chooseFeedback('vibration', $event)"
       />
     </section>
 

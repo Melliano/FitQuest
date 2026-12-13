@@ -18,6 +18,8 @@ import {
 } from '@ionic/angular';
 import { backLink } from '@core/layout/back-link';
 import { ToastService } from '@core/error/toast.service';
+import { cheer } from '@core/feedback/cheers';
+import { FeedbackService } from '@core/feedback/feedback.service';
 import { ClockService } from '@core/platform/clock.service';
 import { POINTS } from '@core/quest/rules';
 import { QuestStore } from '@core/quest/quest.store';
@@ -62,6 +64,7 @@ export class CaloriesPage {
   private readonly clock = inject(ClockService);
   private readonly toasts = inject(ToastService);
   private readonly alerts = inject(AlertController);
+  private readonly feedback = inject(FeedbackService);
 
   /** Set when opened from Today; undefined at the top of the tab. */
   protected readonly back = backLink();
@@ -106,10 +109,13 @@ export class CaloriesPage {
       return;
     }
     const earned = this.store.log(draft, day);
+    this.feedback.give(earned.total > 0 ? 'earn' : 'tick');
+    const what =
+      day === this.store.$today()
+        ? cheer(draft, this.store.$data().calories.length)
+        : `${savedName} saved`;
     await this.toasts.show(
-      earned.total > 0
-        ? `${savedName} saved · ${formatPoints(earned.total)} pts`
-        : `${savedName} updated`,
+      earned.total > 0 ? `${what} · ${formatPoints(earned.total)} pts` : `${savedName} updated`,
       'success',
     );
   }

@@ -15,6 +15,7 @@ import {
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideIonicAngular } from '@ionic/angular';
+import { fadeTransition, prefersReducedMotion } from '@shared/ui/motion';
 import { GlobalErrorHandler } from '@core/error/global-error-handler';
 import { ClockService } from '@core/platform/clock.service';
 import { isNativeApp } from '@core/platform/native';
@@ -27,7 +28,11 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
-    provideIonicAngular({ mode: 'ios' }),
+    // With "Reduce motion" on, every screen change fades instead of sliding.
+    provideIonicAngular({
+      mode: 'ios',
+      ...(prefersReducedMotion() ? { navAnimation: fadeTransition } : {}),
+    }),
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
     provideAppInitializer(() => {
       inject(ClockService).watchForNewDay();
