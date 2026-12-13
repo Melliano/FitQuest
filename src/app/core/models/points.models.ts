@@ -17,6 +17,8 @@ export interface GoalProgress {
   readonly isDone: boolean;
   /** Daily calorie goals only count once the day is over. */
   readonly isPending: boolean;
+  /** A bonus goal: it earns its points but isn't needed for the period's "all done" bonus. */
+  readonly isExtra: boolean;
   readonly detail: string;
   readonly tone: GoalTone;
   readonly icon: GoalIcon;

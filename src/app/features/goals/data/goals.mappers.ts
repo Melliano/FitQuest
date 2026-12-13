@@ -1,7 +1,7 @@
 import type { GoalPeriod, GoalProgress, GoalSet } from '@core/models/points.models';
 import type { QuestData } from '@core/models/quest.models';
 import { goalIconSvg } from '@core/quest/icons';
-import { dailyGoals, monthlyGoals, weeklyGoals } from '@core/quest/rules';
+import { dailyGoals, monthlyGoals, requiredGoals, weeklyGoals } from '@core/quest/rules';
 import { milestones } from '@core/quest/totals';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { GoalRowVm } from '@shared/ui/goal-row.models';
@@ -44,7 +44,7 @@ function heading(
   set: GoalSet,
   today: IsoDate,
 ): Pick<GoalsVm, 'heading' | 'when' | 'bonus'> {
-  const bonus = `All ${set.goals.length}: ${formatPoints(set.bonus)} bonus`;
+  const bonus = `All ${requiredGoals(set).length}: ${formatPoints(set.bonus)} bonus`;
   switch (period) {
     case 'daily':
       return { heading: 'Today', when: 'Resets at midnight', bonus };
@@ -97,7 +97,8 @@ export function toGoalsVm(data: QuestData, period: GoalPeriod, today: IsoDate): 
   const set = goalsFor(period, data, today);
   const latest = [...data.weighIns].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
   const change = latest ? latest.kg - data.settings.startWeightKg : undefined;
-  const done = set.goals.filter((g) => g.isDone).length;
+  const required = requiredGoals(set);
+  const done = required.filter((g) => g.isDone).length;
   return {
     date: formatShortDate(today),
     weightLabel: `Weight · goal ${formatOneDecimal(data.settings.goalWeightKg)} kg`,
@@ -107,7 +108,7 @@ export function toGoalsVm(data: QuestData, period: GoalPeriod, today: IsoDate): 
         ? undefined
         : `${change < 0 ? '−' : '+'}${formatOneDecimal(Math.abs(change))}`,
     ...heading(period, set, today),
-    done: `${formatNumber(done)} of ${set.goals.length} done`,
+    done: `${formatNumber(done)} of ${required.length} done`,
     goals: set.goals.map(toGoalRowVm),
   };
 }
