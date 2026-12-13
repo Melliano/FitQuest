@@ -63,10 +63,11 @@ button.day {
 }
 
 .day.picked {
-  color: var(--on-banner);
-  background: var(--banner);
+  // Ink on card colours flip in dark mode, so the lifted day stands out in both.
+  color: var(--card);
+  background: var(--ink);
   border-style: solid;
-  border-color: var(--banner);
+  border-color: var(--ink);
   box-shadow: var(--shadow-segment);
   transform: translateY(-4px) scale(1.08);
 }
