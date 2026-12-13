@@ -33,6 +33,9 @@ export const ONBOARDING_STEPS = [
 ] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
+/** The All set summary after the last step. It has no step number. */
+export const READY_HREF = '/welcome/ready';
+
 /** "/welcome/pace": where a step lives. */
 export function stepHref(step: OnboardingStep): string {
   return step === '' ? '/welcome' : `/welcome/${step}`;

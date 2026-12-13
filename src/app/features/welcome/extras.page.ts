@@ -14,9 +14,9 @@ import { SegmentedSwitch } from '@shared/ui/segmented-switch';
 import { StepHeader } from '@shared/ui/step-header';
 import { OnboardingStore } from './data/onboarding.store';
 import { retimeReminder, switchReminder, toReminderRows } from './data/extras.mappers';
-import { ONBOARDING_STEPS, stepHref } from './data/welcome.mappers';
+import { ONBOARDING_STEPS, READY_HREF, stepHref } from './data/welcome.mappers';
 
-/** Onboarding step 7: lift and distance units, light or dark, and reminder times. */
+/** Onboarding step 7: lift and distance units, light or dark, and reminder times. Finish shows All set. */
 @Component({
   selector: 'app-extras-page',
   imports: [IonHeader, IonContent, IonButton, ReminderRow, SegmentedSwitch, StepHeader],
@@ -66,7 +66,6 @@ export class ExtrasPage {
   }
 
   protected async finish(): Promise<void> {
-    const saved = this.onboarding.finish();
-    await this.nav.navigateRoot(saved ? '/today' : stepHref(''));
+    await this.nav.navigateForward(READY_HREF);
   }
 }

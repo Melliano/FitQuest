@@ -16,7 +16,7 @@ describe('ExtrasPage', () => {
     });
     const fixture = TestBed.createComponent(ExtrasPage);
     const navigate = vi
-      .spyOn(TestBed.inject(NavController), 'navigateRoot')
+      .spyOn(TestBed.inject(NavController), 'navigateForward')
       .mockResolvedValue(true);
     await fixture.whenStable();
     return { fixture, element: fixture.nativeElement as HTMLElement, onboarding, navigate };
@@ -66,23 +66,13 @@ describe('ExtrasPage', () => {
     });
   });
 
-  it('saves everything and opens Today', async () => {
+  it('finishes on the All set summary', async () => {
     const { fixture, element, onboarding, navigate } = await setup();
 
     getButton(element, 'Finish').click();
     await fixture.whenStable();
 
-    expect(onboarding.finish).toHaveBeenCalledOnce();
-    expect(navigate).toHaveBeenCalledWith('/today');
-  });
-
-  it('starts over if the weights were never given', async () => {
-    const { fixture, element, onboarding, navigate } = await setup();
-    onboarding.finish.mockReturnValue(false);
-
-    getButton(element, 'Finish').click();
-    await fixture.whenStable();
-
-    expect(navigate).toHaveBeenCalledWith('/welcome');
+    expect(onboarding.finish).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('/welcome/ready');
   });
 });
