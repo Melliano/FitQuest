@@ -1,10 +1,6 @@
 @let vm = $vm();
 <ion-header class="ion-no-border">
-  <app-page-title title="Goals" [eyebrow]="vm.date">
-    <a page-title-end class="gear" routerLink="settings" aria-label="Settings">
-      <ion-icon [icon]="icons.settings" aria-hidden="true" />
-    </a>
-  </app-page-title>
+  <app-page-title title="Goals" [eyebrow]="vm.date" account />
 </ion-header>
 
 <ion-content>
