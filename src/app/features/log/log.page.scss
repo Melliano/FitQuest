@@ -20,17 +20,6 @@
   font-family: var(--font-display);
 }
 
-.note {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  color: var(--ink);
-  background: var(--quest-soft);
-  border: var(--border-edge) solid var(--quest-line);
-  border-radius: var(--radius-card);
-}
-
 .field {
   display: flex;
   flex-direction: column;
