@@ -125,21 +125,6 @@ export function planSummary(plan: WeekPlan): string {
   return `${lifts} ${lifts === 1 ? 'lift' : 'lifts'} · ${runs} ${runs === 1 ? 'run' : 'runs'} · ${rests} rest`;
 }
 
-/** The kept exercises with this one ticked or unticked. Unknown ids change nothing. */
-export function toggleExercise(
-  picked: readonly EntryId[],
-  exercises: readonly Exercise[],
-  id: string,
-): readonly EntryId[] {
-  const exercise = exercises.find((e) => e.id === id);
-  if (!exercise) {
-    return picked;
-  }
-  return picked.includes(exercise.id)
-    ? picked.filter((i) => i !== exercise.id)
-    : [...picked, exercise.id];
-}
-
 /**
  * One card per lift session in the plan, in the order the week first reaches it, listing that
  * session's starter exercises with the kept ones ticked.

@@ -1,0 +1,21 @@
+<ion-header class="ion-no-border">
+  <app-step-header
+    [step]="6"
+    [total]="total"
+    title="Treats to earn"
+    intro="What you spend points on. Keep the ones you want."
+    [backHref]="back"
+  />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <app-check-list title="Treats" [note]="$note()" [items]="$items()" (toggled)="toggle($event)" />
+
+    <p class="text-caption muted">
+      A good week earns about 1,300 pts. Change prices or add your own any time in Rewards.
+    </p>
+
+    <ion-button class="next" expand="block" (click)="finish()">Finish</ion-button>
+  </div>
+</ion-content>

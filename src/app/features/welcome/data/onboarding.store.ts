@@ -15,6 +15,8 @@ export class OnboardingStore {
   readonly $draft = this.$draftState.asReadonly();
   /** The starter exercises to pick from on the lifts step. */
   readonly $exercises = computed(() => this.quest.$data().exercises);
+  /** The starter treats to pick from on the treats step. */
+  readonly $treats = computed(() => this.quest.$data().treats);
 
   update(changes: Partial<OnboardingDraft>): void {
     this.$draftState.update((draft) => ({ ...draft, ...changes }));

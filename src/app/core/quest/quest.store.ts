@@ -175,6 +175,7 @@ export class QuestStore {
     this.commit({
       ...withWeight,
       exercises: withWeight.exercises.filter((e) => setup.exerciseIds.includes(e.id)),
+      treats: withWeight.treats.filter((t) => setup.treatIds.includes(t.id)),
       settings: {
         ...settings,
         plan: setup.plan,

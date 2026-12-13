@@ -23,6 +23,8 @@ export interface OnboardingDraft {
   readonly plan: WeekPlan;
   /** The starter exercises kept so far: every one, until some are unticked. */
   readonly exerciseIds: readonly EntryId[];
+  /** The starter treats kept so far. */
+  readonly treatIds: readonly EntryId[];
 }
 
 /** One lift day's card on the lifts step: "Chest & triceps", "Mon · 3 picked". */

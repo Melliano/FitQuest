@@ -18,6 +18,7 @@ export default [
       },
       { path: 'plan', loadComponent: () => import('./plan.page').then((m) => m.PlanPage) },
       { path: 'lifts', loadComponent: () => import('./lifts.page').then((m) => m.LiftsPage) },
+      { path: 'treats', loadComponent: () => import('./treats.page').then((m) => m.TreatsPage) },
     ],
   },
 ] satisfies Routes;

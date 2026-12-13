@@ -162,6 +162,8 @@ export interface QuestSetup {
   readonly plan: WeekPlan;
   /** The exercises to keep from the starter list; the rest are dropped. */
   readonly exerciseIds: readonly EntryId[];
+  /** The treats to keep from the starter list; the rest are dropped. */
+  readonly treatIds: readonly EntryId[];
 }
 
 /** Something the person logs from the Log or Calories screen, before it's saved. */

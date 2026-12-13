@@ -3,10 +3,10 @@ import { IonButton, IonContent, IonHeader, NavController } from '@ionic/angular'
 import { CheckList } from '@shared/ui/check-list';
 import { StepHeader } from '@shared/ui/step-header';
 import { OnboardingStore } from './data/onboarding.store';
-import { toggleExercise, toLiftGroups } from './data/plan.mappers';
-import { ONBOARDING_STEPS, stepHref } from './data/welcome.mappers';
+import { toLiftGroups } from './data/plan.mappers';
+import { ONBOARDING_STEPS, stepHref, togglePicked } from './data/welcome.mappers';
 
-/** Onboarding step 5: the exercises for each lift day in the plan. Finish saves everything. */
+/** Onboarding step 5: the exercises for each lift day in the plan. */
 @Component({
   selector: 'app-lifts-page',
   imports: [IonHeader, IonContent, IonButton, CheckList, StepHeader],
@@ -28,12 +28,11 @@ export class LiftsPage {
   protected toggle(id: string): void {
     const picked = this.onboarding.$draft().exerciseIds;
     this.onboarding.update({
-      exerciseIds: toggleExercise(picked, this.onboarding.$exercises(), id),
+      exerciseIds: togglePicked(picked, this.onboarding.$exercises(), id),
     });
   }
 
-  protected async finish(): Promise<void> {
-    const saved = this.onboarding.finish();
-    await this.nav.navigateRoot(saved ? '/today' : stepHref(''));
+  protected async next(): Promise<void> {
+    await this.nav.navigateForward(stepHref('treats'));
   }
 }

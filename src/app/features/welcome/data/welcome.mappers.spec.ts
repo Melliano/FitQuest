@@ -1,4 +1,4 @@
-import { emptyQuest } from '@core/quest/defaults';
+import { emptyQuest, toEntryId } from '@core/quest/defaults';
 import { day, TODAY } from '../../../../testing/builders/quest';
 import {
   dateAim,
@@ -7,7 +7,9 @@ import {
   stepHref,
   toCalorieGoal,
   toPacePlanVm,
+  togglePicked,
   toSetup,
+  toTreatItems,
   toWelcomeWeights,
 } from './welcome.mappers';
 import type { OnboardingDraft } from './welcome.models';
@@ -47,6 +49,7 @@ describe('welcome mappers', () => {
       calorieGoal: 1750,
       plan: emptyQuest().settings.plan,
       exerciseIds: emptyQuest().exercises.map((e) => e.id),
+      treatIds: emptyQuest().treats.map((t) => t.id),
     });
   });
 
@@ -85,6 +88,32 @@ describe('welcome mappers', () => {
       bodyWeightUnit: 'kg',
       plan: draft.plan,
       exerciseIds: draft.exerciseIds,
+      treatIds: draft.treatIds,
     });
+  });
+
+  it('ticks and unticks a picked item', () => {
+    const { exercises } = emptyQuest();
+    const bench = toEntryId('exercise-bench-press');
+    const dips = toEntryId('exercise-dips');
+
+    expect(togglePicked([bench, dips], exercises, 'exercise-dips')).toEqual([bench]);
+    expect(togglePicked([bench], exercises, 'exercise-dips')).toEqual([bench, dips]);
+    expect(togglePicked([bench], exercises, 'nope')).toEqual([bench]);
+  });
+
+  it('lists the treats cheapest first with their cost', () => {
+    const { treats } = emptyQuest();
+    const lieIn = toEntryId('treat-lie-in');
+
+    const items = toTreatItems([...treats].reverse(), [lieIn]);
+
+    expect(items[0]).toEqual({
+      id: lieIn,
+      label: 'Lie-in Sunday',
+      detail: '800 pts',
+      checked: true,
+    });
+    expect(items[4]).toMatchObject({ label: 'Spa day', detail: '12,000 pts', checked: false });
   });
 });
