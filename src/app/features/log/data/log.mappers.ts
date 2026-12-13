@@ -48,7 +48,7 @@ export function toDraft(form: LogFormValue): QuestEntryDraft | undefined {
     case 'chest-triceps':
     case 'back-biceps':
     case 'shoulders-legs':
-      return { kind: 'lift', session: option, effort: form.effort };
+      return { kind: 'lift', session: option, effort: form.effort, sets: [] };
     case 'calories':
       return isPositive(form.kcal) ? { kind: 'calories', kcal: Math.round(form.kcal) } : undefined;
     case 'weigh-in':

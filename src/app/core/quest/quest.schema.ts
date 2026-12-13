@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { QuestData } from '@core/models/quest.models';
 import { parseIsoDate } from '@shared/util/dates';
-import { toEntryId } from './defaults';
+import { DEFAULT_EXERCISES, DEFAULT_SETTINGS, toEntryId } from './defaults';
 
 /**
  * The shape FitQuest saves in local storage, checked when it's read back (§7.3). Bump `version`
@@ -9,8 +9,10 @@ import { toEntryId } from './defaults';
  *
  * - 1: first release.
  * - 2: adds `settings.pastPlans`, so changing the plan doesn't change past points.
+ * - 3: adds the exercise list, sets on lifting sessions, and settings for units, theme, reminders
+ *   and how the weight goal is aimed at.
  */
-export const STORAGE_VERSION = 2;
+export const STORAGE_VERSION = 3;
 
 const isoDate = z.string().transform((value, ctx) => {
   const day = parseIsoDate(value);
@@ -27,24 +29,40 @@ const liftSession = z.enum(['chest-triceps', 'back-biceps', 'shoulders-legs']);
 const plannedSession = z.enum(['chest-triceps', 'back-biceps', 'shoulders-legs', 'run', 'rest']);
 const positive = z.number().nonnegative();
 
-const workout = z.discriminatedUnion('kind', [
-  z.object({
-    id: entryId,
-    kind: z.literal('lift'),
-    date: isoDate,
-    session: liftSession,
-    effort,
-  }),
-  z.object({
-    id: entryId,
-    kind: z.literal('cardio'),
-    date: isoDate,
-    activity: z.enum(['run', 'walk', 'cycle']),
-    distanceKm: positive,
-    durationSeconds: positive,
-    effort,
-  }),
-]);
+const liftSet = z.object({ exerciseId: entryId, kg: positive, reps: z.number().int().positive() });
+
+const exercise = z.object({
+  id: entryId,
+  name: z.string().min(1),
+  sessions: z.array(liftSession),
+  equipment: z.enum(['barbell', 'dumbbells', 'machine', 'cable', 'kettlebell', 'bodyweight']),
+  trackBy: z.enum(['weight', 'reps']),
+  targetSets: z.number().int().positive(),
+  targetReps: z.number().int().positive(),
+  stepKg: z.number().positive(),
+  archived: z.boolean(),
+});
+
+const cardio = z.object({
+  id: entryId,
+  kind: z.literal('cardio'),
+  date: isoDate,
+  activity: z.enum(['run', 'walk', 'cycle']),
+  distanceKm: positive,
+  durationSeconds: positive,
+  effort,
+});
+
+const liftV2 = z.object({
+  id: entryId,
+  kind: z.literal('lift'),
+  date: isoDate,
+  session: liftSession,
+  effort,
+});
+
+const workout = z.discriminatedUnion('kind', [liftV2.extend({ sets: z.array(liftSet) }), cardio]);
+const workoutV2 = z.discriminatedUnion('kind', [liftV2, cardio]);
 
 const weekPlan = z.object({
   mon: plannedSession,
@@ -63,12 +81,27 @@ const settingsV1 = z.object({
   plan: weekPlan,
 });
 
-const settings = settingsV1.extend({
+const settingsV2 = settingsV1.extend({
   pastPlans: z.array(z.object({ until: isoDate, plan: weekPlan })),
+});
+
+const settings = settingsV2.extend({
+  weightGoalAim: z.discriminatedUnion('by', [
+    z.object({ by: z.literal('date'), date: isoDate }),
+    z.object({ by: z.literal('pace'), kgPerWeek: z.number().positive() }),
+  ]),
+  units: z.object({
+    bodyWeight: z.enum(['kg', 'lb', 'st']),
+    lifts: z.enum(['kg', 'lb']),
+    distance: z.enum(['km', 'mi']),
+  }),
+  theme: z.enum(['light', 'dark', 'system']),
+  reminders: z.object({ weighIn: z.boolean(), calories: z.boolean(), liftDay: z.boolean() }),
 });
 
 const questData = z.object({
   settings,
+  exercises: z.array(exercise),
   workouts: z.array(workout),
   calories: z.array(z.object({ date: isoDate, kcal: positive })),
   weighIns: z.array(z.object({ date: isoDate, kg: positive })),
@@ -84,14 +117,34 @@ const questData = z.object({
   ),
 });
 
-const questDataV1 = questData.extend({ settings: settingsV1 });
+const questDataV2 = questData
+  .omit({ exercises: true })
+  .extend({ settings: settingsV2, workouts: z.array(workoutV2) });
+const questDataV1 = questDataV2.extend({ settings: settingsV1 });
+
+type QuestDataV2 = z.infer<typeof questDataV2>;
+
+/** Version 2 → 3: the starter exercise list, no sets on old sessions, default settings. */
+function fromV2(data: QuestDataV2): QuestData {
+  const { weightGoalAim, units, theme, reminders } = DEFAULT_SETTINGS;
+  return {
+    ...data,
+    settings: { ...data.settings, weightGoalAim, units, theme, reminders },
+    exercises: DEFAULT_EXERCISES,
+    workouts: data.workouts.map((w) => (w.kind === 'lift' ? { ...w, sets: [] } : w)),
+  };
+}
 
 const storedQuest = z.union([
   z.object({ version: z.literal(STORAGE_VERSION), data: questData }),
+  z.object({ version: z.literal(2), data: questDataV2 }).transform(({ data }) => ({
+    version: STORAGE_VERSION,
+    data: fromV2(data),
+  })),
   // Version 1 had no plan history: everything so far used the current plan.
   z.object({ version: z.literal(1), data: questDataV1 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: { ...data, settings: { ...data.settings, pastPlans: [] } },
+    data: fromV2({ ...data, settings: { ...data.settings, pastPlans: [] } }),
   })),
 ]);
 

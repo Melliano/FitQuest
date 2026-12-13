@@ -13,6 +13,35 @@ export type Effort = 'easy' | 'steady' | 'all-out';
 
 export type EntryId = string & { readonly __brand: 'EntryId' };
 
+export type Equipment = 'barbell' | 'dumbbells' | 'machine' | 'cable' | 'kettlebell' | 'bodyweight';
+
+/** Weighted exercises track kg × reps (and an estimated 1-rep max); bodyweight ones track reps. */
+export type TrackBy = 'weight' | 'reps';
+
+/** One exercise in the person's own list ("My lifts"). */
+export interface Exercise {
+  readonly id: EntryId;
+  readonly name: string;
+  /** The plan days it belongs to: logging one of these sessions starts with it. */
+  readonly sessions: readonly LiftSession[];
+  readonly equipment: Equipment;
+  readonly trackBy: TrackBy;
+  /** Fills in a new session's sets: 3 × 8. */
+  readonly targetSets: number;
+  readonly targetReps: number;
+  /** How much to add when the target was hit last time. Always kg, like every saved weight. */
+  readonly stepKg: number;
+  /** Archived exercises leave the list and the picker but keep their history and bests. */
+  readonly archived: boolean;
+}
+
+/** One set done in a lifting session. Bodyweight sets have `kg` 0 (or the extra weight added). */
+export interface LiftSet {
+  readonly exerciseId: EntryId;
+  readonly kg: number;
+  readonly reps: number;
+}
+
 export type Workout =
   | {
       readonly id: EntryId;
@@ -20,6 +49,8 @@ export type Workout =
       readonly date: IsoDate;
       readonly session: LiftSession;
       readonly effort: Effort;
+      /** Empty for sessions logged before sets were tracked. */
+      readonly sets: readonly LiftSet[];
     }
   | {
       readonly id: EntryId;
@@ -67,10 +98,39 @@ export interface PastPlan {
   readonly plan: WeekPlan;
 }
 
+export type WeightUnit = 'kg' | 'lb' | 'st';
+export type LiftUnit = 'kg' | 'lb';
+export type DistanceUnit = 'km' | 'mi';
+
+/** How numbers are shown. Data is always saved in kg and km, so changing these changes no history. */
+export interface UnitSettings {
+  readonly bodyWeight: WeightUnit;
+  readonly lifts: LiftUnit;
+  readonly distance: DistanceUnit;
+}
+
+export type Theme = 'light' | 'dark' | 'system';
+
+/** Local phone reminders. They only fire in the iPhone app. */
+export interface ReminderSettings {
+  readonly weighIn: boolean;
+  readonly calories: boolean;
+  readonly liftDay: boolean;
+}
+
+/** How the weight goal is aimed at: by a date, or by a weekly pace. */
+export type WeightGoalAim =
+  | { readonly by: 'date'; readonly date: IsoDate }
+  | { readonly by: 'pace'; readonly kgPerWeek: number };
+
 export interface QuestSettings {
   readonly calorieGoal: number;
   readonly startWeightKg: number;
   readonly goalWeightKg: number;
+  readonly weightGoalAim: WeightGoalAim;
+  readonly units: UnitSettings;
+  readonly theme: Theme;
+  readonly reminders: ReminderSettings;
   /** The plan in use now. */
   readonly plan: WeekPlan;
   /** Earlier plans, oldest first. */
@@ -80,6 +140,8 @@ export interface QuestSettings {
 /** Everything FitQuest keeps. Saved as one document in local storage. */
 export interface QuestData {
   readonly settings: QuestSettings;
+  /** The person's own exercise list, in the order they see it. */
+  readonly exercises: readonly Exercise[];
   readonly workouts: readonly Workout[];
   readonly calories: readonly CalorieDay[];
   readonly weighIns: readonly WeighIn[];
@@ -89,7 +151,12 @@ export interface QuestData {
 
 /** Something the person logs from the Log or Calories screen, before it's saved. */
 export type QuestEntryDraft =
-  | { readonly kind: 'lift'; readonly session: LiftSession; readonly effort: Effort }
+  | {
+      readonly kind: 'lift';
+      readonly session: LiftSession;
+      readonly effort: Effort;
+      readonly sets: readonly LiftSet[];
+    }
   | {
       readonly kind: 'cardio';
       readonly activity: CardioActivity;

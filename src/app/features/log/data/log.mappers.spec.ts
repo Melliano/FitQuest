@@ -48,6 +48,7 @@ describe('log mappers', () => {
       kind: 'lift',
       session: 'shoulders-legs',
       effort: 'steady',
+      sets: [],
     });
   });
 
