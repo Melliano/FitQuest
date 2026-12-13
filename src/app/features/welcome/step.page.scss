@@ -1,0 +1,42 @@
+// Shared by every onboarding step: a column of fields with the step's button at the bottom.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100%;
+
+  /* Room above the first outlined field, whose label sits on its top edge. */
+  padding: var(--space-2) var(--space-4) var(--space-6);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.number {
+  --border-radius: var(--radius-control);
+  --border-color: var(--field-edge);
+
+  font-family: var(--font-display);
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+}
+
+.soft {
+  color: var(--on-banner-muted);
+}
+
+.next {
+  margin-top: auto;
+}
+
+p {
+  margin: 0;
+}

@@ -1,0 +1,59 @@
+<ion-header class="ion-no-border">
+  <app-step-header
+    [step]="2"
+    [total]="total"
+    title="How fast?"
+    intro="Aim for a steady pace, or pick a date to get there by."
+    [backHref]="back"
+    skipLabel="Skip"
+    (skip)="next()"
+  />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <div class="field">
+      <span class="text-small strong muted">Aim for</span>
+      <app-segmented-switch
+        ariaLabel="Aim for"
+        [options]="aims"
+        [value]="$by()"
+        (valueChange)="chooseAim($event)"
+      />
+    </div>
+
+    @if ($date(); as date) {
+      <ion-input
+        label="Reach it by"
+        labelPlacement="stacked"
+        fill="outline"
+        mode="md"
+        type="date"
+        [value]="date"
+        (ionChange)="chooseDate($event.detail.value)"
+      />
+    } @else {
+      <app-segmented-switch
+        ariaLabel="Pace"
+        [options]="$paces()"
+        [value]="$pace()"
+        (valueChange)="choosePace($event)"
+      />
+    }
+
+    @if ($plan(); as plan) {
+      <section class="banner plan" aria-live="polite">
+        <span class="text-small strong soft">{{ plan.head }}</span>
+        <span class="text-title">{{ plan.main }}</span>
+        <span class="text-small soft">{{ plan.sub }}</span>
+      </section>
+    }
+
+    <p class="text-caption muted">
+      Projections use your trend once you have a few weigh-ins. Change this any time in Settings ›
+      Weight goal.
+    </p>
+
+    <ion-button class="next" expand="block" (click)="next()">Next</ion-button>
+  </div>
+</ion-content>

@@ -1,4 +1,5 @@
 import { type LoadChildren, type Route, type Routes } from '@angular/router';
+import { notSetUpGuard, setUpGuard } from '@core/quest/setup.guard';
 
 const today: LoadChildren = () => import('./features/today/today.routes');
 const calories: LoadChildren = () => import('./features/calories/calories.routes');
@@ -27,8 +28,15 @@ function goalsTree(backText?: string): Routes {
 }
 
 export const routes: Routes = [
+  // A new install asks for a weight first; every other screen waits until there is one.
+  {
+    path: 'welcome',
+    canActivate: [notSetUpGuard],
+    loadChildren: () => import('./features/welcome/welcome.routes'),
+  },
   {
     path: '',
+    canActivate: [setUpGuard],
     loadComponent: () => import('./core/layout/tabs.page').then((m) => m.TabsPage),
     children: [
       {
@@ -52,6 +60,7 @@ export const routes: Routes = [
   // Settings opens over the tabs (from the user icon on each tab), so Back returns to that tab.
   {
     path: 'settings',
+    canActivate: [setUpGuard],
     children: [
       { path: '', loadChildren: () => import('./features/settings/settings.routes') },
       {
