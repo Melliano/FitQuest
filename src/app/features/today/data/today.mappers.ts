@@ -2,6 +2,7 @@ import type { GoalProgress, GoalSet, PointsSummary } from '@core/models/points.m
 import type { PlannedSession, QuestData } from '@core/models/quest.models';
 import { goalIconSvg } from '@core/quest/icons';
 import { planTag } from '@core/quest/labels';
+import { planOn } from '@core/quest/plan';
 import { dailyGoals, monthlyGoals, weeklyGoals } from '@core/quest/rules';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { GoalRowVm } from '@shared/ui/goal-row.models';
@@ -90,7 +91,7 @@ function weekPlan(data: QuestData, today: IsoDate): readonly WeekPlanDayVm[] {
   const monday = startOfWeek(today);
   return DAY_NAMES.map((name, index) => {
     const date = addDays(monday, index);
-    const session = data.settings.plan[weekdayOf(date)];
+    const session = planOn(data.settings, date)[weekdayOf(date)];
     const isDone = session !== 'rest' && dailyGoals(data, date, today).goals[0]?.isDone === true;
     let state: WeekPlanDayVm['state'];
     if (isDone) {

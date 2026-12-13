@@ -7,7 +7,7 @@ import {
 import { aLift, aQuest } from '../../../testing/builders/quest';
 import { emptyQuest } from './defaults';
 import { QuestRepository } from './quest.repository';
-import { toStoredQuest } from './quest.schema';
+import { STORAGE_VERSION, toStoredQuest } from './quest.schema';
 
 describe('QuestRepository', () => {
   let storage: LocalStorageServiceMock;
@@ -45,6 +45,9 @@ describe('QuestRepository', () => {
 
     TestBed.inject(QuestRepository).save(data);
 
-    expect(storage.write).toHaveBeenCalledExactlyOnceWith('fitquest', { version: 1, data });
+    expect(storage.write).toHaveBeenCalledExactlyOnceWith('fitquest', {
+      version: STORAGE_VERSION,
+      data,
+    });
   });
 });

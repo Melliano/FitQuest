@@ -17,6 +17,7 @@ import {
 import { formatDuration, formatNumber, formatOneDecimal } from '@shared/util/format';
 import { assertNever } from '@shared/util/assert-never';
 import { liftLabel } from './labels';
+import { planOn } from './plan';
 
 export const POINTS = {
   lift: 60,
@@ -90,7 +91,7 @@ export function goalSet(
 // ---------- Daily ----------
 
 function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
-  const planned = data.settings.plan[weekdayOf(day)];
+  const planned = planOn(data.settings, day)[weekdayOf(day)];
   const done = workoutsBetween(data, day, day);
   switch (planned) {
     case 'rest':

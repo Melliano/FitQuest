@@ -6,8 +6,11 @@ import { toEntryId } from './defaults';
 /**
  * The shape FitQuest saves in local storage, checked when it's read back (§7.3). Bump `version`
  * and add a migration when the saved shape changes.
+ *
+ * - 1: first release.
+ * - 2: adds `settings.pastPlans`, so changing the plan doesn't change past points.
  */
-export const STORAGE_VERSION = 1;
+export const STORAGE_VERSION = 2;
 
 const isoDate = z.string().transform((value, ctx) => {
   const day = parseIsoDate(value);
@@ -43,21 +46,29 @@ const workout = z.discriminatedUnion('kind', [
   }),
 ]);
 
+const weekPlan = z.object({
+  mon: plannedSession,
+  tue: plannedSession,
+  wed: plannedSession,
+  thu: plannedSession,
+  fri: plannedSession,
+  sat: plannedSession,
+  sun: plannedSession,
+});
+
+const settingsV1 = z.object({
+  calorieGoal: positive,
+  startWeightKg: positive,
+  goalWeightKg: positive,
+  plan: weekPlan,
+});
+
+const settings = settingsV1.extend({
+  pastPlans: z.array(z.object({ until: isoDate, plan: weekPlan })),
+});
+
 const questData = z.object({
-  settings: z.object({
-    calorieGoal: positive,
-    startWeightKg: positive,
-    goalWeightKg: positive,
-    plan: z.object({
-      mon: plannedSession,
-      tue: plannedSession,
-      wed: plannedSession,
-      thu: plannedSession,
-      fri: plannedSession,
-      sat: plannedSession,
-      sun: plannedSession,
-    }),
-  }),
+  settings,
   workouts: z.array(workout),
   calories: z.array(z.object({ date: isoDate, kcal: positive })),
   weighIns: z.array(z.object({ date: isoDate, kg: positive })),
@@ -73,7 +84,16 @@ const questData = z.object({
   ),
 });
 
-const storedQuest = z.object({ version: z.literal(STORAGE_VERSION), data: questData });
+const questDataV1 = questData.extend({ settings: settingsV1 });
+
+const storedQuest = z.union([
+  z.object({ version: z.literal(STORAGE_VERSION), data: questData }),
+  // Version 1 had no plan history: everything so far used the current plan.
+  z.object({ version: z.literal(1), data: questDataV1 }).transform(({ data }) => ({
+    version: STORAGE_VERSION,
+    data: { ...data, settings: { ...data.settings, pastPlans: [] } },
+  })),
+]);
 
 /** The saved data, or undefined when there's none or it can't be read. */
 export function parseStoredQuest(value: unknown): QuestData | undefined {
