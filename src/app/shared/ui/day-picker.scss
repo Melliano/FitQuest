@@ -25,10 +25,11 @@
     border-color: var(--over);
   }
 
+  // Ink on card colours flip in dark mode, so the chosen day stands out in both.
   &.selected {
-    color: var(--on-banner);
-    background: var(--banner);
-    border-color: var(--banner);
+    color: var(--card);
+    background: var(--ink);
+    border-color: var(--ink);
   }
 
   &:focus-visible {
