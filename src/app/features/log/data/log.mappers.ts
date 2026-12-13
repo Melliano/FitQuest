@@ -2,9 +2,16 @@ import type { PointsPreview } from '@core/models/points.models';
 import type {
   LiftSession,
   LiftSet,
+  QuestData,
   QuestEntryDraft,
   UnitSettings,
 } from '@core/models/quest.models';
+import { loggableDays } from '@core/quest/backfill';
+import { planLabel } from '@core/quest/labels';
+import { planOn } from '@core/quest/plan';
+import type { IsoDate } from '@shared/models/iso-date.models';
+import type { DayPickerDayVm } from '@shared/ui/day-picker.models';
+import { formatLongDate, formatShortDate, weekdayOf } from '@shared/util/dates';
 import { assertNever } from '@shared/util/assert-never';
 import { formatPoints, parseDuration } from '@shared/util/format';
 import { bodyWeightFromInput, distanceFromUnit } from '@shared/util/units';
@@ -101,5 +108,49 @@ export function toPointsPreviewVm(preview: PointsPreview): PointsPreviewVm {
       isMilestone: line.isMilestone,
     })),
     total: `${formatPoints(preview.total)} pts`,
+  };
+}
+
+/** The days a session can be logged for: the last week and today. Planned days missed stand out. */
+export function toLogDays(data: QuestData, today: IsoDate): readonly DayPickerDayVm[] {
+  return loggableDays(today).map((date) => {
+    const isToday = date === today;
+    const planned = planOn(data.settings, date)[weekdayOf(date)];
+    const logged = data.workouts.some((w) => w.date === date);
+    let state: DayPickerDayVm['state'];
+    if (logged) {
+      state = 'logged';
+    } else {
+      state = !isToday && planned !== 'rest' ? 'missing' : 'open';
+    }
+    return {
+      date,
+      label: isToday ? 'Today' : formatShortDate(date).charAt(0),
+      number: String(Number(date.slice(8))),
+      state,
+      description: `${isToday ? 'Today, ' : ''}${formatLongDate(date)}, ${planLabel(planned).toLowerCase()}${
+        logged ? ', logged' : ''
+      }`,
+    };
+  });
+}
+
+/** What logging for an earlier `day` means, shown above the form. Nothing for today. */
+export function toDayNote(
+  data: QuestData,
+  day: IsoDate,
+  today: IsoDate,
+): { readonly title: string; readonly detail: string } | undefined {
+  if (day === today) {
+    return undefined;
+  }
+  const name = formatShortDate(day);
+  const planned = planLabel(planOn(data.settings, day)[weekdayOf(day)]).toLowerCase();
+  const logged = data.workouts.some((w) => w.date === day);
+  return {
+    title: `Logging for ${name}`,
+    detail: logged
+      ? `The plan was ${planned}. A session's already logged that day: this one is saved too, but a day earns its session points once.`
+      : `The plan was ${planned}. It counts for ${name}, as if you'd logged it on time.`,
   };
 }

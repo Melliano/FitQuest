@@ -27,9 +27,12 @@ import { backLink } from '@core/layout/back-link';
 import type { Effort } from '@core/models/quest.models';
 import { ToastService } from '@core/error/toast.service';
 import { QuestStore } from '@core/quest/quest.store';
+import type { IsoDate } from '@shared/models/iso-date.models';
+import { DayPicker } from '@shared/ui/day-picker';
 import { PageTitle } from '@shared/ui/page-title';
 import { SegmentedSwitch } from '@shared/ui/segmented-switch';
 import type { SegmentOption } from '@shared/ui/segmented-switch.models';
+import { formatShortDate } from '@shared/util/dates';
 import { formatPoints } from '@shared/util/format';
 import { bodyWeightInputUnit } from '@shared/util/units';
 import {
@@ -52,7 +55,14 @@ import type {
   PickerFilter,
   SetChange,
 } from './data/lift-log.models';
-import { fieldsFor, liftSessionOf, toDraft, toPointsPreviewVm } from './data/log.mappers';
+import {
+  fieldsFor,
+  liftSessionOf,
+  toDayNote,
+  toDraft,
+  toLogDays,
+  toPointsPreviewVm,
+} from './data/log.mappers';
 import type { LogFormValue, LogOption } from './data/log.models';
 import { ActivityPicker } from './ui/activity-picker';
 import { ExerciseCard } from './ui/exercise-card';
@@ -76,7 +86,10 @@ const EFFORTS: readonly (SegmentOption & { readonly id: Effort })[] = [
   { id: 'all-out', label: 'All out' },
 ];
 
-/** Log: record a session, a day's calories or a weigh-in, and see the points it earns first. */
+/**
+ * Log: record a session, a day's calories or a weigh-in, and see the points it earns first. A day
+ * missed in the last week can be picked and logged for.
+ */
 @Component({
   selector: 'app-log-page',
   imports: [
@@ -91,6 +104,7 @@ const EFFORTS: readonly (SegmentOption & { readonly id: Effort })[] = [
     IonToolbar,
     ReactiveFormsModule,
     PageTitle,
+    DayPicker,
     ActivityPicker,
     SegmentedSwitch,
     ExerciseCard,
@@ -128,6 +142,21 @@ export class LogPage {
 
   protected readonly pickerFilters = PICKER_FILTERS;
 
+  /** The day picked, or undefined for today (so it follows the date past midnight). */
+  private readonly $pickedState = signal<IsoDate | undefined>(undefined);
+  protected readonly $day = computed(() => this.$pickedState() ?? this.store.$today());
+  protected readonly $isToday = computed(() => this.$day() === this.store.$today());
+  protected readonly $days = computed(() => toLogDays(this.store.$data(), this.store.$today()));
+  protected readonly $dayNote = computed(() =>
+    toDayNote(this.store.$data(), this.$day(), this.store.$today()),
+  );
+  protected readonly $dayName = computed(() =>
+    this.$isToday() ? 'Today' : formatShortDate(this.$day()),
+  );
+  protected readonly $submitLabel = computed(() =>
+    this.$isToday() ? 'Complete mission' : `Save to ${this.$dayName()}`,
+  );
+
   /** The exercises on a lift day and their sets, as typed. Starts from the day's list. */
   private readonly $liftState = signal<readonly ExerciseLogState[]>([]);
   private readonly $pickerFilterState = signal<PickerFilter | undefined>(undefined);
@@ -156,8 +185,12 @@ export class LogPage {
   );
   protected readonly $preview = computed(() => {
     const draft = this.$draft();
-    return draft ? toPointsPreviewVm(this.store.preview(draft)) : undefined;
+    return draft ? toPointsPreviewVm(this.store.preview(draft, this.$day())) : undefined;
   });
+
+  protected pickDay(day: IsoDate): void {
+    this.$pickedState.set(day === this.store.$today() ? undefined : day);
+  }
 
   protected choose(id: string): void {
     const option = OPTIONS.find((o) => o.id === id);
@@ -221,11 +254,14 @@ export class LogPage {
       this.form.markAllAsTouched();
       return;
     }
-    const earned = this.store.log(draft);
+    const day = this.$day();
+    const what = this.$isToday() ? 'Mission complete' : `Saved to ${this.$dayName()}`;
+    const earned = this.store.log(draft, day);
     this.form.reset();
     this.$liftState.set([]);
+    this.$pickedState.set(undefined);
     await this.toasts.show(
-      earned.total > 0 ? `Mission complete · ${formatPoints(earned.total)} pts` : 'Saved',
+      earned.total > 0 ? `${what} · ${formatPoints(earned.total)} pts` : what,
       'success',
     );
     if (this.back) {

@@ -11,6 +11,23 @@
 
 <ion-content>
   <form class="page" [formGroup]="form" (ngSubmit)="complete()">
+    <section class="field" aria-labelledby="day-label">
+      <span class="text-small strong muted" id="day-label">Which day?</span>
+      <app-day-picker
+        label="Which day?"
+        [days]="$days()"
+        [selected]="$day()"
+        (pick)="pickDay($event)"
+      />
+    </section>
+
+    @if ($dayNote(); as note) {
+      <div class="note" role="status">
+        <span class="text-body strong">{{ note.title }}</span>
+        <span class="text-caption">{{ note.detail }}</span>
+      </div>
+    }
+
     <app-activity-picker [options]="options" [value]="$option()" (valueChange)="choose($event)" />
 
     @switch ($fields()) {
@@ -43,7 +60,7 @@
       @case ('calories') {
         <ion-input
           class="number"
-          label="Today's total (kcal)"
+          [label]="$dayName() + '\'s total (kcal)'"
           labelPlacement="stacked"
           fill="outline"
           mode="md"
@@ -118,7 +135,9 @@
       }
     </section>
 
-    <ion-button type="submit" expand="block" [disabled]="!$draft()">Complete mission</ion-button>
+    <ion-button type="submit" expand="block" [disabled]="!$draft()">{{
+      $submitLabel()
+    }}</ion-button>
   </form>
 </ion-content>
 
