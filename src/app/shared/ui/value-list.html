@@ -1,0 +1,17 @@
+<ul class="rows" [attr.aria-label]="ariaLabel()">
+  @for (row of rows(); track row.id) {
+    <li>
+      <button
+        class="row card"
+        type="button"
+        [attr.aria-label]="row.label + ', ' + row.value"
+        (click)="pressed.emit(row.id)"
+      >
+        <span class="text-body strong label">{{ row.label }}</span>
+        <span class="text-small strong value" [class.muted]="row.tone === 'muted'">
+          {{ row.value }}
+        </span>
+      </button>
+    </li>
+  }
+</ul>

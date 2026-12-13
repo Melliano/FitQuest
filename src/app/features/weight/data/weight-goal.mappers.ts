@@ -1,4 +1,5 @@
 import type { QuestData, WeightGoalAim } from '@core/models/quest.models';
+import { PACES, paceText } from '@core/quest/pace';
 import { goalPlan, trendOn, weeklyPace } from '@core/quest/weight';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { WeightUnit } from '@shared/models/units.models';
@@ -12,32 +13,11 @@ import {
 } from '@shared/util/units';
 import type { GoalPlanVm, WeightGoalFormValue } from './weight.models';
 
-/** The paces to choose from, in kg a week. */
-export const PACES: readonly { readonly kgPerWeek: number; readonly label: string }[] = [
-  { kgPerWeek: 0.25, label: 'Steady' },
-  { kgPerWeek: 0.5, label: 'Moderate' },
-  { kgPerWeek: 0.75, label: 'Faster' },
-];
 /** Faster than this is hard to keep up while lifting heavy. */
 const HARD_PACE = 0.75;
 /** A new date goal starts this far ahead. */
 const DEFAULT_WEEKS = 12;
 const DAYS_PER_WEEK = 7;
-
-/** A pace: "0.25 kg" (kg keeps two decimals), or "0.6 lb". */
-function paceText(kgPerWeek: number, unit: WeightUnit): string {
-  return unit === 'kg' ? `${formatNumber(kgPerWeek)} kg` : formatWeightChange(kgPerWeek, unit);
-}
-
-/** "0.25 kg · Moderate": the pace choices, in the person's unit. */
-export function paceOptions(
-  unit: WeightUnit,
-): readonly { readonly id: string; readonly label: string }[] {
-  return PACES.map((p) => ({
-    id: String(p.kgPerWeek),
-    label: `${paceText(p.kgPerWeek, unit)} · ${p.label}`,
-  }));
-}
 
 export function toWeightGoalForm(data: QuestData, today: IsoDate): WeightGoalFormValue {
   const { goalWeightKg, weightGoalAim: aim, units } = data.settings;

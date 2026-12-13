@@ -6,6 +6,7 @@ import type {
   ExerciseDraft,
   QuestData,
   QuestEntryDraft,
+  QuestSetup,
   QuestSettings,
   Treat,
   WeekPlan,
@@ -181,6 +182,32 @@ export class QuestStore {
     }
     this.commit(data);
     return 'imported';
+  }
+
+  /**
+   * Onboarding's answers, saved in one go: today's weight becomes the first weigh-in and the start
+   * weight the milestones count down from, beside the goal, its aim and the calorie goal.
+   */
+  setUp(setup: QuestSetup): void {
+    const data = this.$data();
+    const withWeight = applyEntry(
+      data,
+      { kind: 'weigh-in', kg: setup.currentKg },
+      this.$today(),
+      this.newId(),
+    );
+    const settings = withWeight.settings;
+    this.commit({
+      ...withWeight,
+      settings: {
+        ...settings,
+        startWeightKg: setup.currentKg,
+        goalWeightKg: setup.goalKg,
+        weightGoalAim: setup.weightGoalAim,
+        calorieGoal: setup.calorieGoal,
+        units: { ...settings.units, bodyWeight: setup.bodyWeightUnit },
+      },
+    });
   }
 
   /** Deletes everything and goes back to how a new install starts. */

@@ -7,6 +7,7 @@ import {
   IonContent,
   IonHeader,
   IonToolbar,
+  NavController,
 } from '@ionic/angular';
 import type { FeedbackSettings, UnitSettings } from '@core/models/quest.models';
 import { FeedbackService } from '@core/feedback/feedback.service';
@@ -52,6 +53,7 @@ export class SettingsPage {
   private readonly alerts = inject(AlertController);
   private readonly files = inject(FileShareService);
   private readonly feedback = inject(FeedbackService);
+  private readonly nav = inject(NavController);
 
   protected readonly bodyWeightUnits = BODY_WEIGHT_UNITS;
   protected readonly liftUnits = LIFT_UNITS;
@@ -119,6 +121,7 @@ export class SettingsPage {
     }
     this.store.startAgain();
     await this.toasts.show('Everything deleted. Fresh start!', 'success');
+    await this.nav.navigateRoot('/welcome');
   }
 
   protected async restore(file: File): Promise<void> {

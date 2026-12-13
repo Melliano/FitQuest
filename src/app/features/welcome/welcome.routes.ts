@@ -1,0 +1,21 @@
+import { type Routes } from '@angular/router';
+import { OnboardingStore } from './data/onboarding.store';
+
+/**
+ * Onboarding, which a new install opens on: a few short steps, each its own screen so Back goes
+ * to the step before. The answers live in OnboardingStore until the last step saves them.
+ */
+export default [
+  {
+    path: '',
+    providers: [OnboardingStore],
+    children: [
+      { path: '', loadComponent: () => import('./welcome.page').then((m) => m.WelcomePage) },
+      { path: 'pace', loadComponent: () => import('./pace.page').then((m) => m.PacePage) },
+      {
+        path: 'calories',
+        loadComponent: () => import('./calories-goal.page').then((m) => m.CaloriesGoalPage),
+      },
+    ],
+  },
+] satisfies Routes;

@@ -1,5 +1,5 @@
 import { aQuest, day, TODAY, weighIn } from '../../../../testing/builders/quest';
-import { paceOptions, toGoalPlanVm, toWeightGoal, toWeightGoalForm } from './weight-goal.mappers';
+import { toGoalPlanVm, toWeightGoal, toWeightGoalForm } from './weight-goal.mappers';
 
 const LOSING = aQuest({
   weighIns: [
@@ -54,14 +54,5 @@ describe('weight goal mappers', () => {
     expect(plan?.sub).toMatch(
       /kcal a day below what you burn\. You're losing 0\.\d kg a week, so you're on track\.$/u,
     );
-  });
-
-  it('labels the paces in the person’s unit', () => {
-    expect(paceOptions('kg').map((p) => p.label)).toEqual([
-      '0.25 kg · Steady',
-      '0.5 kg · Moderate',
-      '0.75 kg · Faster',
-    ]);
-    expect(paceOptions('st')[1]?.label).toBe('1.1 lb · Moderate');
   });
 });

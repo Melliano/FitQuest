@@ -1,0 +1,13 @@
+<div class="chips" role="group" [attr.aria-label]="ariaLabel()">
+  @for (chip of $chips(); track chip.id) {
+    <button
+      class="chip text-small strong"
+      type="button"
+      [class.on]="chip.isSelected"
+      [attr.aria-pressed]="chip.isSelected"
+      (click)="valueChange.emit(chip.id)"
+    >
+      {{ chip.label }}
+    </button>
+  }
+</div>

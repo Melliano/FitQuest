@@ -158,6 +158,16 @@ export interface QuestData {
   readonly restDays: readonly IsoDate[];
 }
 
+/** What onboarding sets up, saved in one go when it finishes. */
+export interface QuestSetup {
+  /** Today's weight: the first weigh-in, and the start weight milestones count down from. */
+  readonly currentKg: number;
+  readonly goalKg: number;
+  readonly weightGoalAim: WeightGoalAim;
+  readonly calorieGoal: number;
+  readonly bodyWeightUnit: WeightUnit;
+}
+
 /** Something the person logs from the Log or Calories screen, before it's saved. */
 export type QuestEntryDraft =
   | {
