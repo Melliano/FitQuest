@@ -1,8 +1,10 @@
 import type { QuestData } from '@core/models/quest.models';
+import { loggableDays } from '@core/quest/backfill';
 import { caloriesOn, POINTS } from '@core/quest/rules';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { addDays, formatShortDate, startOfWeek } from '@shared/util/dates';
 import { formatNumber, toPercent } from '@shared/util/format';
+import type { DayPickerDayVm } from '@shared/ui/day-picker.models';
 import type { WeekChartBarVm, WeekChartVm } from '../ui/week-chart.models';
 import type { CaloriesVm } from './calories.models';
 
@@ -48,31 +50,83 @@ function weekChart(data: QuestData, today: IsoDate): WeekChartVm {
   };
 }
 
-export function toCaloriesVm(data: QuestData, today: IsoDate): CaloriesVm {
+const LONG_DATE = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+/** The last week of days to pick from, with the days nothing was logged picked out. */
+function pickerDays(data: QuestData, today: IsoDate): readonly DayPickerDayVm[] {
   const goal = data.settings.calorieGoal;
-  const kcal = caloriesOn(data, today)?.kcal;
+  return loggableDays(today).map((date) => {
+    const kcal = caloriesOn(data, date)?.kcal;
+    const isToday = date === today;
+    let state: DayPickerDayVm['state'];
+    if (kcal === undefined) {
+      state = isToday ? 'open' : 'missing';
+    } else {
+      state = kcal > goal ? 'over' : 'logged';
+    }
+    const spoken = LONG_DATE.format(new Date(`${date}T12:00:00Z`));
+    return {
+      date,
+      label: isToday ? 'Today' : formatShortDate(date).charAt(0),
+      number: String(Number(date.slice(8))),
+      state,
+      description: `${isToday ? 'Today, ' : ''}${spoken}, ${
+        kcal === undefined ? 'not logged' : `${formatNumber(kcal)} kcal`
+      }`,
+    };
+  });
+}
+
+/** Calories for `day`: today, or a missed day being filled in. */
+export function toCaloriesVm(data: QuestData, today: IsoDate, day: IsoDate = today): CaloriesVm {
+  const goal = data.settings.calorieGoal;
+  const kcal = caloriesOn(data, day)?.kcal;
   const eaten = kcal ?? 0;
   const isOver = eaten > goal;
+  const isToday = day === today;
+  const name = isToday ? 'today' : formatShortDate(day);
   let status: string;
   if (kcal === undefined) {
-    status = 'Nothing logged yet today';
+    status = isToday ? 'Nothing logged yet today' : `Nothing logged for ${name}`;
   } else if (isOver) {
-    status = `${formatNumber(eaten - goal)} kcal over today`;
+    status = `${formatNumber(eaten - goal)} kcal over ${isToday ? 'today' : 'that day'}`;
   } else {
-    status = `${formatNumber(goal - eaten)} kcal left today`;
+    status = isToday ? `${formatNumber(goal - eaten)} kcal left today` : 'Within your goal';
   }
+  const days = pickerDays(data, today);
+  const missed = days.filter((d) => d.state === 'missing');
+  const firstMissed = missed[0];
   return {
-    date: formatShortDate(today),
+    date: isToday ? formatShortDate(today) : `Filling in ${formatShortDate(day)}`,
+    day,
+    isToday,
+    savedName: isToday ? 'Calories' : formatShortDate(day),
+    days,
+    missed:
+      firstMissed === undefined
+        ? undefined
+        : {
+            label: `${missed.length} ${missed.length === 1 ? 'day' : 'days'} not logged`,
+            first: firstMissed.date,
+          },
     ring: {
       value: formatNumber(eaten),
       caption: `of ${formatNumber(goal)} kcal`,
       percent: toPercent(eaten, goal),
       isOver,
-      label: `${formatNumber(eaten)} of ${formatNumber(goal)} kcal today`,
+      label: `${formatNumber(eaten)} of ${formatNumber(goal)} kcal ${isToday ? 'today' : `on ${name}`}`,
     },
     status,
     isOver,
-    reward: `Stay within ${formatNumber(goal)} for +${POINTS.withinCalories} pts`,
+    reward: isToday
+      ? `Stay within ${formatNumber(goal)} for +${POINTS.withinCalories} pts`
+      : `Counts for ${name}, as if you'd logged it on time`,
+    inputLabel: isToday ? "Today's total from your food app" : `${name}'s total from your food app`,
     loggedKcal: kcal,
     chart: weekChart(data, today),
   };

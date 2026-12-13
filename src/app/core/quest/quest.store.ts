@@ -11,6 +11,8 @@ import type {
   WeekPlan,
 } from '@core/models/quest.models';
 import { ClockService } from '@core/platform/clock.service';
+import type { IsoDate } from '@shared/models/iso-date.models';
+import { canLogOn } from './backfill';
 import { emptyQuest, toEntryId } from './defaults';
 import { parseBackup, toBackup, type QuestBackup } from './backup';
 import { applyEntry, redeemTreat, type RedeemResult } from './entries';
@@ -37,19 +39,34 @@ export class QuestStore {
   readonly $today = this.clock.$today;
   readonly $summary = computed(() => pointsSummary(this.$data(), this.$today()));
 
-  /** What logging `draft` today would earn, without saving it. */
-  preview(draft: QuestEntryDraft): PointsPreview {
+  /** What logging `draft` for `day` (today unless said) would earn, without saving it. */
+  preview(draft: QuestEntryDraft, day: IsoDate = this.$today()): PointsPreview {
+    const today = this.$today();
     const before = this.$data();
-    const after = applyEntry(before, draft, this.$today(), this.newId());
-    return previewPoints(before, after, this.$today());
+    const after = applyEntry(before, draft, day, this.newId());
+    return previewPoints(before, after, day, today);
   }
 
-  log(draft: QuestEntryDraft): PointsPreview {
+  /**
+   * Saves `draft` for `day`: today, or a missed day up to a week back. It counts for that day, as if
+   * logged on time. A day outside that range saves nothing.
+   */
+  log(draft: QuestEntryDraft, day: IsoDate = this.$today()): PointsPreview {
+    const today = this.$today();
+    if (!canLogOn(day, today)) {
+      return { lines: [], total: 0 };
+    }
     const before = this.$data();
-    const after = applyEntry(before, draft, this.$today(), this.newId());
-    const earned = previewPoints(before, after, this.$today());
+    const after = applyEntry(before, draft, day, this.newId());
+    const earned = previewPoints(before, after, day, today);
     this.commit(after);
     return earned;
+  }
+
+  /** Whether saving `draft` for `day` would take the balance below zero (fixing an old day down). */
+  wouldOverspend(draft: QuestEntryDraft, day: IsoDate): boolean {
+    const after = applyEntry(this.$data(), draft, day, this.newId());
+    return pointsSummary(after, this.$today()).balance < 0 && this.$summary().balance >= 0;
   }
 
   redeem(treatId: EntryId): RedeemResult {
