@@ -35,13 +35,9 @@ See [CLAUDE.md](CLAUDE.md) and [docs/](docs/) for how the code is organised.
 
 ## Install on an iPhone
 
-FitQuest runs as a Home Screen web app, so no Mac or App Store is needed.
+FitQuest is a native iOS app built with Capacitor. A GitHub Actions macOS runner builds it, signs it
+and uploads it to TestFlight, so no Mac is needed. See [docs/ios.md](docs/ios.md) for the one-time
+Apple setup and how to run a build.
 
-1. Every push to `main` publishes the app to GitHub Pages
-   (`.github/workflows/deploy.yml`). Turn this on once in **Settings → Pages → Source: GitHub
-   Actions**.
-2. On the iPhone, open the Pages address in **Safari**, tap **Share → Add to Home Screen**.
-3. Open FitQuest from its icon. It runs full screen and works offline.
-
-Your data stays on the phone, in the Home Screen app's own storage. Deleting the icon deletes the
-data, so use the backup buttons before you do.
+Your data lives in native storage on the phone. Updating from TestFlight keeps it; deleting the app
+deletes it, so use **Back up** on the Rewards screen now and then.
