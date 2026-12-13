@@ -1,4 +1,5 @@
 import type { GoalProgress, GoalSet, PointsSummary } from '@core/models/points.models';
+import { isUntickable } from '@core/quest/untick';
 import type { PlannedSession, QuestData, WeekPlan } from '@core/models/quest.models';
 import { goalIconSvg } from '@core/quest/icons';
 import { planLabel, planTag } from '@core/quest/labels';
@@ -66,7 +67,12 @@ function isRestDay(goal: GoalProgress): boolean {
 }
 
 function toTodayMission(goal: GoalProgress): MissionVm {
-  return { ...toMissionVm(goal), link: missionLink(goal), isRestToggle: isRestDay(goal) };
+  return {
+    ...toMissionVm(goal),
+    link: missionLink(goal),
+    isRestToggle: isRestDay(goal),
+    isUntickable: goal.isDone && isUntickable(goal.id),
+  };
 }
 
 function doneCount(set: GoalSet): number {

@@ -14,6 +14,7 @@ import { ToastService } from '@core/error/toast.service';
 import { FeedbackService } from '@core/feedback/feedback.service';
 import { ClockService } from '@core/platform/clock.service';
 import { swapSessions } from '@core/quest/plan';
+import { isUntickable } from '@core/quest/untick';
 import { QuestStore } from '@core/quest/quest.store';
 import { Confetti } from '@shared/ui/confetti';
 import { GoalRow } from '@shared/ui/goal-row';
@@ -105,8 +106,25 @@ export class TodayPage {
 
   /** Marks today's rest day as rested, or takes the mark off if it was tapped by mistake. */
   protected toggleRest(): void {
+    const wasRested = this.store.$data().restDays.includes(this.store.$today());
     this.store.toggleRestToday();
-    this.feedback.give('tick');
+    this.feedback.give(wasRested ? 'untick' : 'tick');
+  }
+
+  /** Takes back what was logged for a mission, with Undo for a slip of the finger. */
+  protected async untick(missionId: string, title: string): Promise<void> {
+    if (!isUntickable(missionId)) {
+      return;
+    }
+    const removed = this.store.untickMission(missionId);
+    if (!removed) {
+      return;
+    }
+    this.feedback.give('untick');
+    if ((await this.toasts.showUndo(`${title} unticked`)) === 'undo') {
+      this.store.restoreUnticked(removed);
+      this.feedback.give('tick');
+    }
   }
 
   /** Swaps two days from today on. Past days keep their plan and points; Undo puts it back. */

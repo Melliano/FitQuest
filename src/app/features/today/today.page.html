@@ -45,6 +45,15 @@
           >
             <app-goal-row [goal]="mission" />
           </button>
+        } @else if (mission.isUntickable) {
+          <button
+            type="button"
+            class="mission"
+            [attr.aria-label]="'Untick ' + mission.title + ', ' + mission.detail"
+            (click)="untick(mission.id, mission.title)"
+          >
+            <app-goal-row [goal]="mission" />
+          </button>
         } @else {
           <app-goal-row [goal]="mission" />
         }
