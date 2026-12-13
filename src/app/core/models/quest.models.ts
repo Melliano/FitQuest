@@ -1,4 +1,5 @@
 import type { IsoDate, Weekday } from '@shared/models/iso-date.models';
+import type { DistanceUnit, LiftUnit, WeightUnit } from '@shared/models/units.models';
 
 /** The three lifting sessions in the weekly plan. */
 export type LiftSession = 'chest-triceps' | 'back-biceps' | 'shoulders-legs';
@@ -100,10 +101,6 @@ export interface PastPlan {
   readonly until: IsoDate;
   readonly plan: WeekPlan;
 }
-
-export type WeightUnit = 'kg' | 'lb' | 'st';
-export type LiftUnit = 'kg' | 'lb';
-export type DistanceUnit = 'km' | 'mi';
 
 /** How numbers are shown. Data is always saved in kg and km, so changing these changes no history. */
 export interface UnitSettings {

@@ -1,0 +1,50 @@
+@use 'theme/focus';
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.big {
+  align-items: center;
+  margin-bottom: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-display);
+}
+
+.soft {
+  color: var(--on-banner-muted);
+}
+
+.block {
+  display: block;
+}
+
+.parts {
+  max-width: 50%;
+  text-align: right;
+}
+
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-cta);
+  margin-top: var(--space-2);
+  color: var(--on-quest);
+  font-family: var(--font-display);
+  text-decoration: none;
+  background: var(--quest);
+  border-radius: var(--radius-card);
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.note {
+  margin: 0;
+  text-align: center;
+}

@@ -1,0 +1,62 @@
+@use 'theme/focus';
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-tap);
+  padding: var(--space-3);
+  color: var(--ink);
+  text-decoration: none;
+
+  &.best {
+    border-color: var(--quest-line);
+  }
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.badge {
+  padding: 0 var(--space-2);
+  color: var(--banner-accent);
+  font-weight: var(--font-weight-bold);
+  background: var(--banner);
+  border-radius: var(--radius-pill);
+}
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.value {
+  font-family: var(--font-display);
+}
+
+.trend {
+  color: var(--ink-muted);
+
+  &.up {
+    color: var(--quest);
+  }
+
+  &.down {
+    color: var(--food);
+  }
+}
