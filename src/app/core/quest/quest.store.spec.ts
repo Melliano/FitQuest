@@ -178,6 +178,16 @@ describe('QuestStore', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
+  it('sets up with a first weigh-in, start weight and goal weight', async () => {
+    const store = await setup();
+
+    store.setUp(92.4, 85);
+
+    expect(store.$data().weighIns).toEqual([{ date: TODAY, kg: 92.4 }]);
+    expect(store.$data().settings).toMatchObject({ startWeightKg: 92.4, goalWeightKg: 85 });
+    expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
+  });
+
   it('marks today as rested when the plan makes it a rest day', async () => {
     const data = aQuest();
     const store = await setup(

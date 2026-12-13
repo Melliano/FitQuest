@@ -31,6 +31,7 @@ export function createQuestStoreMock(data: QuestData = emptyQuest(), today = '20
       .mockReturnValue({ fileName: 'fitquest-backup.json', text: '{}' }),
     importBackup: vi.fn<QuestStore['importBackup']>().mockReturnValue('imported'),
     startAgain: vi.fn<QuestStore['startAgain']>(),
+    setUp: vi.fn<QuestStore['setUp']>(),
   } satisfies Partial<QuestStore>;
 }
 

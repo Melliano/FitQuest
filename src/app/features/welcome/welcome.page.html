@@ -1,0 +1,52 @@
+<ion-header class="ion-no-border">
+  <app-page-title title="Welcome" eyebrow="FitQuest" />
+</ion-header>
+
+<ion-content>
+  <form class="page" [formGroup]="form" (ngSubmit)="start()">
+    <p class="text-body muted">
+      Start with your weight. Your weight milestones count down from today, so nothing is done until
+      you do it.
+    </p>
+
+    <div class="field">
+      <span class="text-small strong muted">Weigh in</span>
+      <app-segmented-switch
+        ariaLabel="Body weight unit"
+        [options]="units"
+        [value]="$unit()"
+        (valueChange)="chooseUnit($event)"
+      />
+    </div>
+
+    <ion-input
+      class="number"
+      [label]="'Weight today (' + $inputUnit() + ')'"
+      labelPlacement="stacked"
+      fill="outline"
+      mode="md"
+      type="number"
+      inputmode="decimal"
+      formControlName="current"
+      errorText="Type your weight today."
+    />
+
+    <ion-input
+      class="number"
+      [label]="'Goal weight (' + $inputUnit() + ')'"
+      labelPlacement="stacked"
+      fill="outline"
+      mode="md"
+      type="number"
+      inputmode="decimal"
+      formControlName="goal"
+      errorText="Type the weight you're aiming for."
+    />
+
+    <p class="text-caption muted">
+      You can change the goal, aim for a date or a pace, and switch units any time in Settings.
+    </p>
+
+    <ion-button type="submit" expand="block" [disabled]="!$weights()">Start</ion-button>
+  </form>
+</ion-content>
