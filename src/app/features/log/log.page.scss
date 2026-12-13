@@ -46,3 +46,9 @@
   color: var(--quest);
   font-family: var(--font-display);
 }
+
+.lifts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

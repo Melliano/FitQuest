@@ -1,0 +1,76 @@
+<article class="card exercise" [class.best]="card().isNewBest" [attr.aria-label]="card().name">
+  <header class="head">
+    <div class="title">
+      <h3 class="text-body strong">{{ card().name }}</h3>
+      <span class="text-small muted">{{ card().last }}</span>
+    </div>
+    <span class="text-small strong muted">{{ card().progress }}</span>
+  </header>
+
+  @if (card().hint; as hint) {
+    <p class="hint text-small">{{ hint }}</p>
+  }
+
+  <div class="sets" role="table" [attr.aria-label]="card().name + ' sets'">
+    <div class="row text-tiny strong muted" role="row">
+      <span role="columnheader">Set</span>
+      <span role="columnheader">{{ card().weightLabel }}</span>
+      <span role="columnheader">Reps</span>
+      <span role="columnheader">Done</span>
+    </div>
+    @for (row of card().rows; track $index) {
+      <div class="row" role="row" [class.done]="row.isDone">
+        <span class="text-small strong muted" role="cell">{{ row.label }}</span>
+        <span role="cell">
+          <input
+            class="value"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="any"
+            [attr.aria-label]="'Set ' + row.label + ' ' + card().weightLabel"
+            [value]="row.weight ?? ''"
+            (change)="changeField($index, 'weight', $event)"
+          />
+        </span>
+        <span role="cell">
+          <input
+            class="value"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            step="1"
+            [attr.aria-label]="'Set ' + row.label + ' reps'"
+            [value]="row.reps ?? ''"
+            (change)="changeField($index, 'reps', $event)"
+          />
+        </span>
+        <span role="cell">
+          <button
+            type="button"
+            class="tick"
+            [class.on]="row.isDone"
+            [attr.aria-pressed]="row.isDone"
+            [attr.aria-label]="'Set ' + row.label + ' done'"
+            (click)="tick.emit($index)"
+          >
+            ✓
+          </button>
+        </span>
+      </div>
+    }
+  </div>
+
+  <footer class="foot">
+    <button type="button" class="link text-small strong" (click)="addSet.emit()">+ Add set</button>
+    @if (card().today; as today) {
+      <span class="today text-small strong">
+        {{ today }}
+        @if (card().isNewBest) {
+          <span class="badge text-tiny">New best</span>
+        }
+      </span>
+    }
+    <button type="button" class="link muted text-small" (click)="remove.emit()">Remove</button>
+  </footer>
+</article>

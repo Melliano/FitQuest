@@ -59,7 +59,26 @@
           formControlName="kg"
         />
       }
-      @case ('lift') {}
+      @case ('lift') {
+        <section class="lifts" aria-label="Exercises">
+          @for (card of $cards(); track card.id) {
+            <app-exercise-card
+              [card]="card"
+              (setChange)="changeSet(card.id, $event)"
+              (tick)="tickSet(card.id, $event)"
+              (addSet)="addSet(card.id)"
+              (remove)="removeExercise(card.id)"
+            />
+          } @empty {
+            <p class="text-caption muted">
+              No exercises for this day yet. Add one, or just log the session.
+            </p>
+          }
+          <ion-button fill="outline" expand="block" (click)="openPicker()">
+            + Add an exercise
+          </ion-button>
+        </section>
+      }
     }
 
     @if ($fields() === 'cardio' || $fields() === 'lift') {
@@ -95,3 +114,25 @@
     <ion-button type="submit" expand="block" [disabled]="!$draft()">Complete mission</ion-button>
   </form>
 </ion-content>
+
+<ion-modal [isOpen]="$isPicking()" (didDismiss)="closePicker()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start">
+          <ion-button (click)="closePicker()">Cancel</ion-button>
+        </ion-buttons>
+        <ion-title>Add an exercise</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content>
+      <app-exercise-picker
+        [filters]="pickerFilters"
+        [filter]="$pickerFilter()"
+        [rows]="$pickerRows()"
+        (filterChange)="choosePickerFilter($event)"
+        (pick)="pickExercise($event)"
+      />
+    </ion-content>
+  </ng-template>
+</ion-modal>

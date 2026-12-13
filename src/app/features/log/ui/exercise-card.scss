@@ -1,0 +1,123 @@
+@use 'theme/focus';
+
+.exercise {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+
+  &.best {
+    border-color: var(--quest-line);
+  }
+}
+
+.head,
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+h3 {
+  margin: 0;
+}
+
+.hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--quest);
+  background: var(--quest-soft);
+  border-radius: var(--radius-control);
+}
+
+.sets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--space-8) minmax(0, 1fr) minmax(0, 1fr) var(--size-tap);
+  align-items: center;
+  gap: var(--space-2);
+
+  &.done .value {
+    border-color: var(--quest-line);
+  }
+}
+
+.value {
+  width: 100%;
+  min-height: var(--size-input);
+  padding: 0 var(--space-2);
+  color: var(--ink);
+  font-family: var(--font-display);
+  text-align: center;
+  background: var(--card);
+  border: var(--border-control) solid var(--field-edge);
+  border-radius: var(--radius-control);
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.tick {
+  width: var(--size-tap);
+  height: var(--size-tap);
+  color: var(--ink-muted);
+  font-weight: var(--font-weight-bold);
+  background: var(--track);
+  border: var(--border-control) solid var(--edge);
+  border-radius: var(--radius-tile);
+  cursor: pointer;
+
+  &.on {
+    color: var(--on-quest);
+    background: var(--quest);
+    border-color: var(--quest);
+  }
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.link {
+  padding: var(--space-2) 0;
+  color: var(--quest);
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &.muted {
+    color: var(--ink-muted);
+  }
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.today {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink);
+}
+
+.badge {
+  padding: 0 var(--space-2);
+  color: var(--banner-accent);
+  font-weight: var(--font-weight-bold);
+  background: var(--banner);
+  border-radius: var(--radius-pill);
+}

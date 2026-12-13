@@ -1,0 +1,28 @@
+<div class="picker">
+  <app-segmented-switch
+    ariaLabel="Body area"
+    [options]="filters()"
+    [value]="filter()"
+    (valueChange)="filterChange.emit($event)"
+  />
+
+  <ul class="list" aria-label="Exercises">
+    @for (row of rows(); track row.id) {
+      <li>
+        <button type="button" class="card row" [disabled]="row.isAdded" (click)="pick.emit(row.id)">
+          <span class="text">
+            <span class="text-body strong">{{ row.name }}</span>
+            <span class="text-small muted">{{ row.meta }}</span>
+          </span>
+          <span class="text-small strong" [class.added]="row.isAdded">
+            {{ row.isAdded ? 'Added' : 'Add' }}
+          </span>
+        </button>
+      </li>
+    } @empty {
+      <li class="text-caption muted">
+        No exercises for this day yet. Add them in Goals › My lifts.
+      </li>
+    }
+  </ul>
+</div>
