@@ -25,11 +25,20 @@ describe('toTodayVm', () => {
     expect(today.missions.map((m) => [m.id, m.link])).toEqual([
       ['session', '/log'],
       ['log-calories', '/log'],
-      ['within-calories', undefined],
+      ['within-calories', '/calories'],
       ['weigh-in', undefined],
     ]);
     expect(today.weight?.trend).toBe('84.4 kg');
     expect(vm().weight).toBeUndefined();
+  });
+
+  it('links staying within calories to Calories once calories are logged too', () => {
+    const today = vm(aQuest({ calories: [calories('2026-12-12', 2100)] }));
+
+    expect(today.missions.find((m) => m.id === 'within-calories')).toMatchObject({
+      detail: '350 kcal over',
+      link: '/calories',
+    });
   });
 
   it('shows the balance with thousands separators and the level', () => {
