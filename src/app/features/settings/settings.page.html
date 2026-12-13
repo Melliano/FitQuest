@@ -69,6 +69,10 @@
       />
     </section>
 
-    <app-backup-card (backup)="backup()" (restore)="restore($event)" />
+    <app-backup-card
+      (backup)="backup()"
+      (restore)="restore($event)"
+      (startAgain)="startAgain()"
+    />
   </div>
 </ion-content>

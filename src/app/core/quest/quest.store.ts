@@ -131,6 +131,11 @@ export class QuestStore {
     return 'imported';
   }
 
+  /** Deletes everything and goes back to how a new install starts. */
+  startAgain(): void {
+    this.commit(emptyQuest());
+  }
+
   async load(): Promise<void> {
     this.$dataState.set(await this.repository.load());
   }
