@@ -42,11 +42,14 @@ export const POINTS = {
 } as const;
 
 export const TARGETS = {
-  weekly: { lifts: 3, runs: 3, runKm: 15, withinDays: 5, weighInDays: 5 },
+  weekly: { lifts: 3, runs: 3, runKm: 15, withinDays: 5, weighInDays: 5, weighInDaysBefore: 2 },
   monthly: { lifts: 12, runs: 12, runKm: 60, withinDays: 20, lossKg: 2 },
   /** A checkpoint every `checkpointKg` lost, on the way to the goal weight. */
   milestone: { lossKg: 5, withinStreak: 7, checkpointKg: 2 },
 } as const;
+
+/** Weeks before this Monday keep the old "weigh in twice" goal, so past points don't change. */
+export const WEIGH_IN_DAYS_FROM = '2026-12-14';
 
 // ---------- Looking things up ----------
 
@@ -269,6 +272,8 @@ export function weeklyGoals(data: QuestData, day: IsoDate, today: IsoDate): Goal
   const within = countDays(days, (d) => isWithinGoal(data, d, today));
   const logged = countDays(days, (d) => caloriesOn(data, d) !== undefined);
   const weighIns = data.weighIns.filter((w) => w.date >= from && w.date <= to).length;
+  const weighInDays =
+    from < WEIGH_IN_DAYS_FROM ? TARGETS.weekly.weighInDaysBefore : TARGETS.weekly.weighInDays;
   const t = TARGETS.weekly;
   const p = POINTS.weekly;
   return goalSet(
@@ -307,11 +312,14 @@ export function weeklyGoals(data: QuestData, day: IsoDate, today: IsoDate): Goal
       }),
       goal({
         id: 'weigh-ins',
-        title: `Weigh in on ${t.weighInDays} days`,
+        title:
+          weighInDays === TARGETS.weekly.weighInDaysBefore
+            ? 'Weigh in twice'
+            : `Weigh in on ${weighInDays} days`,
         points: p.weighIns,
         have: weighIns,
-        need: t.weighInDays,
-        detail: `${weighIns} of ${t.weighInDays} days`,
+        need: weighInDays,
+        detail: `${weighIns} of ${weighInDays} days`,
         tone: 'training',
         icon: 'scale',
       }),

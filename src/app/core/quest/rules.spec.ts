@@ -174,6 +174,14 @@ describe('points rules', () => {
     });
   });
 
+  it('asks for weigh-ins on 5 days from the week of 14 December, twice before it', () => {
+    const before = goal(weeklyGoals(aQuest(), day('2026-12-07'), TODAY), 'weigh-ins');
+    const after = goal(weeklyGoals(aQuest(), day('2026-12-14'), TODAY), 'weigh-ins');
+
+    expect([before.title, before.need]).toEqual(['Weigh in twice', 2]);
+    expect([after.title, after.need]).toEqual(['Weigh in on 5 days', 5]);
+  });
+
   describe('monthly goals', () => {
     it('measures weight lost from the last weigh-in before the month', () => {
       const data = aQuest({
