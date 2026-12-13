@@ -391,6 +391,18 @@ A component goes in `shared/ui` only if it:
   set as Ionic's `navAnimation` in `app.config.ts`) and cuts CSS transitions and animations to
   1 ms. Nothing may depend on motion to make sense.
 
+### Feedback: sounds and vibration
+
+- Containers call `FeedbackService.give(moment)` (`core/feedback/`) right after the person does
+  something. Presentational components never do: they emit, and their container gives feedback.
+- Moments come in three sizes plus one for taking things back (`core/feedback/feedback.ts`):
+  `tick` (set ticked, plan swapped, switch changed), `earn` (mission done, past day logged),
+  `celebrate` (all 3 today, goals, milestones, levels, new bests, treats) and `untick`.
+- Sounds are notes made with Web Audio (`core/platform/sound.service.ts`), no audio files, and
+  follow the iPhone's silent switch. Vibration is Capacitor Haptics in the iPhone app
+  (`core/platform/haptics.service.ts`) and does nothing in Safari.
+- Settings › Sounds and vibration turns each off (`settings.feedback`, storage version 5).
+
 ## 6. Styling and theming
 
 Every visual value in the app comes from the design system. If a screen looks wrong, we fix it by

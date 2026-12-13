@@ -8,6 +8,10 @@ import {
 } from '@core/platform/file-share.service.mock';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
 import {
+  createFeedbackServiceMock,
+  provideFeedbackServiceMock,
+} from '@core/feedback/feedback.service.mock';
+import {
   createAlertControllerMock,
   provideAlertControllerMock,
 } from '../../../testing/alert-controller.mock';
@@ -20,6 +24,7 @@ describe('SettingsPage', () => {
     const files = createFileShareServiceMock();
     const toasts = createToastServiceMock();
     const alerts = createAlertControllerMock();
+    const feedback = createFeedbackServiceMock();
     TestBed.configureTestingModule({
       providers: [
         provideIonicAngular(),
@@ -28,11 +33,20 @@ describe('SettingsPage', () => {
         provideToastServiceMock(toasts),
         provideFileShareServiceMock(files),
         provideAlertControllerMock(alerts),
+        provideFeedbackServiceMock(feedback),
       ],
     });
     const fixture = TestBed.createComponent(SettingsPage);
     await fixture.whenStable();
-    return { fixture, element: fixture.nativeElement as HTMLElement, store, files, toasts, alerts };
+    return {
+      fixture,
+      element: fixture.nativeElement as HTMLElement,
+      store,
+      files,
+      toasts,
+      alerts,
+      feedback,
+    };
   }
 
   it('switches lifts to pounds', async () => {
@@ -51,6 +65,48 @@ describe('SettingsPage', () => {
     getButton(element, 'Dark').click();
 
     expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ theme: 'dark' });
+  });
+
+  /** The switch row's toggle, found by its label. */
+  function toggleFor(element: HTMLElement, label: string): HTMLElement {
+    const row = [...element.querySelectorAll('app-switch-row')].find((r) =>
+      r.textContent.includes(label),
+    );
+    const toggle = row?.querySelector('ion-toggle');
+    if (!(toggle instanceof HTMLElement)) {
+      throw new Error(`No switch called ${label}`);
+    }
+    return toggle;
+  }
+
+  it('turns sounds off quietly', async () => {
+    const { element, store, feedback } = await setup();
+
+    toggleFor(element, 'Sounds').dispatchEvent(
+      new CustomEvent('ionChange', { detail: { checked: false } }),
+    );
+
+    expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({
+      feedback: { sounds: false, vibration: true },
+    });
+    expect(feedback.give).not.toHaveBeenCalled();
+  });
+
+  it('plays the chime when sounds are turned back on', async () => {
+    const { element, store, feedback } = await setup();
+    store.$data.update((d) => ({
+      ...d,
+      settings: { ...d.settings, feedback: { sounds: false, vibration: true } },
+    }));
+
+    toggleFor(element, 'Sounds').dispatchEvent(
+      new CustomEvent('ionChange', { detail: { checked: true } }),
+    );
+
+    expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({
+      feedback: { sounds: true, vibration: true },
+    });
+    expect(feedback.give).toHaveBeenCalledExactlyOnceWith('earn');
   });
 
   it('saves a backup', async () => {

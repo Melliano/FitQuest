@@ -1,0 +1,8 @@
+<ion-toggle class="row" justify="space-between" [checked]="checked()" (ionChange)="change($event)">
+  <span class="text">
+    <span class="text-body strong">{{ label() }}</span>
+    @if (note()) {
+      <span class="text-small muted">{{ note() }}</span>
+    }
+  </span>
+</ion-toggle>

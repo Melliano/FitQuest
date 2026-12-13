@@ -71,6 +71,27 @@ describe('quest storage schema', () => {
     expect(parseStoredQuest(stored)?.restDays).toEqual([day('2026-12-06'), day('2026-12-13')]);
   });
 
+  it('moves version 4 data on with sounds and vibration on', () => {
+    const data = aQuest({ restDays: [day('2026-12-13')] });
+    const { feedback, ...settingsV4 } = data.settings;
+    const stored: unknown = JSON.parse(
+      JSON.stringify({ version: 4, data: { ...data, settings: settingsV4 } }),
+    );
+
+    expect(feedback).toEqual({ sounds: true, vibration: true });
+    expect(parseStoredQuest(stored)).toEqual(data);
+  });
+
+  it('reads back sounds and vibration turned off', () => {
+    const data = aQuest();
+    const quiet = {
+      ...data,
+      settings: { ...data.settings, feedback: { sounds: false, vibration: false } },
+    };
+
+    expect(parseStoredQuest(JSON.parse(JSON.stringify(toStoredQuest(quiet))))).toEqual(quiet);
+  });
+
   it('reads back rest days', () => {
     const data = aQuest({ restDays: [day('2026-12-13')] });
 
