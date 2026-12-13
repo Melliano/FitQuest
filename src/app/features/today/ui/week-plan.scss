@@ -1,3 +1,5 @@
+@use 'theme/focus';
+
 .week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -7,17 +9,28 @@
   list-style: none;
 }
 
+li {
+  display: flex;
+}
+
 .day {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
+  min-height: var(--size-tap);
   padding: var(--space-2) 0;
   color: var(--ink);
+  font: inherit;
   text-align: center;
   background: var(--card);
   border: var(--border-control) solid var(--edge);
   border-radius: var(--radius-tile);
+  transition: transform 150ms ease-out;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
 
   &.done {
     background: var(--quest-soft);
@@ -29,6 +42,40 @@
     background: var(--quest);
     border-color: var(--quest);
   }
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+button.day {
+  cursor: grab;
+}
+
+// While a day is picked up, every day it can go to gets a dashed edge.
+.lifting button.day {
+  border-style: dashed;
+  border-color: var(--quest);
+}
+
+.lifting .fixed {
+  opacity: 0.5;
+}
+
+.day.picked {
+  // Ink on card colours flip in dark mode, so the lifted day stands out in both.
+  color: var(--card);
+  background: var(--ink);
+  border-style: solid;
+  border-color: var(--ink);
+  box-shadow: var(--shadow-segment);
+  transform: translateY(-4px) scale(1.08);
+}
+
+.day.over {
+  background: var(--quest-soft);
+  border-style: solid;
+  transform: scale(1.04);
 }
 
 .letter {
@@ -37,4 +84,13 @@
 
 .tag {
   white-space: pre-line;
+}
+
+.hint {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+
+  &.active {
+    color: var(--quest);
+  }
 }

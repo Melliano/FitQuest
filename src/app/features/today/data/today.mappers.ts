@@ -1,7 +1,7 @@
 import type { GoalProgress, GoalSet, PointsSummary } from '@core/models/points.models';
-import type { PlannedSession, QuestData } from '@core/models/quest.models';
+import type { PlannedSession, QuestData, WeekPlan } from '@core/models/quest.models';
 import { goalIconSvg } from '@core/quest/icons';
-import { planTag } from '@core/quest/labels';
+import { planLabel, planTag } from '@core/quest/labels';
 import { planOn } from '@core/quest/plan';
 import { weightSummary } from '@core/quest/weight-summary';
 import { dailyGoals, monthlyGoals, requiredGoals, weeklyGoals } from '@core/quest/rules';
@@ -18,7 +18,7 @@ import {
   weekdayOf,
 } from '@shared/util/dates';
 import { formatNumber, formatPoints, toPercent } from '@shared/util/format';
-import type { WeekPlanDayVm } from '../ui/week-plan.models';
+import type { PlanSwap, WeekPlanDayVm } from '../ui/week-plan.models';
 import type { MissionVm, PeriodCardVm, TodayVm } from './today.models';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -133,10 +133,13 @@ function weekPlan(data: QuestData, today: IsoDate): readonly WeekPlanDayVm[] {
     }
     return {
       date,
+      weekday: weekdayOf(date),
       letter: name.charAt(0),
       tag: planTag(session),
+      session: planLabel(session),
       state,
       description: `${name}, ${describe(session)}${state === 'done' ? ', done' : ''}${state === 'today' ? ', today' : ''}`,
+      canMove: date > today || (date === today && state !== 'done'),
     };
   });
 }
@@ -184,4 +187,21 @@ export function toTodayVm(data: QuestData, summary: PointsSummary, today: IsoDat
     weight: weightSummary(data, today),
     nextTreat: nextTreat(data, summary.balance),
   };
+}
+
+const SHORT_DAYS = {
+  mon: 'Mon',
+  tue: 'Tue',
+  wed: 'Wed',
+  thu: 'Thu',
+  fri: 'Fri',
+  sat: 'Sat',
+  sun: 'Sun',
+};
+
+/** "Fri is now Run, Sat is Shoulders & legs", for the toast after a swap. */
+export function toSwapMessage(before: WeekPlan, swap: PlanSwap): string {
+  const from = SHORT_DAYS[swap.from];
+  const to = SHORT_DAYS[swap.to];
+  return `${from} is now ${planLabel(before[swap.to])}, ${to} is ${planLabel(before[swap.from])}`;
 }
