@@ -64,18 +64,6 @@ p {
   flex: 1;
 }
 
-.sheet {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-
-  ion-input {
-    --border-radius: var(--radius-control);
-    --border-color: var(--field-edge);
-  }
-}
-
 h2 {
   margin: 0;
 }

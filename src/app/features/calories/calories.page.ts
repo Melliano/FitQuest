@@ -24,6 +24,7 @@ import { QuestStore } from '@core/quest/quest.store';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { DayPicker } from '@shared/ui/day-picker';
 import { PageTitle } from '@shared/ui/page-title';
+import { PillButton } from '@shared/ui/pill-button';
 import { formatPoints } from '@shared/util/format';
 import { toCaloriesVm } from './data/calories.mappers';
 import { CalorieRing } from './ui/calorie-ring';
@@ -51,6 +52,7 @@ const required: ValidatorFn = (control) => Validators.required(control);
     CalorieRing,
     WeekChart,
     DayPicker,
+    PillButton,
   ],
   templateUrl: './calories.page.html',
   styleUrl: './calories.page.scss',
