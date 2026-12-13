@@ -1,4 +1,8 @@
-<ion-tabs>
+<ion-tabs
+  [class.tab-switching]="$switching()"
+  (ionTabsWillChange)="startTabFade()"
+  (animationend)="endTabFade($event)"
+>
   <ion-tab-bar slot="bottom">
     @for (item of tabs; track item.tab) {
       <ion-tab-button [tab]="item.tab">
