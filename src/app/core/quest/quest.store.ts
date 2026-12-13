@@ -139,7 +139,7 @@ export class QuestStore {
     this.commit(archiveExercise(this.$data(), id));
   }
 
-  /** Units, theme, reminders, calorie and weight goals. The plan has `changePlan`. */
+  /** Units, theme, reminders, sounds, calorie and weight goals. The plan has `changePlan`. */
   changeSettings(changes: Partial<Omit<QuestSettings, 'plan' | 'pastPlans'>>): void {
     this.commit(changeSettings(this.$data(), changes));
   }
