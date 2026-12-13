@@ -29,6 +29,7 @@ import { ToastService } from '@core/error/toast.service';
 import { QuestStore } from '@core/quest/quest.store';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { DayPicker } from '@shared/ui/day-picker';
+import { Notice } from '@shared/ui/notice';
 import { PageTitle } from '@shared/ui/page-title';
 import { SegmentedSwitch } from '@shared/ui/segmented-switch';
 import type { SegmentOption } from '@shared/ui/segmented-switch.models';
@@ -105,6 +106,7 @@ const EFFORTS: readonly (SegmentOption & { readonly id: Effort })[] = [
     ReactiveFormsModule,
     PageTitle,
     DayPicker,
+    Notice,
     ActivityPicker,
     SegmentedSwitch,
     ExerciseCard,
