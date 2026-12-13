@@ -2,7 +2,7 @@ import type { QuestData } from '@core/models/quest.models';
 import { loggableDays } from '@core/quest/backfill';
 import { caloriesOn, POINTS } from '@core/quest/rules';
 import type { IsoDate } from '@shared/models/iso-date.models';
-import { addDays, formatShortDate, startOfWeek } from '@shared/util/dates';
+import { addDays, formatLongDate, formatShortDate, startOfWeek } from '@shared/util/dates';
 import { formatNumber, toPercent } from '@shared/util/format';
 import type { DayPickerDayVm } from '@shared/ui/day-picker.models';
 import type { WeekChartBarVm, WeekChartVm } from '../ui/week-chart.models';
@@ -50,13 +50,6 @@ function weekChart(data: QuestData, today: IsoDate): WeekChartVm {
   };
 }
 
-const LONG_DATE = new Intl.DateTimeFormat('en-GB', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'UTC',
-});
-
 /** The last week of days to pick from, with the days nothing was logged picked out. */
 function pickerDays(data: QuestData, today: IsoDate): readonly DayPickerDayVm[] {
   const goal = data.settings.calorieGoal;
@@ -69,7 +62,7 @@ function pickerDays(data: QuestData, today: IsoDate): readonly DayPickerDayVm[] 
     } else {
       state = kcal > goal ? 'over' : 'logged';
     }
-    const spoken = LONG_DATE.format(new Date(`${date}T12:00:00Z`));
+    const spoken = formatLongDate(date);
     return {
       date,
       label: isToday ? 'Today' : formatShortDate(date).charAt(0),
