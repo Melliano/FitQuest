@@ -148,6 +148,24 @@ export class QuestStore {
     return 'imported';
   }
 
+  /**
+   * The welcome screen: today's weight becomes the first weigh-in and the start weight the
+   * milestones count down from, with the goal weight beside it.
+   */
+  setUp(currentKg: number, goalKg: number): void {
+    const data = this.$data();
+    const withWeight = applyEntry(
+      data,
+      { kind: 'weigh-in', kg: currentKg },
+      this.$today(),
+      this.newId(),
+    );
+    this.commit({
+      ...withWeight,
+      settings: { ...withWeight.settings, startWeightKg: currentKg, goalWeightKg: goalKg },
+    });
+  }
+
   /** Deletes everything and goes back to how a new install starts. */
   startAgain(): void {
     this.commit(emptyQuest());

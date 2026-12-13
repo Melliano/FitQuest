@@ -1,0 +1,25 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+
+  /* Room above the first outlined field, whose label sits on its top edge. */
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.number {
+  --border-radius: var(--radius-control);
+  --border-color: var(--field-edge);
+
+  font-family: var(--font-display);
+}
+
+p {
+  margin: 0;
+}
