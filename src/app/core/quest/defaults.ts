@@ -1,3 +1,4 @@
+import { clockTime } from '@shared/util/clock-time';
 import type {
   EntryId,
   Equipment,
@@ -16,7 +17,11 @@ export const DEFAULT_SETTINGS: QuestSettings = {
   weightGoalAim: { by: 'pace', kgPerWeek: 0.5 },
   units: { bodyWeight: 'kg', lifts: 'kg', distance: 'km' },
   theme: 'system',
-  reminders: { weighIn: false, calories: false, liftDay: false },
+  reminders: {
+    weighIn: { on: true, time: clockTime('08:00') },
+    calories: { on: true, time: clockTime('21:30') },
+    liftDay: { on: false, time: clockTime('07:00') },
+  },
   feedback: { sounds: true, vibration: true },
   plan: {
     mon: 'chest-triceps',
