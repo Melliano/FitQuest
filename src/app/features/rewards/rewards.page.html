@@ -9,7 +9,7 @@
   }
   <app-page-title title="Rewards" [account]="!back">
     <span page-title-end class="end">
-      <span class="text-stat points">{{ vm.points }}<span class="text-caption"> pts</span></span>
+      <app-points-counter [value]="vm.balance" />
       <button type="button" class="add" aria-label="Add a treat" (click)="openNew()">
         <ion-icon [icon]="icons.add" aria-hidden="true" />
       </button>
@@ -70,3 +70,5 @@
     />
   </ng-template>
 </ion-modal>
+
+<app-confetti [burst]="$treatsCashed()" />

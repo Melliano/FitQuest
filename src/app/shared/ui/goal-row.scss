@@ -3,9 +3,15 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
+  transition: border-color 300ms ease-out;
 
   &.done {
     border-color: var(--quest-line);
+  }
+
+  // Done just now: a green wash flashes over the row and fades.
+  &.just-done {
+    animation: row-flash 700ms ease-out;
   }
 }
 
@@ -51,7 +57,8 @@
   }
 }
 
-.tick {
-  color: var(--quest);
-  font-size: var(--size-icon);
+@keyframes row-flash {
+  20% {
+    background-color: var(--quest-soft);
+  }
 }

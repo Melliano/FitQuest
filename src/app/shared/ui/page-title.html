@@ -4,7 +4,7 @@
       <div class="text-caption strong muted">{{ eyebrow }}</div>
     }
     @if (account()) {
-      <a class="account" routerLink="/settings" aria-label="Settings">
+      <a class="account" routerLink="/settings" [routerAnimation]="sheet" aria-label="Settings">
         <ion-icon [icon]="icons.account" aria-hidden="true" />
       </a>
     }

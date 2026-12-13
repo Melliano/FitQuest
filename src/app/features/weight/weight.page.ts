@@ -14,6 +14,8 @@ import {
 } from '@ionic/angular';
 import { backLink } from '@core/layout/back-link';
 import { ToastService } from '@core/error/toast.service';
+import { cheer } from '@core/feedback/cheers';
+import { FeedbackService } from '@core/feedback/feedback.service';
 import { QuestStore } from '@core/quest/quest.store';
 import { LineChart } from '@shared/ui/line-chart';
 import { PageTitle } from '@shared/ui/page-title';
@@ -48,6 +50,7 @@ import type { WeightRange } from './data/weight.models';
 export class WeightPage {
   private readonly store = inject(QuestStore);
   private readonly toasts = inject(ToastService);
+  private readonly feedback = inject(FeedbackService);
 
   protected readonly back = backLink();
 
@@ -82,10 +85,13 @@ export class WeightPage {
       return;
     }
     const kg = bodyWeightFromInput(value, this.store.$data().settings.units.bodyWeight);
-    const earned = this.store.log({ kind: 'weigh-in', kg });
+    const draft = { kind: 'weigh-in', kg } as const;
+    const earned = this.store.log(draft);
     this.$isWeighing.set(false);
+    this.feedback.give(earned.total > 0 ? 'earn' : 'tick');
+    const line = cheer(draft, this.store.$data().weighIns.length);
     await this.toasts.show(
-      earned.total > 0 ? `Weigh-in saved · ${formatPoints(earned.total)} pts` : 'Weigh-in saved',
+      earned.total > 0 ? `${line} · ${formatPoints(earned.total)} pts` : line,
       'success',
     );
   }

@@ -22,3 +22,22 @@ describe('TabsPage', () => {
     ]);
   });
 });
+
+describe('TabsPage tab switch', () => {
+  it('fades the new tab in for the moment of a switch only', async () => {
+    TestBed.configureTestingModule({ providers: [provideIonicAngular(), provideRouter([])] });
+    const fixture = TestBed.createComponent(TabsPage);
+    await fixture.whenStable();
+    const tabs = (fixture.nativeElement as HTMLElement).querySelector('ion-tabs');
+
+    tabs?.dispatchEvent(new CustomEvent('ionTabsWillChange', { detail: { tab: 'goals' } }));
+    await fixture.whenStable();
+    expect(tabs?.classList.contains('tab-switching')).toBe(true);
+
+    const end = new Event('animationend', { bubbles: true });
+    Object.defineProperty(end, 'animationName', { value: 'tab-enter' });
+    tabs?.dispatchEvent(end);
+    await fixture.whenStable();
+    expect(tabs?.classList.contains('tab-switching')).toBe(false);
+  });
+});

@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS: QuestSettings = {
     calories: { on: true, time: clockTime('21:30') },
     liftDay: { on: false, time: clockTime('07:00') },
   },
+  feedback: { sounds: true, vibration: true },
   plan: {
     mon: 'chest-triceps',
     tue: 'run',

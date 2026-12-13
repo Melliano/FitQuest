@@ -14,9 +14,10 @@ import { planOn } from './plan';
  * - 3: adds the exercise list, sets on lifting sessions, and settings for units, theme, reminders
  *   and how the weight goal is aimed at.
  * - 4: adds `restDays`: a planned rest day only counts once it's marked as rested.
- * - 5: each reminder has a time of day as well as on/off.
+ * - 5: adds `settings.feedback`: sounds and vibration on or off.
+ * - 6: each reminder has a time of day as well as on/off.
  */
-export const STORAGE_VERSION = 5;
+export const STORAGE_VERSION = 6;
 
 const isoDate = z.string().transform((value, ctx) => {
   const day = parseIsoDate(value);
@@ -98,7 +99,7 @@ const settingsV2 = settingsV1.extend({
   pastPlans: z.array(z.object({ until: isoDate, plan: weekPlan })),
 });
 
-const settingsV3 = settingsV2.extend({
+const settingsV4 = settingsV2.extend({
   weightGoalAim: z.discriminatedUnion('by', [
     z.object({ by: z.literal('date'), date: isoDate }),
     z.object({ by: z.literal('pace'), kgPerWeek: z.number().positive() }),
@@ -112,14 +113,18 @@ const settingsV3 = settingsV2.extend({
   reminders: z.object({ weighIn: z.boolean(), calories: z.boolean(), liftDay: z.boolean() }),
 });
 
+const settingsV5 = settingsV4.extend({
+  feedback: z.object({ sounds: z.boolean(), vibration: z.boolean() }),
+});
+
 const reminder = z.object({ on: z.boolean(), time: clock });
 
-const settings = settingsV3.extend({
+const settings = settingsV5.extend({
   reminders: z.object({ weighIn: reminder, calories: reminder, liftDay: reminder }),
 });
 
 const questDataV3 = z.object({
-  settings: settingsV3,
+  settings: settingsV4,
   exercises: z.array(exercise),
   workouts: z.array(workout),
   calories: z.array(z.object({ date: isoDate, kcal: positive })),
@@ -137,6 +142,7 @@ const questDataV3 = z.object({
 });
 
 const questDataV4 = questDataV3.extend({ restDays: z.array(isoDate) });
+const questDataV5 = questDataV4.extend({ settings: settingsV5 });
 const questData = questDataV4.extend({ settings });
 
 const questDataV2 = questDataV3
@@ -145,19 +151,23 @@ const questDataV2 = questDataV3
 const questDataV1 = questDataV2.extend({ settings: settingsV1 });
 
 type QuestDataV2 = z.infer<typeof questDataV2>;
-/** Versions 3 and 4 saved reminders as plain on/off. */
+/** Versions 3 to 5 saved reminders as plain on/off. */
 interface OnOffReminders {
   readonly weighIn: boolean;
   readonly calories: boolean;
   readonly liftDay: boolean;
 }
-type QuestDataV4 = Omit<QuestData, 'settings'> & {
+/** Version 5's data: reminders with no times. */
+type QuestDataV5 = Omit<QuestData, 'settings'> & {
   readonly settings: Omit<QuestSettings, 'reminders'> & { readonly reminders: OnOffReminders };
 };
-type QuestDataV3 = Omit<QuestDataV4, 'restDays'>;
+/** Version 4's data: also no sounds and vibration settings. */
+type QuestDataV4 = Omit<QuestDataV5, 'settings'> & {
+  readonly settings: Omit<QuestDataV5['settings'], 'feedback'>;
+};
 
-/** Version 4 → 5: reminders keep on/off and get the default times. */
-function fromV4(data: QuestDataV4): QuestData {
+/** Version 5 → 6: reminders keep on/off and get the default times. */
+function fromV5(data: QuestDataV5): QuestData {
   const times = DEFAULT_SETTINGS.reminders;
   const { weighIn, calories, liftDay } = data.settings.reminders;
   return {
@@ -173,11 +183,16 @@ function fromV4(data: QuestDataV4): QuestData {
   };
 }
 
+/** Version 4 → 5: sounds and vibration start on, as for a new install. */
+function fromV4(data: QuestDataV4): QuestDataV5 {
+  return { ...data, settings: { ...data.settings, feedback: DEFAULT_SETTINGS.feedback } };
+}
+
 /**
  * Version 3 → 4: before, every planned rest day counted by itself. A rest day with calories logged
  * could have earned the daily bonus, so those are marked as rested and their points don't move.
  */
-function fromV3(data: QuestDataV3): QuestDataV4 {
+function fromV3(data: Omit<QuestDataV4, 'restDays'>): QuestDataV4 {
   const restDays = [...new Set(data.calories.map((c) => c.date))]
     .filter((day) => planOn(data.settings, day)[weekdayOf(day)] === 'rest')
     .sort();
@@ -185,7 +200,7 @@ function fromV3(data: QuestDataV3): QuestDataV4 {
 }
 
 /** Version 2 → 3: the starter exercise list, no sets on old sessions, default settings. */
-function fromV2(data: QuestDataV2): QuestDataV3 {
+function fromV2(data: QuestDataV2): Omit<QuestDataV4, 'restDays'> {
   const { weightGoalAim, units, theme } = DEFAULT_SETTINGS;
   const reminders: OnOffReminders = { weighIn: false, calories: false, liftDay: false };
   return {
@@ -198,22 +213,28 @@ function fromV2(data: QuestDataV2): QuestDataV3 {
 
 const storedQuest = z.union([
   z.object({ version: z.literal(STORAGE_VERSION), data: questData }),
+  z.object({ version: z.literal(5), data: questDataV5 }).transform(({ data }) => ({
+    version: STORAGE_VERSION,
+    data: fromV5(data),
+  })),
   z.object({ version: z.literal(4), data: questDataV4 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV4(data),
+    data: fromV5(fromV4(data)),
   })),
   z.object({ version: z.literal(3), data: questDataV3 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV4(fromV3(data)),
+    data: fromV5(fromV4(fromV3(data))),
   })),
   z.object({ version: z.literal(2), data: questDataV2 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV4(fromV3(fromV2(data))),
+    data: fromV5(fromV4(fromV3(fromV2(data)))),
   })),
   // Version 1 had no plan history: everything so far used the current plan.
   z.object({ version: z.literal(1), data: questDataV1 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV4(fromV3(fromV2({ ...data, settings: { ...data.settings, pastPlans: [] } }))),
+    data: fromV5(
+      fromV4(fromV3(fromV2({ ...data, settings: { ...data.settings, pastPlans: [] } }))),
+    ),
   })),
 ]);
 
