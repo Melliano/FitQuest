@@ -1,37 +1,37 @@
 import { TestBed } from '@angular/core/testing';
 import {
-  createLocalStorageServiceMock,
-  provideLocalStorageServiceMock,
-  type LocalStorageServiceMock,
-} from '@core/platform/local-storage.service.mock';
+  createStorageServiceMock,
+  provideStorageServiceMock,
+  type StorageServiceMock,
+} from '@core/platform/storage.service.mock';
 import { aLift, aQuest } from '../../../testing/builders/quest';
 import { emptyQuest } from './defaults';
 import { QuestRepository } from './quest.repository';
 import { STORAGE_VERSION, toStoredQuest } from './quest.schema';
 
 describe('QuestRepository', () => {
-  let storage: LocalStorageServiceMock;
+  let storage: StorageServiceMock;
 
   beforeEach(() => {
-    storage = createLocalStorageServiceMock();
-    TestBed.configureTestingModule({ providers: [provideLocalStorageServiceMock(storage)] });
+    storage = createStorageServiceMock();
+    TestBed.configureTestingModule({ providers: [provideStorageServiceMock(storage)] });
   });
 
-  it('starts empty, with the default plan and treats, when nothing is saved', () => {
-    expect(TestBed.inject(QuestRepository).load()).toEqual(emptyQuest());
+  it('starts empty, with the default plan and treats, when nothing is saved', async () => {
+    expect(await TestBed.inject(QuestRepository).load()).toEqual(emptyQuest());
   });
 
-  it('loads saved data', () => {
+  it('loads saved data', async () => {
     const data = aQuest({ workouts: [aLift('2026-12-07')] });
-    storage.read.mockReturnValue(JSON.parse(JSON.stringify(toStoredQuest(data))));
+    storage.read.mockResolvedValue(JSON.parse(JSON.stringify(toStoredQuest(data))));
 
-    expect(TestBed.inject(QuestRepository).load()).toEqual(data);
+    expect(await TestBed.inject(QuestRepository).load()).toEqual(data);
   });
 
-  it('keeps a copy of unreadable data before starting fresh', () => {
-    storage.read.mockReturnValue({ version: 1, data: 'garbled' });
+  it('keeps a copy of unreadable data before starting fresh', async () => {
+    storage.read.mockResolvedValue({ version: 1, data: 'garbled' });
 
-    const data = TestBed.inject(QuestRepository).load();
+    const data = await TestBed.inject(QuestRepository).load();
 
     expect(data).toEqual(emptyQuest());
     expect(storage.write).toHaveBeenCalledWith(expect.stringMatching(/^fitquest-unreadable-/), {
@@ -40,14 +40,27 @@ describe('QuestRepository', () => {
     });
   });
 
-  it('saves under one key with a version', () => {
+  it('saves under one key with a version', async () => {
     const data = aQuest();
 
-    TestBed.inject(QuestRepository).save(data);
+    await TestBed.inject(QuestRepository).save(data);
 
     expect(storage.write).toHaveBeenCalledExactlyOnceWith('fitquest', {
       version: STORAGE_VERSION,
       data,
     });
+  });
+
+  it('saves in order, even after a save fails', async () => {
+    const repository = TestBed.inject(QuestRepository);
+    storage.write.mockRejectedValueOnce(new Error('disk full'));
+    const first = aQuest({ treats: [] });
+    const second = aQuest();
+
+    const failed = repository.save(first);
+    await repository.save(second);
+
+    await expect(failed).rejects.toThrow('disk full');
+    expect(storage.write).toHaveBeenLastCalledWith('fitquest', toStoredQuest(second));
   });
 });

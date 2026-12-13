@@ -613,10 +613,13 @@ boundary appears) rather than hand-written guards.
 
 ## 8. Data and storage (no server yet)
 
-FitQuest has one user and no backend. Everything is one document in the browser's local storage:
+FitQuest has one user and no backend. Everything is one document on the device:
 
-- `core/platform/local-storage.service.ts` is the only code that touches `localStorage`. It returns
-  `unknown`.
+- `core/platform/storage.service.ts` is the only code that touches storage. It uses Capacitor
+  Preferences: native storage in the iOS app, local storage in a browser. It's async and returns
+  `unknown`. It also picks up data a browser saved in plain local storage before Preferences.
+- Start-up waits for the data (`provideAppInitializer` returns `QuestStore.load()`); saves are queued
+  in order by the repository and don't block the screen.
 - `core/quest/quest.schema.ts` checks what comes back with Zod (§7.3) and carries a `version`. When the
   saved shape changes, bump the version and add a migration; never silently drop data. Data that fails
   the check is copied to a `fitquest-unreadable-<time>` key before the app starts fresh.

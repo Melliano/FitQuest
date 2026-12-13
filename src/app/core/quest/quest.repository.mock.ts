@@ -4,8 +4,8 @@ import { emptyQuest } from './defaults';
 
 export function createQuestRepositoryMock() {
   return {
-    load: vi.fn<QuestRepository['load']>(() => emptyQuest()),
-    save: vi.fn<QuestRepository['save']>(),
+    load: vi.fn<QuestRepository['load']>().mockResolvedValue(emptyQuest()),
+    save: vi.fn<QuestRepository['save']>().mockResolvedValue(undefined),
   } satisfies Partial<QuestRepository>;
 }
 
