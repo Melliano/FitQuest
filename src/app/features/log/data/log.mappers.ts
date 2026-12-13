@@ -1,5 +1,5 @@
 import type { PointsPreview } from '@core/models/points.models';
-import type { QuestEntryDraft } from '@core/models/quest.models';
+import type { LiftSession, LiftSet, QuestEntryDraft } from '@core/models/quest.models';
 import { assertNever } from '@shared/util/assert-never';
 import { formatPoints, parseDuration } from '@shared/util/format';
 import type { LogFields, LogFormValue, LogOption, PointsPreviewVm } from './log.models';
@@ -23,12 +23,36 @@ export function fieldsFor(option: LogOption): LogFields {
   }
 }
 
+/** The plan day an option logs, if it's a lift. */
+export function liftSessionOf(option: LogOption): LiftSession | undefined {
+  switch (option) {
+    case 'chest-triceps':
+    case 'back-biceps':
+    case 'shoulders-legs':
+      return option;
+    case 'run':
+    case 'walk':
+    case 'cycle':
+    case 'calories':
+    case 'weigh-in':
+      return undefined;
+    default:
+      return assertNever(option);
+  }
+}
+
 function isPositive(value: number | null): value is number {
   return value !== null && Number.isFinite(value) && value > 0;
 }
 
-/** The entry the form describes, or undefined while it's incomplete or not valid. */
-export function toDraft(form: LogFormValue): QuestEntryDraft | undefined {
+/**
+ * The entry the form describes, or undefined while it's incomplete or not valid. A lift carries
+ * the sets ticked on its exercise cards, which may be none.
+ */
+export function toDraft(
+  form: LogFormValue,
+  sets: readonly LiftSet[] = [],
+): QuestEntryDraft | undefined {
   const { option } = form;
   switch (option) {
     case 'run':
@@ -48,7 +72,7 @@ export function toDraft(form: LogFormValue): QuestEntryDraft | undefined {
     case 'chest-triceps':
     case 'back-biceps':
     case 'shoulders-legs':
-      return { kind: 'lift', session: option, effort: form.effort, sets: [] };
+      return { kind: 'lift', session: option, effort: form.effort, sets };
     case 'calories':
       return isPositive(form.kcal) ? { kind: 'calories', kcal: Math.round(form.kcal) } : undefined;
     case 'weigh-in':

@@ -1,11 +1,10 @@
-import type { Exercise, Equipment, QuestData } from '@core/models/quest.models';
+import type { Exercise, QuestData } from '@core/models/quest.models';
 import type { ExerciseSession } from '@core/models/strength.models';
 import { activeExercises } from '@core/quest/exercises';
-import { liftLabel } from '@core/quest/labels';
+import { exerciseDetail, liftLabel } from '@core/quest/labels';
 import { exerciseBests, exerciseSessions, newBestsOn } from '@core/quest/strength';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { LiftUnit } from '@shared/models/units.models';
-import { assertNever } from '@shared/util/assert-never';
 import { addDays } from '@shared/util/dates';
 import { formatLift } from '@shared/util/units';
 import type { LiftRowVm, LiftsFilter, LiftsVm } from './lifts.models';
@@ -19,25 +18,6 @@ const NEW_BEST_DAYS = 7;
 const LEVEL = 0.1;
 
 const BIG_THREE = ['exercise-bench-press', 'exercise-back-squat', 'exercise-deadlift'] as const;
-
-export function equipmentLabel(equipment: Equipment): string {
-  switch (equipment) {
-    case 'barbell':
-      return 'Barbell';
-    case 'dumbbells':
-      return 'Dumbbells';
-    case 'machine':
-      return 'Machine';
-    case 'cable':
-      return 'Cable';
-    case 'kettlebell':
-      return 'Kettlebell';
-    case 'bodyweight':
-      return 'Bodyweight';
-    default:
-      return assertNever(equipment);
-  }
-}
 
 function score(exercise: Exercise, session: ExerciseSession): number {
   return exercise.trackBy === 'reps' ? session.mostReps : session.bestOneRepMax;
@@ -54,14 +34,10 @@ function toRow(data: QuestData, exercise: Exercise, today: IsoDate, unit: LiftUn
   const then = Math.max(0, ...before.map((s) => score(exercise, s)));
   const change = best - then;
   const last = sessions.at(-1);
-  const target =
-    exercise.trackBy === 'reps'
-      ? `${exercise.targetSets} × max`
-      : `${exercise.targetSets} × ${exercise.targetReps}`;
   return {
     id: exercise.id,
     name: exercise.name,
-    detail: `${equipmentLabel(exercise.equipment)} · ${target}`,
+    detail: exerciseDetail(exercise),
     best: best > 0 ? amount(exercise, best, unit) : '–',
     trend:
       before.length === 0
