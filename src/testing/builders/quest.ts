@@ -3,6 +3,7 @@ import type {
   CalorieDay,
   EntryId,
   LiftSession,
+  LiftSet,
   QuestData,
   WeighIn,
   Workout,
@@ -45,8 +46,17 @@ export function aRun(date: string, distanceKm = 5.2, durationSeconds = 1900): Wo
   };
 }
 
-export function aLift(date: string, session: LiftSession = 'chest-triceps'): Workout {
-  return { id: id(), kind: 'lift', date: day(date), session, effort: 'steady' };
+export function aLift(
+  date: string,
+  session: LiftSession = 'chest-triceps',
+  sets: readonly LiftSet[] = [],
+): Workout {
+  return { id: id(), kind: 'lift', date: day(date), session, effort: 'steady', sets };
+}
+
+/** A set of `reps` at `kg` of the exercise with id `exercise` (a starter one by default). */
+export function aSet(kg: number, reps: number, exercise = 'exercise-bench-press'): LiftSet {
+  return { exerciseId: toEntryId(exercise), kg, reps };
 }
 
 export function calories(date: string, kcal = 1600): CalorieDay {

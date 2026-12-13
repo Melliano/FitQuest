@@ -6,13 +6,13 @@ describe('applyEntry', () => {
   it('adds a workout with its id and date', () => {
     const data = applyEntry(
       aQuest(),
-      { kind: 'lift', session: 'back-biceps', effort: 'easy' },
+      { kind: 'lift', session: 'back-biceps', effort: 'easy', sets: [] },
       TODAY,
       toEntryId('new'),
     );
 
     expect(data.workouts).toEqual([
-      { kind: 'lift', session: 'back-biceps', effort: 'easy', id: 'new', date: TODAY },
+      { kind: 'lift', session: 'back-biceps', effort: 'easy', sets: [], id: 'new', date: TODAY },
     ]);
   });
 

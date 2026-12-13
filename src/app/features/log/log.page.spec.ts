@@ -46,6 +46,7 @@ describe('LogPage', () => {
       kind: 'lift',
       session: 'chest-triceps',
       effort: 'steady',
+      sets: [],
     });
     expect(getByText(element, '+60 pts')).toBeTruthy();
   });
@@ -62,6 +63,7 @@ describe('LogPage', () => {
       kind: 'lift',
       session: 'chest-triceps',
       effort: 'steady',
+      sets: [],
     });
     expect(toasts.show).toHaveBeenCalledWith('Mission complete · +60 pts', 'success');
     expect(navigate).toHaveBeenCalledWith('/today');
