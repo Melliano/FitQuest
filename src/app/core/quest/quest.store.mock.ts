@@ -21,6 +21,7 @@ export function createQuestStoreMock(data: QuestData = emptyQuest(), today = '20
     removeTreat: vi.fn<QuestStore['removeTreat']>(),
     restoreTreat: vi.fn<QuestStore['restoreTreat']>(),
     changePlan: vi.fn<QuestStore['changePlan']>(),
+    toggleRestToday: vi.fn<QuestStore['toggleRestToday']>(),
     addExercise: vi.fn<QuestStore['addExercise']>(),
     updateExercise: vi.fn<QuestStore['updateExercise']>(),
     archiveExercise: vi.fn<QuestStore['archiveExercise']>(),

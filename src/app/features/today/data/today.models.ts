@@ -12,9 +12,10 @@ export interface PeriodCardVm {
   readonly percent: number;
 }
 
-/** A mission, with where to go to do it while it isn't done. */
+/** A mission, with where to go to do it while it isn't done, or whether a tap marks a rest day. */
 export interface MissionVm extends GoalRowVm {
   readonly link: string | undefined;
+  readonly isRestToggle: boolean;
 }
 
 export interface TodayVm {

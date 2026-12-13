@@ -138,17 +138,19 @@ function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
   const planned = planOn(data.settings, day)[weekdayOf(day)];
   const done = workoutsBetween(data, day, day);
   switch (planned) {
-    case 'rest':
+    case 'rest': {
+      const rested = data.restDays.includes(day);
       return goal({
         id: 'session',
         title: 'Rest day',
         points: 0,
-        have: 1,
+        have: rested ? 1 : 0,
         need: 1,
-        detail: 'Recovery counts too',
+        detail: rested ? 'Recovery counts too' : 'Tap once you’ve taken it easy',
         tone: 'training',
         icon: 'rest',
       });
+    }
     case 'run': {
       const runs = runsOf(done);
       const km = round1(sum(runs.map((r) => r.km)));

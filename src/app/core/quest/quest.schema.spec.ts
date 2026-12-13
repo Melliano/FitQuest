@@ -36,7 +36,7 @@ describe('quest storage schema', () => {
     );
   }
 
-  it('moves version 2 data to version 3 with the starter exercises and no sets', () => {
+  it('moves version 2 data on with the starter exercises and no sets', () => {
     const parsed = parseStoredQuest(asVersion2());
 
     expect(parsed?.exercises).toEqual(DEFAULT_EXERCISES);
@@ -46,7 +46,7 @@ describe('quest storage schema', () => {
     expect(parsed?.settings).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('moves version 1 data to version 3 with no past plans', () => {
+  it('moves version 1 data on with no past plans', () => {
     const { calorieGoal, startWeightKg, goalWeightKg, plan } = aQuest().settings;
     const settingsV1 = { calorieGoal, startWeightKg, goalWeightKg, plan };
     const { workouts, calories, weighIns, treats, redemptions } = aQuest();
@@ -59,6 +59,22 @@ describe('quest storage schema', () => {
 
     expect(parseStoredQuest(stored)?.settings.pastPlans).toEqual([]);
     expect(parseStoredQuest(stored)?.exercises).toEqual(DEFAULT_EXERCISES);
+  });
+
+  it('moves version 3 data on, marking rest days with calories logged so their points stay', () => {
+    const { restDays, ...version3 } = aQuest({
+      calories: [calories('2026-12-06'), calories('2026-12-07'), calories('2026-12-13')],
+    });
+    const stored: unknown = JSON.parse(JSON.stringify({ version: 3, data: version3 }));
+
+    expect(restDays).toEqual([]);
+    expect(parseStoredQuest(stored)?.restDays).toEqual([day('2026-12-06'), day('2026-12-13')]);
+  });
+
+  it('reads back rest days', () => {
+    const data = aQuest({ restDays: [day('2026-12-13')] });
+
+    expect(parseStoredQuest(JSON.parse(JSON.stringify(toStoredQuest(data))))).toEqual(data);
   });
 
   it('reads back sets, units and a goal date', () => {

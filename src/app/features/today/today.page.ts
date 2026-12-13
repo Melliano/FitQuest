@@ -34,6 +34,11 @@ export class TodayPage {
     this.clock.refresh();
   }
 
+  /** Marks today's rest day as rested, or takes the mark off if it was tapped by mistake. */
+  protected toggleRest(): void {
+    this.store.toggleRestToday();
+  }
+
   /** Swaps two days from today on. Past days keep their plan and points; Undo puts it back. */
   protected async swapDays(swap: PlanSwap): Promise<void> {
     const before = this.store.$data().settings.plan;
