@@ -1,0 +1,98 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/goals/lifts" text="My lifts" />
+    </ion-buttons>
+  </ion-toolbar>
+  <app-page-title [title]="$exercise() ? 'Edit exercise' : 'New exercise'" />
+</ion-header>
+
+<ion-content>
+  <form class="page" [formGroup]="form" (ngSubmit)="save()">
+    <ion-input
+      label="Name"
+      labelPlacement="stacked"
+      fill="outline"
+      mode="md"
+      placeholder="Romanian deadlift"
+      formControlName="name"
+      errorText="Give the exercise a name."
+    />
+
+    <div class="field">
+      <span class="text-small strong muted">Plan days it shows up on</span>
+      <app-choice-chips
+        ariaLabel="Plan days"
+        [options]="sessions"
+        [selected]="form.controls.sessions.value"
+        (choose)="toggleSession($event)"
+      />
+    </div>
+
+    <div class="field">
+      <span class="text-small strong muted">Equipment</span>
+      <app-choice-chips
+        ariaLabel="Equipment"
+        [options]="equipment"
+        [selected]="[form.controls.equipment.value]"
+        (choose)="chooseEquipment($event)"
+      />
+    </div>
+
+    <div class="field">
+      <span class="text-small strong muted">Target (fills in your sets when you log)</span>
+      <div class="three">
+        <ion-input
+          class="number"
+          label="Sets"
+          labelPlacement="stacked"
+          fill="outline"
+          mode="md"
+          type="number"
+          inputmode="numeric"
+          formControlName="targetSets"
+        />
+        <ion-input
+          class="number"
+          label="Reps"
+          labelPlacement="stacked"
+          fill="outline"
+          mode="md"
+          type="number"
+          inputmode="numeric"
+          formControlName="targetReps"
+        />
+        <ion-input
+          class="number"
+          [label]="'Step (' + $unit() + ')'"
+          labelPlacement="stacked"
+          fill="outline"
+          mode="md"
+          type="number"
+          inputmode="decimal"
+          formControlName="step"
+        />
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="text-small strong muted">Track progress by</span>
+      <app-segmented-switch
+        ariaLabel="Track progress by"
+        [options]="trackBy"
+        [value]="form.controls.trackBy.value"
+        (valueChange)="chooseTrackBy($event)"
+      />
+    </div>
+
+    <ion-button type="submit" expand="block" [disabled]="!$draft()">Save</ion-button>
+    @if ($exercise()) {
+      <ion-button type="button" fill="clear" color="danger" (click)="archive()">
+        Archive exercise
+      </ion-button>
+      <p class="text-small muted note">
+        Archiving takes it off your list. Its history and bests stay.
+      </p>
+    }
+  </form>
+</ion-content>

@@ -1,4 +1,4 @@
-import type { LiftSession } from '@core/models/quest.models';
+import type { Equipment, LiftSession, TrackBy } from '@core/models/quest.models';
 
 /** Which exercises the list shows: one lifting session's, or all of them. */
 export type LiftsFilter = LiftSession | 'all';
@@ -23,4 +23,15 @@ export interface LiftsVm {
   readonly bigThree: { readonly total: string; readonly parts: string } | undefined;
   readonly heading: string;
   readonly rows: readonly LiftRowVm[];
+}
+
+/** The New exercise / Edit form as typed. Weights are in the person's lift unit. */
+export interface ExerciseFormValue {
+  readonly name: string;
+  readonly sessions: readonly LiftSession[];
+  readonly equipment: Equipment;
+  readonly trackBy: TrackBy;
+  readonly targetSets: number | null;
+  readonly targetReps: number | null;
+  readonly step: number | null;
 }
