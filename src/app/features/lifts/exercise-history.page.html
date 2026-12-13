@@ -2,7 +2,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/goals/lifts" text="My lifts" />
+      <ion-back-button [defaultHref]="back?.href" [text]="back?.text" />
     </ion-buttons>
     @if (vm) {
       <ion-buttons slot="end">

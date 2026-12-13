@@ -2,7 +2,14 @@ import type { GoalProgress, GoalSet, PointsSummary } from '@core/models/points.m
 import type { QuestData } from '@core/models/quest.models';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { addDays, dayRange, daysBetween, startOfMonth, startOfWeek } from '@shared/util/dates';
-import { formatNumber, formatOneDecimal } from '@shared/util/format';
+import { formatNumber } from '@shared/util/format';
+import {
+  formatBodyWeight,
+  formatDistance,
+  formatWeightChange,
+  formatWeightProgress,
+  formatWeightTarget,
+} from '@shared/util/units';
 import {
   dailyGoals,
   earnedIn,
@@ -42,17 +49,18 @@ function longestWithinStreak(data: QuestData, today: IsoDate): { best: number; c
 /** One milestone per `checkpointKg` lost, short of the goal weight (which has its own). */
 function checkpoints(data: QuestData, lost: number): readonly GoalProgress[] {
   const { startWeightKg, goalWeightKg } = data.settings;
+  const unit = data.settings.units.bodyWeight;
   const step = TARGETS.milestone.checkpointKg;
   const count = Math.ceil((startWeightKg - goalWeightKg) / step) - 1;
   return Array.from({ length: Math.max(0, count) }, (_, i) => {
     const kg = step * (i + 1);
     return goal({
       id: `checkpoint-${kg}`,
-      title: `Under ${formatOneDecimal(startWeightKg - kg)} kg`,
+      title: `Under ${formatBodyWeight(startWeightKg - kg, unit)}`,
       points: POINTS.milestone.checkpoint,
       have: Math.min(lost, kg),
       need: kg,
-      detail: `${formatOneDecimal(Math.min(lost, kg))} of ${kg} kg lost`,
+      detail: `${formatWeightProgress(Math.min(lost, kg), kg, unit)} lost`,
       tone: 'training',
       icon: 'scale',
     });
@@ -73,6 +81,7 @@ export function milestones(data: QuestData, today: IsoDate): GoalSet {
   const towardsGoal = latest ? Math.max(0, round1(startWeightKg - latest.kg)) : 0;
   const m = POINTS.milestone;
   const t = TARGETS.milestone;
+  const { bodyWeight, distance } = data.settings.units;
   return goalSet(
     'milestone',
     [
@@ -82,7 +91,7 @@ export function milestones(data: QuestData, today: IsoDate): GoalSet {
         points: m.first5k,
         have: Math.min(longest, 5),
         need: 5,
-        detail: `Best so far ${formatOneDecimal(longest)} km`,
+        detail: `Best so far ${formatDistance(longest, distance)}`,
         tone: 'training',
         icon: 'flag',
       }),
@@ -92,17 +101,17 @@ export function milestones(data: QuestData, today: IsoDate): GoalSet {
         points: m.first10k,
         have: Math.min(longest, 10),
         need: 10,
-        detail: `Best so far ${formatOneDecimal(longest)} km`,
+        detail: `Best so far ${formatDistance(longest, distance)}`,
         tone: 'training',
         icon: 'flag',
       }),
       goal({
         id: 'lose-5kg',
-        title: `Lose ${t.lossKg} kg`,
+        title: `Lose ${formatWeightTarget(t.lossKg, bodyWeight)}`,
         points: m.lose5kg,
         have: Math.min(lost, t.lossKg),
         need: t.lossKg,
-        detail: `${formatOneDecimal(lost)} of ${t.lossKg} kg`,
+        detail: formatWeightProgress(lost, t.lossKg, bodyWeight),
         tone: 'training',
         icon: 'scale',
       }),
@@ -119,12 +128,12 @@ export function milestones(data: QuestData, today: IsoDate): GoalSet {
       }),
       goal({
         id: 'goal-weight',
-        title: `Reach ${formatOneDecimal(goalWeightKg)} kg goal weight`,
+        title: `Reach ${formatBodyWeight(goalWeightKg, bodyWeight)} goal weight`,
         points: m.goalWeight,
         have: lightest <= goalWeightKg ? toGoal : Math.min(towardsGoal, toGoal),
         need: toGoal,
         detail: latest
-          ? `${formatOneDecimal(Math.max(0, latest.kg - goalWeightKg))} kg to go`
+          ? `${formatWeightChange(Math.max(0, latest.kg - goalWeightKg), bodyWeight)} to go`
           : 'Weigh in to start',
         tone: 'training',
         icon: 'scale',

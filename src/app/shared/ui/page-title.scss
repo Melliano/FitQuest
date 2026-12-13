@@ -1,5 +1,8 @@
 .page-title {
   padding: var(--space-3) var(--space-4) var(--space-3);
+
+  /* Opaque, so the screen sliding in covers the old screen's title. */
+  background: var(--paper);
 }
 
 .top {

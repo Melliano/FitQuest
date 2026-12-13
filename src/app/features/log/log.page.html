@@ -1,5 +1,12 @@
 <ion-header class="ion-no-border">
-  <app-page-title title="Log a mission" account />
+  @if (back; as back) {
+    <ion-toolbar>
+      <ion-buttons slot="start">
+        <ion-back-button [defaultHref]="back.href" [text]="back.text" />
+      </ion-buttons>
+    </ion-toolbar>
+  }
+  <app-page-title title="Log a mission" [account]="!back" />
 </ion-header>
 
 <ion-content>
@@ -11,14 +18,14 @@
         <div class="pair">
           <ion-input
             class="number"
-            label="Distance (km)"
+            [label]="$distanceLabel()"
             labelPlacement="stacked"
             fill="outline"
             mode="md"
             type="number"
             inputmode="decimal"
             placeholder="5.2"
-            formControlName="distanceKm"
+            formControlName="distance"
           />
           <ion-input
             class="number"
@@ -49,14 +56,14 @@
       @case ('weigh-in') {
         <ion-input
           class="number"
-          label="Weight (kg)"
+          [label]="$weightLabel()"
           labelPlacement="stacked"
           fill="outline"
           mode="md"
           type="number"
           inputmode="decimal"
           placeholder="84.6"
-          formControlName="kg"
+          formControlName="weight"
         />
       }
       @case ('lift') {

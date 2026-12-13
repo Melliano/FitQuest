@@ -5,6 +5,7 @@ import {
   aSet,
   calories,
   day,
+  inImperial,
   TODAY,
   weighIn,
 } from '../../../testing/builders/quest';
@@ -229,6 +230,26 @@ describe('points rules', () => {
       const loss = goal(monthlyGoals(data, TODAY, TODAY), 'weight-loss');
 
       expect(loss).toMatchObject({ have: 1.4, isDone: false, detail: '1.4 of 2 kg' });
+    });
+
+    it('shows distances and weight loss in the units chosen in Settings', () => {
+      const data = inImperial(
+        aQuest({
+          workouts: [aRun('2026-12-12', 5.2)],
+          weighIns: [weighIn('2026-11-28', 86), weighIn('2026-12-12', 84.6)],
+        }),
+      );
+
+      expect(goal(dailyGoals(data, TODAY, TODAY), 'session').title).toBe('Run day · 3.2 mi');
+      expect(goal(weeklyGoals(data, TODAY, TODAY), 'runs')).toMatchObject({
+        title: '3 runs, 9.3 mi in total',
+        detail: '1 of 3 runs · 3.2 of 9.3 mi',
+      });
+      expect(goal(monthlyGoals(data, TODAY, TODAY), 'runs').title).toBe('Run 12 times, 37.3 mi');
+      expect(goal(monthlyGoals(data, TODAY, TODAY), 'weight-loss')).toMatchObject({
+        title: 'Lose 4.4 lb this month',
+        detail: '3.1 of 4.4 lb',
+      });
     });
 
     it('needs calories logged on every day of the month', () => {

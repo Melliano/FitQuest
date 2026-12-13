@@ -9,6 +9,7 @@ import {
 } from '@angular/forms';
 import {
   AlertController,
+  IonBackButton,
   IonButton,
   IonButtons,
   IonContent,
@@ -25,6 +26,7 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 import { addOutline, trashOutline } from 'ionicons/icons';
+import { backLink } from '@core/layout/back-link';
 import type { EntryId } from '@core/models/quest.models';
 import { ToastService } from '@core/error/toast.service';
 import { QuestStore } from '@core/quest/quest.store';
@@ -44,6 +46,7 @@ type Sheet = { readonly mode: 'new' } | { readonly mode: 'edit'; readonly id: En
 @Component({
   selector: 'app-rewards-page',
   imports: [
+    IonBackButton,
     IonHeader,
     IonContent,
     IonIcon,
@@ -69,6 +72,9 @@ export class RewardsPage {
   private readonly store = inject(QuestStore);
   private readonly toasts = inject(ToastService);
   private readonly alerts = inject(AlertController);
+
+  /** Set when opened from another screen (Today, Settings); undefined at the top of the tab. */
+  protected readonly back = backLink();
 
   protected readonly icons = { add: addOutline, delete: trashOutline } as const;
 

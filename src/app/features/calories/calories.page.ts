@@ -6,7 +6,16 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { IonButton, IonContent, IonHeader, IonInput } from '@ionic/angular';
+import {
+  IonBackButton,
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonInput,
+  IonToolbar,
+} from '@ionic/angular';
+import { backLink } from '@core/layout/back-link';
 import { ToastService } from '@core/error/toast.service';
 import { ClockService } from '@core/platform/clock.service';
 import { POINTS } from '@core/quest/rules';
@@ -24,6 +33,9 @@ const required: ValidatorFn = (control) => Validators.required(control);
 @Component({
   selector: 'app-calories-page',
   imports: [
+    IonBackButton,
+    IonButtons,
+    IonToolbar,
     IonHeader,
     IonContent,
     IonInput,
@@ -40,6 +52,9 @@ export class CaloriesPage {
   private readonly store = inject(QuestStore);
   private readonly clock = inject(ClockService);
   private readonly toasts = inject(ToastService);
+
+  /** Set when opened from Today; undefined at the top of the tab. */
+  protected readonly back = backLink();
 
   protected readonly $vm = computed(() => toCaloriesVm(this.store.$data(), this.store.$today()));
   protected readonly kcal = new FormControl<number | null>(null, [

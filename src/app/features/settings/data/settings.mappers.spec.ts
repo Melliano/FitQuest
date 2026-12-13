@@ -23,10 +23,10 @@ describe('settings mappers', () => {
     });
 
     expect(toSettingsVm(data).links.map((l) => [l.label, l.value, l.link])).toEqual([
-      ['Weight goal', '80.0 kg by 31 Mar', '/goals/weight/goal'],
+      ['Weight goal', '80.0 kg by 31 Mar', '/settings/weight-goal'],
       ['Weekly plan', '3 lifts · 3 runs · 1 rest', '/today'],
-      ['Treats and prices', '5 treats', '/rewards'],
-      ['My lifts', '12 exercises', '/goals/lifts'],
+      ['Treats and prices', '5 treats', '/settings/rewards'],
+      ['My lifts', '12 exercises', '/settings/lifts'],
     ]);
   });
 
