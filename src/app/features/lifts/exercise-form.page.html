@@ -1,7 +1,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/goals/lifts" text="My lifts" />
+      <ion-back-button [defaultHref]="back?.href" [text]="$exercise()?.name ?? back?.text" />
     </ion-buttons>
   </ion-toolbar>
   <app-page-title [title]="$exercise() ? 'Edit exercise' : 'New exercise'" />

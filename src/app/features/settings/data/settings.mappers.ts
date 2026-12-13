@@ -74,18 +74,22 @@ export function toSettingsVm(data: QuestData): SettingsVm {
           aim.by === 'date'
             ? `${goal} by ${formatDayMonth(aim.date)}`
             : `${goal} at ${aim.kgPerWeek} kg a week`,
-        link: '/goals/weight/goal',
+        link: '/settings/weight-goal',
       },
       {
         label: 'Weekly plan',
         value: `${sessions.length - runs - rests} lifts · ${runs} runs · ${rests} rest`,
         link: '/today',
       },
-      { label: 'Treats and prices', value: `${data.treats.length} treats`, link: '/rewards' },
+      {
+        label: 'Treats and prices',
+        value: `${data.treats.length} treats`,
+        link: '/settings/rewards',
+      },
       {
         label: 'My lifts',
         value: `${formatNumber(exercises)} ${exercises === 1 ? 'exercise' : 'exercises'}`,
-        link: '/goals/lifts',
+        link: '/settings/lifts',
       },
     ],
   };

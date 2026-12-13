@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { map } from 'rxjs';
 import {
+  IonBackButton,
   IonButton,
   IonButtons,
   IonContent,
@@ -12,6 +13,7 @@ import {
   IonModal,
   IonTitle,
   IonToolbar,
+  NavController,
 } from '@ionic/angular';
 import {
   barbellOutline,
@@ -21,6 +23,7 @@ import {
   scaleOutline,
   walkOutline,
 } from 'ionicons/icons';
+import { backLink } from '@core/layout/back-link';
 import type { Effort } from '@core/models/quest.models';
 import { ToastService } from '@core/error/toast.service';
 import { QuestStore } from '@core/quest/quest.store';
@@ -76,6 +79,7 @@ const EFFORTS: readonly (SegmentOption & { readonly id: Effort })[] = [
 @Component({
   selector: 'app-log-page',
   imports: [
+    IonBackButton,
     IonHeader,
     IonContent,
     IonInput,
@@ -98,6 +102,10 @@ export class LogPage {
   private readonly store = inject(QuestStore);
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly nav = inject(NavController);
+
+  /** Set when opened from Today; undefined at the top of the tab. */
+  protected readonly back = backLink();
 
   protected readonly options = OPTIONS;
   protected readonly efforts = EFFORTS;
@@ -213,6 +221,11 @@ export class LogPage {
       earned.total > 0 ? `Mission complete · ${formatPoints(earned.total)} pts` : 'Saved',
       'success',
     );
-    await this.router.navigateByUrl('/today');
+    if (this.back) {
+      // Opened from a mission on Today: go straight back to it.
+      await this.nav.navigateBack(this.back.href);
+    } else {
+      await this.router.navigateByUrl('/today');
+    }
   }
 }

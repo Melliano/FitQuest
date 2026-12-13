@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonToolbar } from '@ionic/angular';
+import { backLink } from '@core/layout/back-link';
 import { QuestStore } from '@core/quest/quest.store';
 import { PageTitle } from '@shared/ui/page-title';
 import { toWeightWeeksVm } from './data/weight-weeks.mappers';
@@ -13,6 +14,8 @@ import { toWeightWeeksVm } from './data/weight-weeks.mappers';
 })
 export class WeightWeeksPage {
   private readonly store = inject(QuestStore);
+
+  protected readonly back = backLink();
 
   protected readonly $vm = computed(() => toWeightWeeksVm(this.store.$data(), this.store.$today()));
 }

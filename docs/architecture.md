@@ -360,6 +360,24 @@ A component goes in `shared/ui` only if it:
 
 ---
 
+### Navigation: Back goes straight to where you came from
+
+- **Tapping inside a screen pushes the next screen onto the current tab.** Only the tab bar switches
+  tabs, and tapping the current tab returns to its top. So Back, and swiping back, always return
+  straight to the screen something was opened from, even when it's another feature's screen.
+- `app.routes.ts` mounts a pushed screen under every screen that opens it (`/today/weight`,
+  `/goals/weight`, `/settings/weight-goal`…) with `pushed(path, backText, loadChildren)`, which names
+  the origin in route data. Deeper screens name their parent in their own routes file
+  (`data: { backText: 'Weight' }`).
+- A page reads it with `protected readonly back = backLink();` (`core/layout/back-link.ts`): the parent
+  URL and the origin's name, or `undefined` at the top of a tab. Its header shows
+  `<ion-back-button [defaultHref]="back?.href" [text]="back?.text" />` in an `ion-toolbar` above the
+  page title. Tab screens that can also be pushed show that toolbar only `@if (back)`, and hide the
+  Settings icon then.
+- Links inside a screen are relative (`routerLink="weight"`) or start with its own tab
+  (`/today/calories`), never another tab's URL. After saving, a pushed screen goes back with
+  `NavController.navigateBack(back.href)`.
+
 ## 6. Styling and theming
 
 Every visual value in the app comes from the design system. If a screen looks wrong, we fix it by

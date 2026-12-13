@@ -6,7 +6,17 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { AlertController, IonButton, IonContent, IonHeader, IonInput } from '@ionic/angular';
+import {
+  AlertController,
+  IonBackButton,
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonInput,
+  IonToolbar,
+} from '@ionic/angular';
+import { backLink } from '@core/layout/back-link';
 import { ToastService } from '@core/error/toast.service';
 import { QuestStore } from '@core/quest/quest.store';
 import { PageTitle } from '@shared/ui/page-title';
@@ -21,7 +31,18 @@ const required: ValidatorFn = (control) => Validators.required(control);
 /** Rewards: treats you set yourself, bought with the points you earn. */
 @Component({
   selector: 'app-rewards-page',
-  imports: [IonHeader, IonContent, IonInput, IonButton, ReactiveFormsModule, PageTitle, TreatRow],
+  imports: [
+    IonBackButton,
+    IonButtons,
+    IonToolbar,
+    IonHeader,
+    IonContent,
+    IonInput,
+    IonButton,
+    ReactiveFormsModule,
+    PageTitle,
+    TreatRow,
+  ],
   templateUrl: './rewards.page.html',
   styleUrl: './rewards.page.scss',
 })
@@ -29,6 +50,9 @@ export class RewardsPage {
   private readonly store = inject(QuestStore);
   private readonly toasts = inject(ToastService);
   private readonly alerts = inject(AlertController);
+
+  /** Set when opened from another screen (Today, Settings); undefined at the top of the tab. */
+  protected readonly back = backLink();
 
   protected readonly $vm = computed(() =>
     toRewardsVm(this.store.$data(), this.store.$summary().balance),

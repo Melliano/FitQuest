@@ -23,9 +23,9 @@ describe('toTodayVm', () => {
     const today = vm(aQuest({ weighIns: [weighIn('2026-12-12', 84.4)] }));
 
     expect(today.missions.map((m) => [m.id, m.link])).toEqual([
-      ['session', '/log'],
-      ['log-calories', '/log'],
-      ['within-calories', '/calories'],
+      ['session', '/today/log'],
+      ['log-calories', '/today/log'],
+      ['within-calories', '/today/calories'],
       ['weigh-in', undefined],
     ]);
     expect(today.weight?.trend).toBe('84.4 kg');
@@ -37,7 +37,7 @@ describe('toTodayVm', () => {
 
     expect(today.missions.find((m) => m.id === 'within-calories')).toMatchObject({
       detail: '350 kcal over',
-      link: '/calories',
+      link: '/today/calories',
     });
   });
 

@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonToolbar } from '@ionic/angular';
+import { backLink } from '@core/layout/back-link';
 import { QuestStore } from '@core/quest/quest.store';
 import { LineChart } from '@shared/ui/line-chart';
 import { PageTitle } from '@shared/ui/page-title';
@@ -31,6 +32,8 @@ import type { HistoryRange } from './data/lifts.models';
 })
 export class ExerciseHistoryPage {
   private readonly store = inject(QuestStore);
+
+  protected readonly back = backLink();
 
   readonly id = input.required<string>();
 
