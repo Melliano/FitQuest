@@ -26,7 +26,7 @@ import {
 } from './data/settings.mappers';
 import { BackupCard } from './ui/backup-card';
 
-/** Settings: units, appearance, links to the goals and plan, and backups. */
+/** Settings: units, appearance, links to the goals and plan, backups and starting again. */
 @Component({
   selector: 'app-settings-page',
   imports: [
@@ -83,6 +83,26 @@ export class SettingsPage {
       default:
         assertNever(result);
     }
+  }
+
+  protected async startAgain(): Promise<void> {
+    const alert = await this.alerts.create({
+      header: 'Delete everything?',
+      message:
+        'Every logged day, weigh-in, lift, point and treat on this phone goes, and FitQuest starts ' +
+        "again like a new install. This can't be undone, so back up first if you might want it.",
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Delete everything', role: 'destructive' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    if (role !== 'destructive') {
+      return;
+    }
+    this.store.startAgain();
+    await this.toasts.show('Everything deleted. Fresh start!', 'success');
   }
 
   protected async restore(file: File): Promise<void> {

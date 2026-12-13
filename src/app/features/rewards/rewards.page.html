@@ -62,51 +62,11 @@
 
 <ion-modal [isOpen]="$sheet() !== undefined" (didDismiss)="closeSheet()">
   <ng-template>
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-button (click)="closeSheet()">Cancel</ion-button>
-        </ion-buttons>
-        <ion-title>{{ $sheetTitle() }}</ion-title>
-        <ion-buttons slot="end">
-          <ion-button [strong]="true" (click)="save()">Save</ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content>
-      <form class="sheet" [formGroup]="form" (ngSubmit)="save()">
-        <ion-input
-          label="What's the treat?"
-          labelPlacement="stacked"
-          fill="outline"
-          mode="md"
-          placeholder="New headphones"
-          formControlName="title"
-          errorText="Give the treat a name."
-        />
-        <ion-input
-          label="Price in points"
-          labelPlacement="stacked"
-          fill="outline"
-          mode="md"
-          type="number"
-          inputmode="numeric"
-          placeholder="5000"
-          formControlName="cost"
-          errorText="Set a price of at least 1 point."
-        />
-        <p class="text-caption muted">{{ $costHint() }}</p>
-        @if ($isEditing()) {
-          <p class="text-small muted">
-            A new price counts from now on. Past cash-ins keep the price you paid.
-          </p>
-          <ion-button fill="outline" color="danger" expand="block" (click)="deleteFromSheet()">
-            <ion-icon slot="start" [icon]="icons.delete" aria-hidden="true" />
-            Delete treat
-          </ion-button>
-        }
-        <button type="submit" hidden></button>
-      </form>
-    </ion-content>
+    <app-treat-form
+      [treat]="$editing()"
+      (save)="save($event)"
+      (dismiss)="closeSheet()"
+      (remove)="deleteFromSheet()"
+    />
   </ng-template>
 </ion-modal>

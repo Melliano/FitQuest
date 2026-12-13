@@ -1,0 +1,8 @@
+<button
+  type="button"
+  class="pill text-small strong"
+  [class.food]="tone() === 'food'"
+  (click)="pressed.emit()"
+>
+  {{ label() }}
+</button>

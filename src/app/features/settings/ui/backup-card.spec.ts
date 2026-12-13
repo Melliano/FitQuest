@@ -20,6 +20,16 @@ describe('BackupCard', () => {
     expect(backup).toHaveBeenCalledOnce();
   });
 
+  it('asks to start again', async () => {
+    const { fixture, root } = await setup();
+    const startAgain = vi.fn();
+    fixture.componentInstance.startAgain.subscribe(startAgain);
+
+    getButton(root, 'Start again').click();
+
+    expect(startAgain).toHaveBeenCalledOnce();
+  });
+
   it('hands over the file picked to restore from', async () => {
     const { fixture, root } = await setup();
     const restore = vi.fn<(file: File) => void>();

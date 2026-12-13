@@ -16,9 +16,12 @@
       <div class="spread text-small strong muted">
         <span id="days-title">Last 7 days</span>
         @if (vm.missed; as missed) {
-          <button type="button" class="missed text-small strong" (click)="pickDay(missed.first)">
-            {{ missed.label }}
-          </button>
+          <app-pill-button
+            class="missed"
+            tone="food"
+            [label]="missed.label"
+            (pressed)="pickDay(missed.first)"
+          />
         } @else {
           <span>Tap a day to change it</span>
         }
