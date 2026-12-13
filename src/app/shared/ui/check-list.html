@@ -1,0 +1,13 @@
+<fieldset class="card list">
+  <legend class="head">
+    <span class="text-title">{{ title() }}</span>
+    <span class="text-small muted">{{ note() }}</span>
+  </legend>
+  @for (item of items(); track item.id) {
+    <label class="item">
+      <input type="checkbox" [checked]="item.checked" (change)="toggled.emit(item.id)" />
+      <span class="text-body strong name" [class.muted]="!item.checked">{{ item.label }}</span>
+      <span class="text-small muted">{{ item.detail }}</span>
+    </label>
+  }
+</fieldset>
