@@ -40,6 +40,9 @@ export function toMissionVm(goal: GoalProgress): GoalRowVm {
  * Weight for the weigh-in, and Calories for staying within the goal (done or not).
  */
 function missionLink(goal: GoalProgress): string | undefined {
+  if (isRestDay(goal)) {
+    return undefined;
+  }
   if (goal.id === 'within-calories') {
     return '/today/calories';
   }
@@ -57,8 +60,13 @@ function missionLink(goal: GoalProgress): string | undefined {
   }
 }
 
+/** Today's planned rest day: tapped to mark it rested (or tapped again to undo). */
+function isRestDay(goal: GoalProgress): boolean {
+  return goal.id === 'session' && goal.icon === 'rest';
+}
+
 function toTodayMission(goal: GoalProgress): MissionVm {
-  return { ...toMissionVm(goal), link: missionLink(goal) };
+  return { ...toMissionVm(goal), link: missionLink(goal), isRestToggle: isRestDay(goal) };
 }
 
 function doneCount(set: GoalSet): number {

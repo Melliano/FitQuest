@@ -106,10 +106,18 @@ describe('points rules', () => {
       expect(dailyGoals(aQuest(), TODAY, TODAY).goals.map((g) => g.id)).not.toContain('new-best');
     });
 
-    it('treats the rest day as done', () => {
+    it('leaves a rest day undone until it is marked as rested', () => {
       const session = goal(dailyGoals(aQuest(), day('2026-12-13'), TODAY), 'session');
 
-      expect(session).toMatchObject({ isDone: true, points: 0, title: 'Rest day' });
+      expect(session).toMatchObject({ isDone: false, points: 0, title: 'Rest day' });
+    });
+
+    it('counts a rest day once it is marked as rested', () => {
+      const data = aQuest({ restDays: [day('2026-12-13')] });
+
+      const session = goal(dailyGoals(data, day('2026-12-13'), TODAY), 'session');
+
+      expect(session).toMatchObject({ isDone: true, detail: 'Recovery counts too' });
     });
 
     it("keeps today's calorie goal pending until midnight", () => {

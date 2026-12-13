@@ -148,6 +148,26 @@ describe('QuestStore', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
+  it('marks today as rested when the plan makes it a rest day', async () => {
+    const data = aQuest();
+    const store = await setup(
+      aQuest({ settings: { ...data.settings, plan: { ...data.settings.plan, sat: 'rest' } } }),
+    );
+
+    store.toggleRestToday();
+
+    expect(store.$data().restDays).toEqual([TODAY]);
+    expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
+  });
+
+  it('saves nothing when today is not a rest day', async () => {
+    const store = await setup();
+
+    store.toggleRestToday();
+
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
   it('saves a new exercise and returns its id', async () => {
     const store = await setup();
 

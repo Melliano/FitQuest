@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { QuestData } from '@core/models/quest.models';
 import { parseIsoDate } from '@shared/util/dates';
 import { DEFAULT_EXERCISES, DEFAULT_SETTINGS, toEntryId } from './defaults';
+import { isPlannedRest } from './rest';
 
 /**
  * The shape FitQuest saves in local storage, checked when it's read back (§7.3). Bump `version`
@@ -11,8 +12,9 @@ import { DEFAULT_EXERCISES, DEFAULT_SETTINGS, toEntryId } from './defaults';
  * - 2: adds `settings.pastPlans`, so changing the plan doesn't change past points.
  * - 3: adds the exercise list, sets on lifting sessions, and settings for units, theme, reminders
  *   and how the weight goal is aimed at.
+ * - 4: adds `restDays`: a planned rest day only counts once it's marked as rested.
  */
-export const STORAGE_VERSION = 3;
+export const STORAGE_VERSION = 4;
 
 const isoDate = z.string().transform((value, ctx) => {
   const day = parseIsoDate(value);
@@ -99,7 +101,7 @@ const settings = settingsV2.extend({
   reminders: z.object({ weighIn: z.boolean(), calories: z.boolean(), liftDay: z.boolean() }),
 });
 
-const questData = z.object({
+const questDataV3 = z.object({
   settings,
   exercises: z.array(exercise),
   workouts: z.array(workout),
@@ -117,15 +119,29 @@ const questData = z.object({
   ),
 });
 
-const questDataV2 = questData
+const questData = questDataV3.extend({ restDays: z.array(isoDate) });
+
+const questDataV2 = questDataV3
   .omit({ exercises: true })
   .extend({ settings: settingsV2, workouts: z.array(workoutV2) });
 const questDataV1 = questDataV2.extend({ settings: settingsV1 });
 
 type QuestDataV2 = z.infer<typeof questDataV2>;
 
+/**
+ * Version 3 → 4: before, every planned rest day counted by itself. A rest day with calories logged
+ * could have earned the daily bonus, so those are marked as rested and their points don't move.
+ */
+function fromV3(data: Omit<QuestData, 'restDays'>): QuestData {
+  const withoutRest: QuestData = { ...data, restDays: [] };
+  const restDays = [...new Set(data.calories.map((c) => c.date))]
+    .filter((day) => isPlannedRest(withoutRest, day))
+    .sort();
+  return { ...withoutRest, restDays };
+}
+
 /** Version 2 → 3: the starter exercise list, no sets on old sessions, default settings. */
-function fromV2(data: QuestDataV2): QuestData {
+function fromV2(data: QuestDataV2): Omit<QuestData, 'restDays'> {
   const { weightGoalAim, units, theme, reminders } = DEFAULT_SETTINGS;
   return {
     ...data,
@@ -137,14 +153,18 @@ function fromV2(data: QuestDataV2): QuestData {
 
 const storedQuest = z.union([
   z.object({ version: z.literal(STORAGE_VERSION), data: questData }),
+  z.object({ version: z.literal(3), data: questDataV3 }).transform(({ data }) => ({
+    version: STORAGE_VERSION,
+    data: fromV3(data),
+  })),
   z.object({ version: z.literal(2), data: questDataV2 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV2(data),
+    data: fromV3(fromV2(data)),
   })),
   // Version 1 had no plan history: everything so far used the current plan.
   z.object({ version: z.literal(1), data: questDataV1 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV2({ ...data, settings: { ...data.settings, pastPlans: [] } }),
+    data: fromV3(fromV2({ ...data, settings: { ...data.settings, pastPlans: [] } })),
   })),
 ]);
 

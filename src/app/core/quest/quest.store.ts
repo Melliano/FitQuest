@@ -18,6 +18,7 @@ import { addExercise, archiveExercise, changeSettings, updateExercise } from './
 import { changePlan } from './plan';
 import { removeTreat, restoreTreat, updateTreat, type TreatDraft } from './treats';
 import { previewPoints } from './preview';
+import { toggleRestDay } from './rest';
 import { pointsSummary } from './totals';
 import { QuestRepository } from './quest.repository';
 
@@ -85,6 +86,15 @@ export class QuestStore {
   /** Puts back a treat that was just deleted (Undo). */
   restoreTreat(treat: Treat): void {
     this.commit(restoreTreat(this.$data(), treat));
+  }
+
+  /** Marks today as rested when the plan makes it a rest day, or takes the mark off. */
+  toggleRestToday(): void {
+    const data = this.$data();
+    const changed = toggleRestDay(data, this.$today());
+    if (changed !== data) {
+      this.commit(changed);
+    }
   }
 
   /** Uses `plan` from today on. Past days keep the plan they had, and their points. */

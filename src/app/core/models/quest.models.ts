@@ -147,6 +147,8 @@ export interface QuestData {
   readonly weighIns: readonly WeighIn[];
   readonly treats: readonly Treat[];
   readonly redemptions: readonly Redemption[];
+  /** Planned rest days the person marked as rested. A rest day only counts once it's marked. */
+  readonly restDays: readonly IsoDate[];
 }
 
 /** Something the person logs from the Log or Calories screen, before it's saved. */
