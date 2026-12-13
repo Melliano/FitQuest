@@ -1,4 +1,15 @@
-import { formatBodyWeight, formatDistance, formatLift, liftFromUnit, liftToUnit } from './units';
+import {
+  bodyWeightFromInput,
+  bodyWeightInputUnit,
+  bodyWeightToInput,
+  formatBodyWeight,
+  formatDistance,
+  formatLift,
+  formatLiftNumber,
+  formatWeightChange,
+  liftFromUnit,
+  liftToUnit,
+} from './units';
 
 describe('units', () => {
   it.each([
@@ -26,5 +37,18 @@ describe('units', () => {
   it('shows distance in km or miles', () => {
     expect(formatDistance(5.2, 'km')).toBe('5.2 km');
     expect(formatDistance(5.2, 'mi')).toBe('3.2 mi');
+  });
+
+  it('types and shows body weight in kg, or pounds for stones', () => {
+    expect(bodyWeightInputUnit('st')).toBe('lb');
+    expect(bodyWeightToInput(84.6, 'st')).toBe(186.5);
+    expect(bodyWeightFromInput(186.5, 'lb')).toBe(84.6);
+    expect(bodyWeightFromInput(84.64, 'kg')).toBe(84.6);
+    expect(formatWeightChange(0.4, 'st')).toBe('0.9 lb');
+  });
+
+  it('shows a lift weight without its unit', () => {
+    expect(formatLiftNumber(91.84, 'kg')).toBe('91.8');
+    expect(formatLiftNumber(91.8, 'lb')).toBe('202');
   });
 });

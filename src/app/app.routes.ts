@@ -13,6 +13,7 @@ export const routes: Routes = [
         children: [
           { path: '', loadChildren: () => import('./features/goals/goals.routes') },
           { path: 'lifts', loadChildren: () => import('./features/lifts/lifts.routes') },
+          { path: 'weight', loadChildren: () => import('./features/weight/weight.routes') },
         ],
       },
       { path: 'rewards', loadChildren: () => import('./features/rewards/rewards.routes') },

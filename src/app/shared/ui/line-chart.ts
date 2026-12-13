@@ -12,4 +12,5 @@ export class LineChart {
   readonly chart = input.required<LineChartVm>();
 
   protected readonly viewBox = `0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`;
+  protected readonly width = CHART_WIDTH;
 }

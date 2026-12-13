@@ -7,6 +7,9 @@
       }
     </div>
     <svg [attr.viewBox]="viewBox" role="img" [attr.aria-label]="vm.label">
+      @if (vm.goal; as goal) {
+        <line class="goal" x1="0" [attr.x2]="width" [attr.y1]="goal.y" [attr.y2]="goal.y" />
+      }
       <polyline class="line" [attr.points]="vm.line" />
       @for (dot of vm.dots; track $index) {
         <circle
@@ -23,4 +26,9 @@
     <span>{{ vm.xLabels[0] }}</span>
     <span>{{ vm.xLabels[1] }}</span>
   </figcaption>
+  @if (vm.goal; as goal) {
+    <span class="legend text-tiny muted"
+      ><span class="dash" aria-hidden="true"></span>{{ goal.label }}</span
+    >
+  }
 </figure>
