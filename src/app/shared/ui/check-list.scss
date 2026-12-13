@@ -1,0 +1,42 @@
+@use 'theme/focus';
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.head {
+  display: flex;
+  float: left;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-tap);
+  cursor: pointer;
+}
+
+input {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  margin: 0;
+  accent-color: var(--quest);
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.name {
+  flex: 1;
+}
