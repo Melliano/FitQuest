@@ -1,0 +1,24 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="back" text="Back" />
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <div class="intro">
+      <h1 class="text-display">All set</h1>
+      <p class="text-body muted">Here’s your quest. Tap anything to change it.</p>
+    </div>
+
+    <app-value-list ariaLabel="Your answers" [rows]="$rows()" (pressed)="change($event)" />
+
+    <p class="text-caption muted">
+      Everything here can be changed later in Settings, Goals and Rewards.
+    </p>
+
+    <ion-button class="next" expand="block" (click)="start()">Start my first day</ion-button>
+  </div>
+</ion-content>
