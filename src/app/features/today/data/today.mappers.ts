@@ -36,12 +36,12 @@ export function toMissionVm(goal: GoalProgress): GoalRowVm {
 }
 
 /**
- * Where a mission leads: Log for sessions and calories, Weight for the weigh-in, and Calories for
- * staying within the goal (to see what's left today, done or not).
+ * Where a mission leads, pushed onto Today so Back returns here: Log for sessions and calories,
+ * Weight for the weigh-in, and Calories for staying within the goal (done or not).
  */
 function missionLink(goal: GoalProgress): string | undefined {
   if (goal.id === 'within-calories') {
-    return '/calories';
+    return '/today/calories';
   }
   if (goal.isDone) {
     return undefined;
@@ -49,9 +49,9 @@ function missionLink(goal: GoalProgress): string | undefined {
   switch (goal.id) {
     case 'session':
     case 'log-calories':
-      return '/log';
+      return '/today/log';
     case 'weigh-in':
-      return '/goals/weight';
+      return '/today/weight';
     default:
       return undefined;
   }

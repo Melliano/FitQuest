@@ -2,7 +2,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/goals" text="Goals" />
+      <ion-back-button [defaultHref]="back?.href" [text]="back?.text" />
     </ion-buttons>
   </ion-toolbar>
   <app-page-title title="My lifts" />

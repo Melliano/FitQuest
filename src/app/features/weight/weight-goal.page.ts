@@ -1,7 +1,6 @@
 import { Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { map } from 'rxjs';
 import {
   IonBackButton,
@@ -11,8 +10,10 @@ import {
   IonHeader,
   IonInput,
   IonToolbar,
+  NavController,
 } from '@ionic/angular';
 import { ToastService } from '@core/error/toast.service';
+import { backLink } from '@core/layout/back-link';
 import { QuestStore } from '@core/quest/quest.store';
 import { PageTitle } from '@shared/ui/page-title';
 import { SegmentedSwitch } from '@shared/ui/segmented-switch';
@@ -53,7 +54,9 @@ const AIMS: readonly (SegmentOption & { readonly id: AimBy })[] = [
 export class WeightGoalPage {
   private readonly store = inject(QuestStore);
   private readonly toasts = inject(ToastService);
-  private readonly router = inject(Router);
+  private readonly nav = inject(NavController);
+
+  protected readonly back = backLink();
 
   protected readonly aims = AIMS;
   protected readonly $unit = computed(() => this.store.$data().settings.units.bodyWeight);
@@ -110,6 +113,7 @@ export class WeightGoalPage {
     }
     this.store.changeSettings({ goalWeightKg: goal.goalKg, weightGoalAim: goal.aim });
     await this.toasts.show('Weight goal saved', 'success');
-    await this.router.navigateByUrl('/goals/weight');
+    // Straight back to where the goal was opened from: Weight, or Settings.
+    await this.nav.navigateBack(this.back?.href ?? '/goals/weight');
   }
 }

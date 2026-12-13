@@ -1,9 +1,3 @@
-/* Block, not the custom element's default inline: Ionic slides the header's non-toolbar children
-   with the page, and a transform does nothing on an inline box, so the old title stayed put. */
-:host {
-  display: block;
-}
-
 .page-title {
   padding: var(--space-3) var(--space-4) var(--space-3);
 

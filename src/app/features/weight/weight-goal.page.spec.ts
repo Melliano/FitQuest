@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
-import { provideIonicAngular } from '@ionic/angular';
+import { provideRouter } from '@angular/router';
+import { NavController, provideIonicAngular } from '@ionic/angular';
 import { createToastServiceMock, provideToastServiceMock } from '@core/error/toast.service.mock';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
 import { getButton, getByText } from '../../../testing/dom';
@@ -18,7 +18,9 @@ describe('WeightGoalPage', () => {
       ],
     });
     const fixture = TestBed.createComponent(WeightGoalPage);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const navigate = vi
+      .spyOn(TestBed.inject(NavController), 'navigateBack')
+      .mockResolvedValue(true);
     await fixture.whenStable();
     return { fixture, element: fixture.nativeElement as HTMLElement, store, navigate };
   }

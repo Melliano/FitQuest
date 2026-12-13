@@ -1,6 +1,13 @@
 @let vm = $vm();
 <ion-header class="ion-no-border">
-  <app-page-title title="Goals" [eyebrow]="vm.date" account />
+  @if (back; as back) {
+    <ion-toolbar>
+      <ion-buttons slot="start">
+        <ion-back-button [defaultHref]="back.href" [text]="back.text" />
+      </ion-buttons>
+    </ion-toolbar>
+  }
+  <app-page-title title="Goals" [eyebrow]="vm.date" [account]="!back" />
 </ion-header>
 
 <ion-content>
