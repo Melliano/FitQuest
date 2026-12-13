@@ -49,3 +49,13 @@
 .end {
   text-align: right;
 }
+
+.gear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-tap);
+  height: var(--size-tap);
+  color: var(--ink);
+  font-size: var(--size-icon);
+}

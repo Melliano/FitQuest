@@ -1,0 +1,115 @@
+import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import {
+  AlertController,
+  IonBackButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonToolbar,
+} from '@ionic/angular';
+import type { UnitSettings } from '@core/models/quest.models';
+import { ToastService } from '@core/error/toast.service';
+import { FileShareService } from '@core/platform/file-share.service';
+import { QuestStore } from '@core/quest/quest.store';
+import { PageTitle } from '@shared/ui/page-title';
+import { SegmentedSwitch } from '@shared/ui/segmented-switch';
+import { assertNever } from '@shared/util/assert-never';
+import {
+  BODY_WEIGHT_UNITS,
+  changeUnit,
+  DISTANCE_UNITS,
+  LIFT_UNITS,
+  parseTheme,
+  THEMES,
+  toSettingsVm,
+} from './data/settings.mappers';
+import { BackupCard } from './ui/backup-card';
+
+/** Settings: units, appearance, links to the goals and plan, and backups. */
+@Component({
+  selector: 'app-settings-page',
+  imports: [
+    IonHeader,
+    IonToolbar,
+    IonButtons,
+    IonBackButton,
+    IonContent,
+    RouterLink,
+    PageTitle,
+    SegmentedSwitch,
+    BackupCard,
+  ],
+  templateUrl: './settings.page.html',
+  styleUrl: './settings.page.scss',
+})
+export class SettingsPage {
+  private readonly store = inject(QuestStore);
+  private readonly toasts = inject(ToastService);
+  private readonly alerts = inject(AlertController);
+  private readonly files = inject(FileShareService);
+
+  protected readonly bodyWeightUnits = BODY_WEIGHT_UNITS;
+  protected readonly liftUnits = LIFT_UNITS;
+  protected readonly distanceUnits = DISTANCE_UNITS;
+  protected readonly themes = THEMES;
+  protected readonly $vm = computed(() => toSettingsVm(this.store.$data()));
+
+  protected chooseUnit(kind: keyof UnitSettings, id: string): void {
+    const units = this.store.$data().settings.units;
+    const next = changeUnit(units, kind, id);
+    if (next !== units) {
+      this.store.changeSettings({ units: next });
+    }
+  }
+
+  protected chooseTheme(id: string): void {
+    const theme = parseTheme(id);
+    if (theme) {
+      this.store.changeSettings({ theme });
+    }
+  }
+
+  protected async backup(): Promise<void> {
+    const { fileName, text } = this.store.exportBackup();
+    const result = await this.files.saveTextFile(fileName, text);
+    switch (result) {
+      case 'shared':
+      case 'downloaded':
+        await this.toasts.show('Backup saved', 'success');
+        return;
+      case 'cancelled':
+        return;
+      default:
+        assertNever(result);
+    }
+  }
+
+  protected async restore(file: File): Promise<void> {
+    const alert = await this.alerts.create({
+      header: 'Restore this backup?',
+      message: 'It replaces everything on this phone with the backup.',
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Restore', role: 'destructive' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    if (role !== 'destructive') {
+      return;
+    }
+    const text = await this.files.readTextFile(file);
+    const result = this.store.importBackup(text);
+    switch (result) {
+      case 'imported':
+        await this.toasts.show('Backup restored', 'success');
+        return;
+      case 'unreadable':
+        await this.toasts.show("That file isn't a FitQuest backup.", 'warning');
+        return;
+      default:
+        assertNever(result);
+    }
+  }
+}
