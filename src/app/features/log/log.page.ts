@@ -1,9 +1,18 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { map } from 'rxjs';
-import { IonButton, IonContent, IonHeader, IonInput } from '@ionic/angular';
+import {
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonInput,
+  IonModal,
+  IonTitle,
+  IonToolbar,
+} from '@ionic/angular';
 import {
   barbellOutline,
   bicycleOutline,
@@ -19,9 +28,31 @@ import { PageTitle } from '@shared/ui/page-title';
 import { SegmentedSwitch } from '@shared/ui/segmented-switch';
 import type { SegmentOption } from '@shared/ui/segmented-switch.models';
 import { formatPoints } from '@shared/util/format';
-import { fieldsFor, toDraft, toPointsPreviewVm } from './data/log.mappers';
+import {
+  addExercise,
+  addSet,
+  changeSet,
+  PICKER_FILTERS,
+  parsePickerFilter,
+  removeExercise,
+  startSession,
+  toExerciseCardVm,
+  toggleSet,
+  toLiftSets,
+  toPickerRows,
+  updateExerciseState,
+} from './data/lift-log.mappers';
+import type {
+  ExerciseCardVm,
+  ExerciseLogState,
+  PickerFilter,
+  SetChange,
+} from './data/lift-log.models';
+import { fieldsFor, liftSessionOf, toDraft, toPointsPreviewVm } from './data/log.mappers';
 import type { LogFormValue, LogOption } from './data/log.models';
 import { ActivityPicker } from './ui/activity-picker';
+import { ExerciseCard } from './ui/exercise-card';
+import { ExercisePicker } from './ui/exercise-picker';
 import type { ActivityOptionVm } from './ui/activity-picker.models';
 
 const OPTIONS: readonly (ActivityOptionVm & { readonly id: LogOption })[] = [
@@ -49,10 +80,16 @@ const EFFORTS: readonly (SegmentOption & { readonly id: Effort })[] = [
     IonContent,
     IonInput,
     IonButton,
+    IonButtons,
+    IonModal,
+    IonTitle,
+    IonToolbar,
     ReactiveFormsModule,
     PageTitle,
     ActivityPicker,
     SegmentedSwitch,
+    ExerciseCard,
+    ExercisePicker,
   ],
   templateUrl: './log.page.html',
   styleUrl: './log.page.scss',
@@ -80,9 +117,28 @@ export class LogPage {
     { initialValue: this.form.getRawValue() },
   );
 
+  protected readonly pickerFilters = PICKER_FILTERS;
+
+  /** The exercises on a lift day and their sets, as typed. Starts from the day's list. */
+  private readonly $liftState = signal<readonly ExerciseLogState[]>([]);
+  private readonly $pickerFilterState = signal<PickerFilter | undefined>(undefined);
+  private readonly $liftUnit = computed(() => this.store.$data().settings.units.lifts);
+
   protected readonly $option = computed(() => this.$value().option);
   protected readonly $fields = computed(() => fieldsFor(this.$option()));
-  protected readonly $draft = computed(() => toDraft(this.$value()));
+  protected readonly $cards = computed(() =>
+    this.$liftState()
+      .map((state) => toExerciseCardVm(this.store.$data(), state, this.$liftUnit()))
+      .filter((card): card is ExerciseCardVm => card !== undefined),
+  );
+  protected readonly $isPicking = computed(() => this.$pickerFilterState() !== undefined);
+  protected readonly $pickerFilter = computed(() => this.$pickerFilterState() ?? 'all');
+  protected readonly $pickerRows = computed(() =>
+    toPickerRows(this.store.$data(), this.$pickerFilter(), this.$liftState()),
+  );
+  protected readonly $draft = computed(() =>
+    toDraft(this.$value(), toLiftSets(this.$liftState(), this.$liftUnit())),
+  );
   protected readonly $preview = computed(() => {
     const draft = this.$draft();
     return draft ? toPointsPreviewVm(this.store.preview(draft)) : undefined;
@@ -92,7 +148,49 @@ export class LogPage {
     const option = OPTIONS.find((o) => o.id === id);
     if (option) {
       this.form.controls.option.setValue(option.id);
+      const session = liftSessionOf(option.id);
+      this.$liftState.set(session ? startSession(this.store.$data(), session) : []);
     }
+  }
+
+  protected changeSet(id: string, change: SetChange): void {
+    this.$liftState.update((states) =>
+      updateExerciseState(states, id, (state) => changeSet(state, change)),
+    );
+  }
+
+  protected tickSet(id: string, index: number): void {
+    this.$liftState.update((states) =>
+      updateExerciseState(states, id, (state) => toggleSet(state, index)),
+    );
+  }
+
+  protected addSet(id: string): void {
+    this.$liftState.update((states) => updateExerciseState(states, id, addSet));
+  }
+
+  protected removeExercise(id: string): void {
+    this.$liftState.update((states) => removeExercise(states, id));
+  }
+
+  protected openPicker(): void {
+    this.$pickerFilterState.set(liftSessionOf(this.$option()) ?? 'all');
+  }
+
+  protected closePicker(): void {
+    this.$pickerFilterState.set(undefined);
+  }
+
+  protected choosePickerFilter(id: string): void {
+    const filter = parsePickerFilter(id);
+    if (filter) {
+      this.$pickerFilterState.set(filter);
+    }
+  }
+
+  protected pickExercise(id: string): void {
+    this.$liftState.update((states) => addExercise(this.store.$data(), states, id));
+    this.closePicker();
   }
 
   protected chooseEffort(id: string): void {
@@ -110,6 +208,7 @@ export class LogPage {
     }
     const earned = this.store.log(draft);
     this.form.reset();
+    this.$liftState.set([]);
     await this.toasts.show(
       earned.total > 0 ? `Mission complete · ${formatPoints(earned.total)} pts` : 'Saved',
       'success',

@@ -68,4 +68,41 @@ describe('LogPage', () => {
     expect(toasts.show).toHaveBeenCalledWith('Mission complete · +60 pts', 'success');
     expect(navigate).toHaveBeenCalledWith('/today');
   });
+
+  it('lists the day’s exercises when a lift is picked', async () => {
+    const { fixture, element } = await setup();
+
+    getButton(element, 'Back & biceps').click();
+    await fixture.whenStable();
+
+    const names = [...element.querySelectorAll('app-exercise-card h3')].map((h) =>
+      h.textContent.trim(),
+    );
+    expect(names).toEqual(['Deadlift', 'Lat pulldown', 'Barbell row', 'Bicep curl']);
+  });
+
+  it('saves the ticked sets with the lift', async () => {
+    const { fixture, element, store } = await setup();
+    getButton(element, 'Chest & triceps').click();
+    await fixture.whenStable();
+    const bench = element.querySelector<HTMLElement>('[aria-label="Bench press"]');
+    const weight = bench?.querySelector<HTMLInputElement>('input[aria-label="Set 1 kg"]');
+    if (!bench || !weight) {
+      throw new Error('No bench press card');
+    }
+
+    weight.value = '70';
+    weight.dispatchEvent(new Event('change'));
+    getButton(bench, '✓').click();
+    await fixture.whenStable();
+    getButton(element, 'Complete mission').click();
+    await fixture.whenStable();
+
+    expect(store.log).toHaveBeenCalledExactlyOnceWith({
+      kind: 'lift',
+      session: 'chest-triceps',
+      effort: 'steady',
+      sets: [{ exerciseId: 'exercise-bench-press', kg: 70, reps: 8 }],
+    });
+  });
 });
