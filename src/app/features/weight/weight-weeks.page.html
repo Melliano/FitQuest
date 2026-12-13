@@ -1,0 +1,70 @@
+@let vm = $vm();
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/goals/weight" text="Weight" />
+    </ion-buttons>
+  </ion-toolbar>
+  <app-page-title title="Week by week" />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    @if (vm.bars.length > 0) {
+      <section class="card changes" aria-labelledby="changes-title">
+        <div class="spread">
+          <h2 id="changes-title" class="text-small strong muted">{{ vm.heading }}</h2>
+          @if (vm.averageChange; as average) {
+            <span class="text-small strong">{{ average }}</span>
+          }
+        </div>
+        <div class="bars">
+          @for (bar of vm.bars; track bar.key) {
+            <div class="bar">
+              <span class="text-tiny muted">{{ bar.value }}</span>
+              <span
+                class="fill"
+                [class.gain]="bar.isGain"
+                [class.now]="bar.isThisWeek"
+                [style.height.%]="bar.height"
+              ></span>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (vm.insight; as insight) {
+      <p class="insight text-small">{{ insight }}</p>
+    }
+
+    <section aria-label="Weeks">
+      <div class="row head text-tiny strong muted" aria-hidden="true">
+        <span>Week of</span>
+        <span>Average</span>
+        <span>Change</span>
+        <span>Calories</span>
+      </div>
+      <ul class="rows">
+        @for (row of vm.rows; track row.key) {
+          <li class="card row" [class.now]="row.isThisWeek">
+            <span class="cell">
+              <span class="text-body strong">{{ row.week }}</span>
+              <span class="text-tiny muted">{{ row.weighIns }}</span>
+            </span>
+            <span class="text-body strong value">{{ row.average }}</span>
+            <span class="text-body strong value change" [class.gain]="row.isGain">{{
+              row.change
+            }}</span>
+            <span class="cell">
+              <span class="text-body value">{{ row.kcal }}</span>
+              <span class="text-tiny muted">{{ row.within }}</span>
+            </span>
+          </li>
+        } @empty {
+          <li class="text-caption muted">No weigh-ins in the last 12 weeks yet.</li>
+        }
+      </ul>
+    </section>
+  </div>
+</ion-content>
