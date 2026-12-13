@@ -171,6 +171,10 @@ export interface QuestSetup {
   readonly exerciseIds: readonly EntryId[];
   /** The treats to keep from the starter list; the rest are dropped. */
   readonly treatIds: readonly EntryId[];
+  readonly liftUnit: LiftUnit;
+  readonly distanceUnit: DistanceUnit;
+  readonly theme: Theme;
+  readonly reminders: ReminderSettings;
 }
 
 /** Something the person logs from the Log or Calories screen, before it's saved. */

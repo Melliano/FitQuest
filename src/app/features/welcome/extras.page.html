@@ -1,0 +1,62 @@
+<ion-header class="ion-no-border">
+  <app-step-header
+    [step]="7"
+    [total]="total"
+    title="Last touches"
+    intro="Units, light or dark, and gentle nudges."
+    [backHref]="back"
+  />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <div class="field">
+      <span class="text-small strong muted">Lifts in</span>
+      <app-segmented-switch
+        ariaLabel="Lifts in"
+        [options]="liftUnits"
+        [value]="$draft().liftUnit"
+        (valueChange)="chooseLiftUnit($event)"
+      />
+    </div>
+
+    <div class="field">
+      <span class="text-small strong muted">Distance in</span>
+      <app-segmented-switch
+        ariaLabel="Distance in"
+        [options]="distanceUnits"
+        [value]="$draft().distanceUnit"
+        (valueChange)="chooseDistanceUnit($event)"
+      />
+    </div>
+
+    <div class="field">
+      <span class="text-small strong muted">Look</span>
+      <app-segmented-switch
+        ariaLabel="Look"
+        [options]="themes"
+        [value]="$draft().theme"
+        (valueChange)="chooseTheme($event)"
+      />
+    </div>
+
+    <div class="field">
+      <span class="text-small strong muted">Reminders</span>
+      <div class="card reminders">
+        @for (reminder of $reminders(); track reminder.kind) {
+          <app-reminder-row
+            [label]="reminder.label"
+            [detail]="reminder.detail"
+            [on]="reminder.on"
+            [time]="reminder.time"
+            (switched)="switchReminder(reminder.kind, $event)"
+            (timeChange)="retime(reminder.kind, $event)"
+          />
+        }
+      </div>
+      <p class="text-caption muted">Tap a time to change it. Reminders work in the iPhone app.</p>
+    </div>
+
+    <ion-button class="next" expand="block" (click)="finish()">Finish</ion-button>
+  </div>
+</ion-content>

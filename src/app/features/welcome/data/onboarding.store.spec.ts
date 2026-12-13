@@ -33,6 +33,10 @@ describe('OnboardingStore', () => {
       plan: emptyQuest().settings.plan,
       exerciseIds: emptyQuest().exercises.map((e) => e.id),
       treatIds: emptyQuest().treats.map((t) => t.id),
+      liftUnit: 'kg',
+      distanceUnit: 'km',
+      theme: 'system',
+      reminders: emptyQuest().settings.reminders,
     });
   });
 

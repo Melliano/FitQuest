@@ -22,7 +22,15 @@ import type {
 } from './welcome.models';
 
 /** The steps, in order: each path is under /welcome. */
-export const ONBOARDING_STEPS = ['', 'pace', 'calories', 'plan', 'lifts', 'treats'] as const;
+export const ONBOARDING_STEPS = [
+  '',
+  'pace',
+  'calories',
+  'plan',
+  'lifts',
+  'treats',
+  'extras',
+] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 /** "/welcome/pace": where a step lives. */
@@ -69,6 +77,10 @@ export function startDraft({ settings, exercises, treats }: QuestData): Onboardi
     plan: settings.plan,
     exerciseIds: exercises.filter((e) => !e.archived).map((e) => e.id),
     treatIds: treats.map((t) => t.id),
+    liftUnit: settings.units.lifts,
+    distanceUnit: settings.units.distance,
+    theme: settings.theme,
+    reminders: settings.reminders,
   };
 }
 
@@ -169,5 +181,9 @@ export function toSetup(draft: OnboardingDraft): QuestSetup | undefined {
     plan: draft.plan,
     exerciseIds: draft.exerciseIds,
     treatIds: draft.treatIds,
+    liftUnit: draft.liftUnit,
+    distanceUnit: draft.distanceUnit,
+    theme: draft.theme,
+    reminders: draft.reminders,
   };
 }

@@ -1,5 +1,5 @@
 import { aQuest, day } from '../../../../testing/builders/quest';
-import { changeUnit, parseTheme, toSettingsVm } from './settings.mappers';
+import { changeUnit, toSettingsVm } from './settings.mappers';
 
 describe('settings mappers', () => {
   it('shows the units with an example in each', () => {
@@ -35,7 +35,5 @@ describe('settings mappers', () => {
 
     expect(changeUnit(units, 'lifts', 'lb')).toEqual({ ...units, lifts: 'lb' });
     expect(changeUnit(units, 'distance', 'st')).toBe(units);
-    expect(parseTheme('dark')).toBe('dark');
-    expect(parseTheme('blue')).toBeUndefined();
   });
 });

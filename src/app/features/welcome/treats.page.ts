@@ -5,7 +5,7 @@ import { StepHeader } from '@shared/ui/step-header';
 import { OnboardingStore } from './data/onboarding.store';
 import { ONBOARDING_STEPS, stepHref, togglePicked, toTreatItems } from './data/welcome.mappers';
 
-/** Onboarding step 6: the treats to spend points on. Finish saves everything. */
+/** Onboarding step 6: the treats to spend points on. */
 @Component({
   selector: 'app-treats-page',
   imports: [IonHeader, IonContent, IonButton, CheckList, StepHeader],
@@ -31,8 +31,7 @@ export class TreatsPage {
     this.onboarding.update({ treatIds: togglePicked(picked, this.onboarding.$treats(), id) });
   }
 
-  protected async finish(): Promise<void> {
-    const saved = this.onboarding.finish();
-    await this.nav.navigateRoot(saved ? '/today' : stepHref(''));
+  protected async next(): Promise<void> {
+    await this.nav.navigateForward(stepHref('extras'));
   }
 }

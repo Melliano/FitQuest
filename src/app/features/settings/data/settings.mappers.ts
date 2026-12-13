@@ -1,6 +1,5 @@
-import type { QuestData, Theme, UnitSettings } from '@core/models/quest.models';
-import type { DistanceUnit, LiftUnit, WeightUnit } from '@shared/models/units.models';
-import type { SegmentOption } from '@shared/ui/segmented-switch.models';
+import type { QuestData, UnitSettings } from '@core/models/quest.models';
+import type { WeightUnit } from '@shared/models/units.models';
 import { formatDayMonth } from '@shared/util/dates';
 import { formatNumber } from '@shared/util/format';
 import {
@@ -9,26 +8,8 @@ import {
   formatLift,
   formatWeightChange,
 } from '@shared/util/units';
+import { BODY_WEIGHT_UNITS, DISTANCE_UNITS, LIFT_UNITS } from '@core/quest/setting-options';
 import type { SettingsVm } from './settings.models';
-
-export const BODY_WEIGHT_UNITS: readonly (SegmentOption & { readonly id: WeightUnit })[] = [
-  { id: 'kg', label: 'kg' },
-  { id: 'lb', label: 'lb' },
-  { id: 'st', label: 'st & lb' },
-];
-export const LIFT_UNITS: readonly (SegmentOption & { readonly id: LiftUnit })[] = [
-  { id: 'kg', label: 'kg' },
-  { id: 'lb', label: 'lb' },
-];
-export const DISTANCE_UNITS: readonly (SegmentOption & { readonly id: DistanceUnit })[] = [
-  { id: 'km', label: 'km' },
-  { id: 'mi', label: 'miles' },
-];
-export const THEMES: readonly (SegmentOption & { readonly id: Theme })[] = [
-  { id: 'light', label: 'Light' },
-  { id: 'dark', label: 'Dark' },
-  { id: 'system', label: 'Match phone' },
-];
 
 /** The units with one changed, or the same units when `id` isn't one of that kind's options. */
 export function changeUnit(
@@ -50,10 +31,6 @@ export function changeUnit(
       return unit ? { ...units, distance: unit } : units;
     }
   }
-}
-
-export function parseTheme(id: string): Theme | undefined {
-  return THEMES.find((t) => t.id === id)?.id;
 }
 
 /** What the examples on Settings show, in kg and km. */

@@ -50,6 +50,10 @@ describe('welcome mappers', () => {
       plan: emptyQuest().settings.plan,
       exerciseIds: emptyQuest().exercises.map((e) => e.id),
       treatIds: emptyQuest().treats.map((t) => t.id),
+      liftUnit: 'kg',
+      distanceUnit: 'km',
+      theme: 'system',
+      reminders: emptyQuest().settings.reminders,
     });
   });
 
@@ -89,6 +93,10 @@ describe('welcome mappers', () => {
       plan: draft.plan,
       exerciseIds: draft.exerciseIds,
       treatIds: draft.treatIds,
+      liftUnit: 'kg',
+      distanceUnit: 'km',
+      theme: 'system',
+      reminders: draft.reminders,
     });
   });
 
