@@ -27,6 +27,11 @@ svg {
   transition: stroke-dashoffset 200ms ease-in;
 }
 
+:host(.in-progress) {
+  border-style: dashed;
+  border-color: var(--quest);
+}
+
 :host(.done) {
   background-color: var(--quest);
   border-color: var(--quest);

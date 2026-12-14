@@ -2,6 +2,7 @@ import type { GoalProgress, GoalSet, PointsSummary } from '@core/models/points.m
 import { isUntickable } from '@core/quest/untick';
 import type { PlannedSession, QuestData, WeekPlan } from '@core/models/quest.models';
 import { goalIconSvg } from '@core/quest/icons';
+import { liftProgressOn } from '@core/quest/lift-progress';
 import { planLabel, planTag } from '@core/quest/labels';
 import { planOn } from '@core/quest/plan';
 import { weightSummary } from '@core/quest/weight-summary';
@@ -74,9 +75,14 @@ function isRestDay(goal: GoalProgress): boolean {
   return goal.id === 'session' && goal.icon === 'rest';
 }
 
-function toTodayMission(goal: GoalProgress, planned: PlannedSession): MissionVm {
+function toTodayMission(
+  goal: GoalProgress,
+  planned: PlannedSession,
+  isLiftInProgress: boolean,
+): MissionVm {
   return {
     ...toMissionVm(goal),
+    isInProgress: goal.id === 'session' && !goal.isDone && isLiftInProgress,
     link: missionLink(goal, planned),
     isRestToggle: isRestDay(goal),
     isUntickable: goal.isDone && isUntickable(goal.id),
@@ -188,6 +194,8 @@ function nextTreat(data: QuestData, balance: number): TodayVm['nextTreat'] {
 export function toTodayVm(data: QuestData, summary: PointsSummary, today: IsoDate): TodayVm {
   const day = dailyGoals(data, today, today);
   const planned = planOn(data.settings, today)[weekdayOf(today)];
+  const isLiftInProgress =
+    planned !== 'run' && planned !== 'rest' && liftProgressOn(data, today, planned) !== undefined;
   const toNext = summary.pointsPerLevel - summary.pointsIntoLevel;
   return {
     date: formatShortDate(today),
@@ -195,7 +203,7 @@ export function toTodayVm(data: QuestData, summary: PointsSummary, today: IsoDat
     balance: summary.balance,
     streak: summary.streak > 0 ? `${summary.streak}-day streak` : undefined,
     periods: periodCards(data, today),
-    missions: day.goals.map((goal) => toTodayMission(goal, planned)),
+    missions: day.goals.map((goal) => toTodayMission(goal, planned, isLiftInProgress)),
     bonus: {
       label: `Clear all ${requiredGoals(day).length} today`,
       points: `${formatPoints(day.bonus)} bonus`,

@@ -1,6 +1,8 @@
 import { toEntryId } from '@core/quest/defaults';
-import { aLift, aQuest, aSet } from '../../../../testing/builders/quest';
+import { aLift, aLiftInProgress, aQuest, aSet, day } from '../../../../testing/builders/quest';
 import {
+  fromLiftProgress,
+  toLiftProgress,
   addExercise,
   addSet,
   changeSet,
@@ -145,5 +147,40 @@ describe('lift log mappers', () => {
     expect(added.map((s) => s.exerciseId)).toEqual(['exercise-back-squat']);
     expect(addExercise(data, added, 'exercise-back-squat')).toBe(added);
     expect(removeExercise(added, 'exercise-back-squat')).toEqual([]);
+  });
+});
+
+describe('lift progress', () => {
+  it('keeps the rows in kg, leaving out empty fields, and brings them back as typed', () => {
+    const states: readonly ExerciseLogState[] = [
+      {
+        exerciseId: toEntryId('exercise-bench-press'),
+        rows: [
+          { weight: 160, reps: 8, isDone: true },
+          { weight: null, reps: null, isDone: false },
+        ],
+      },
+    ];
+
+    const progress = toLiftProgress(day('2026-12-12'), 'chest-triceps', 'easy', states, 'lb');
+
+    expect(progress.exercises[0]?.sets).toEqual([
+      { kg: 72.57, reps: 8, isDone: true },
+      { isDone: false },
+    ]);
+    expect(progress).toMatchObject({
+      date: '2026-12-12',
+      session: 'chest-triceps',
+      effort: 'easy',
+    });
+    expect(fromLiftProgress(progress, 'lb')).toEqual(states);
+  });
+
+  it('shows kept kg in the chosen unit', () => {
+    expect(fromLiftProgress(aLiftInProgress('2026-12-12', 1), 'kg')[0]?.rows[0]).toEqual({
+      weight: 70,
+      reps: 8,
+      isDone: true,
+    });
   });
 });
