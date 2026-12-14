@@ -1,4 +1,5 @@
 import { emptyQuest, toEntryId } from '@core/quest/defaults';
+import { EXERCISE_LIBRARY } from '@core/quest/exercise-library';
 import { day, TODAY } from '../../../../testing/builders/quest';
 import {
   dateAim,
@@ -9,6 +10,8 @@ import {
   toPacePlanVm,
   togglePicked,
   toSetup,
+  customExercise,
+  exerciseChoices,
   toTreatItems,
   toWelcomeWeights,
 } from './welcome.mappers';
@@ -49,6 +52,7 @@ describe('welcome mappers', () => {
       calorieGoal: 1750,
       plan: emptyQuest().settings.plan,
       exerciseIds: emptyQuest().exercises.map((e) => e.id),
+      customExercises: [],
       treatIds: emptyQuest().treats.map((t) => t.id),
       liftUnit: 'kg',
       distanceUnit: 'km',
@@ -83,20 +87,52 @@ describe('welcome mappers', () => {
   });
 
   it('turns the answers into one setup to save', () => {
-    expect(toSetup({ ...draft, weights: undefined })).toBeUndefined();
-    expect(toSetup(draft)).toEqual({
+    const choices = exerciseChoices(emptyQuest().exercises, EXERCISE_LIBRARY, []);
+    const picked = { ...draft, exerciseIds: [toEntryId('exercise-pull-up')] };
+
+    expect(toSetup({ ...draft, weights: undefined }, choices)).toBeUndefined();
+    expect(toSetup(picked, choices)).toEqual({
       currentKg: 92.4,
       goalKg: 85,
       weightGoalAim: { by: 'pace', kgPerWeek: 0.5 },
       calorieGoal: 1750,
       bodyWeightUnit: 'kg',
       plan: draft.plan,
-      exerciseIds: draft.exerciseIds,
+      exercises: [EXERCISE_LIBRARY.find((e) => e.name === 'Pull-up')],
       treatIds: draft.treatIds,
       liftUnit: 'kg',
       distanceUnit: 'km',
       theme: 'system',
       reminders: draft.reminders,
+    });
+  });
+
+  it('offers the starter list, then the library, then added exercises, each once', () => {
+    const starter = emptyQuest().exercises;
+    const added = customExercise(toEntryId('mine'), ' Hip thrust ', 'shoulders-legs', 'barbell');
+
+    const choices = exerciseChoices(starter, [...EXERCISE_LIBRARY, ...starter], [added]);
+
+    expect(choices).toHaveLength(starter.length + EXERCISE_LIBRARY.length + 1);
+    expect(choices[0]).toBe(starter[0]);
+    expect(choices.at(-1)).toMatchObject({ name: 'Hip thrust', sessions: ['shoulders-legs'] });
+  });
+
+  it('starts an added exercise at 3 × 10, counted in reps for bodyweight', () => {
+    expect(customExercise(toEntryId('a'), 'Hip thrust', 'shoulders-legs', 'barbell')).toEqual({
+      id: 'a',
+      name: 'Hip thrust',
+      sessions: ['shoulders-legs'],
+      equipment: 'barbell',
+      trackBy: 'weight',
+      targetSets: 3,
+      targetReps: 10,
+      stepKg: 2.5,
+      archived: false,
+    });
+    expect(customExercise(toEntryId('b'), 'Muscle-up', 'back-biceps', 'bodyweight')).toMatchObject({
+      trackBy: 'reps',
+      stepKg: 1,
     });
   });
 

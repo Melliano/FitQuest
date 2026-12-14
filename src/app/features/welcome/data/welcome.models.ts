@@ -1,5 +1,6 @@
 import type {
   EntryId,
+  Exercise,
   LiftSession,
   ReminderSettings,
   Theme,
@@ -30,6 +31,8 @@ export interface OnboardingDraft {
   readonly plan: WeekPlan;
   /** The starter exercises kept so far: every one, until some are unticked. */
   readonly exerciseIds: readonly EntryId[];
+  /** Exercises typed in on the lifts step. */
+  readonly customExercises: readonly Exercise[];
   /** The starter treats kept so far. */
   readonly treatIds: readonly EntryId[];
   readonly liftUnit: LiftUnit;

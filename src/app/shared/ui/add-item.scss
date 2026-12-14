@@ -1,0 +1,32 @@
+@use 'theme/focus';
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.name {
+  --border-radius: var(--radius-control);
+  --border-color: var(--field-edge);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.open {
+  min-height: var(--size-tap);
+  padding: 0;
+  color: var(--quest);
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}

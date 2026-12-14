@@ -199,7 +199,7 @@ export class QuestStore {
     const settings = withWeight.settings;
     this.commit({
       ...withWeight,
-      exercises: withWeight.exercises.filter((e) => setup.exerciseIds.includes(e.id)),
+      exercises: setup.exercises,
       treats: withWeight.treats.filter((t) => setup.treatIds.includes(t.id)),
       settings: {
         ...settings,

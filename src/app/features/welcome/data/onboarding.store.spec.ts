@@ -1,12 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
 import { emptyQuest } from '@core/quest/defaults';
+import { EXERCISE_LIBRARY } from '@core/quest/exercise-library';
+import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
 import { OnboardingStore } from './onboarding.store';
 
 describe('OnboardingStore', () => {
   function setup() {
     const quest = createQuestStoreMock();
-    TestBed.configureTestingModule({ providers: [OnboardingStore, provideQuestStoreMock(quest)] });
+    TestBed.configureTestingModule({
+      providers: [
+        OnboardingStore,
+        provideQuestStoreMock(quest),
+        provideClockServiceMock(createClockServiceMock()),
+      ],
+    });
     return { store: TestBed.inject(OnboardingStore), quest };
   }
 
@@ -31,12 +39,35 @@ describe('OnboardingStore', () => {
       calorieGoal: 2000,
       bodyWeightUnit: 'kg',
       plan: emptyQuest().settings.plan,
-      exerciseIds: emptyQuest().exercises.map((e) => e.id),
+      exercises: emptyQuest().exercises,
       treatIds: emptyQuest().treats.map((t) => t.id),
       liftUnit: 'kg',
       distanceUnit: 'km',
       theme: 'system',
       reminders: emptyQuest().settings.reminders,
+    });
+  });
+
+  it('offers the library as well as the starter list', () => {
+    const { store } = setup();
+
+    expect(store.$exercises()).toHaveLength(
+      emptyQuest().exercises.length + EXERCISE_LIBRARY.length,
+    );
+  });
+
+  it('adds an exercise of your own, ticked, and saves it at the end', () => {
+    const { store, quest } = setup();
+    store.update({ weights: { currentKg: 92.4, goalKg: 85 } });
+
+    store.addExercise('Hip thrust', 'shoulders-legs', 'barbell');
+    store.addExercise('   ', 'shoulders-legs', 'barbell');
+    store.finish();
+
+    expect(store.$draft().customExercises).toHaveLength(1);
+    expect(quest.setUp.mock.calls[0]?.[0].exercises.at(-1)).toMatchObject({
+      id: 'id-1',
+      name: 'Hip thrust',
     });
   });
 

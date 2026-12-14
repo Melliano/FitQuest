@@ -174,8 +174,8 @@ export interface QuestSetup {
   readonly calorieGoal: number;
   readonly bodyWeightUnit: WeightUnit;
   readonly plan: WeekPlan;
-  /** The exercises to keep from the starter list; the rest are dropped. */
-  readonly exerciseIds: readonly EntryId[];
+  /** The exercise list to start with: picked from the starter list and library, or added. */
+  readonly exercises: readonly Exercise[];
   /** The treats to keep from the starter list; the rest are dropped. */
   readonly treatIds: readonly EntryId[];
   readonly liftUnit: LiftUnit;

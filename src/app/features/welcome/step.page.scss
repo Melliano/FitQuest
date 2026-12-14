@@ -54,3 +54,9 @@ p {
     margin: 0;
   }
 }
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}

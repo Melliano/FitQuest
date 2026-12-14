@@ -16,6 +16,7 @@ import type { Equipment, LiftSession, TrackBy } from '@core/models/quest.models'
 import { ToastService } from '@core/error/toast.service';
 import { backLink } from '@core/layout/back-link';
 import { QuestStore } from '@core/quest/quest.store';
+import { EQUIPMENT, parseEquipment } from '@core/quest/setting-options';
 import { PageTitle } from '@shared/ui/page-title';
 import { SegmentedSwitch } from '@shared/ui/segmented-switch';
 import type { SegmentOption } from '@shared/ui/segmented-switch.models';
@@ -27,15 +28,6 @@ const SESSIONS: readonly (SegmentOption & { readonly id: LiftSession })[] = [
   { id: 'chest-triceps', label: 'Chest & triceps' },
   { id: 'back-biceps', label: 'Back & biceps' },
   { id: 'shoulders-legs', label: 'Shoulders & legs' },
-];
-
-const EQUIPMENT: readonly (SegmentOption & { readonly id: Equipment })[] = [
-  { id: 'barbell', label: 'Barbell' },
-  { id: 'dumbbells', label: 'Dumbbells' },
-  { id: 'machine', label: 'Machine' },
-  { id: 'cable', label: 'Cable' },
-  { id: 'kettlebell', label: 'Kettlebell' },
-  { id: 'bodyweight', label: 'Bodyweight' },
 ];
 
 const TRACK_BY: readonly (SegmentOption & { readonly id: TrackBy })[] = [
@@ -120,7 +112,7 @@ export class ExerciseFormPage {
   }
 
   protected chooseEquipment(id: string): void {
-    const choice = EQUIPMENT.find((e) => e.id === id)?.id;
+    const choice = parseEquipment(id);
     if (choice) {
       this.form.controls.equipment.setValue(choice);
       this.form.controls.trackBy.setValue(choice === 'bodyweight' ? 'reps' : 'weight');

@@ -1,5 +1,8 @@
 import type {
   EntryId,
+  Equipment,
+  Exercise,
+  LiftSession,
   QuestData,
   QuestSetup,
   Treat,
@@ -79,6 +82,7 @@ export function startDraft({ settings, exercises, treats }: QuestData): Onboardi
     calorieGoal: settings.calorieGoal,
     plan: settings.plan,
     exerciseIds: exercises.filter((e) => !e.archived).map((e) => e.id),
+    customExercises: [],
     treatIds: treats.map((t) => t.id),
     liftUnit: settings.units.lifts,
     distanceUnit: settings.units.distance,
@@ -170,8 +174,46 @@ export function toPacePlanVm(draft: OnboardingDraft, today: IsoDate): PacePlanVm
   };
 }
 
+/**
+ * The exercises to choose from: the starter list, then the library, then any added during
+ * onboarding. Each id once.
+ */
+export function exerciseChoices(
+  starter: readonly Exercise[],
+  library: readonly Exercise[],
+  added: readonly Exercise[],
+): readonly Exercise[] {
+  const kept = starter.filter((e) => !e.archived);
+  const extra = library.filter((e) => !kept.some((k) => k.id === e.id));
+  return [...kept, ...extra, ...added];
+}
+
+/** A new exercise typed in on the lifts step: 3 × 10 to start, editable later in My lifts. */
+export function customExercise(
+  id: EntryId,
+  name: string,
+  session: LiftSession,
+  equipment: Equipment,
+): Exercise {
+  const isBodyweight = equipment === 'bodyweight';
+  return {
+    id,
+    name: name.trim(),
+    sessions: [session],
+    equipment,
+    trackBy: isBodyweight ? 'reps' : 'weight',
+    targetSets: 3,
+    targetReps: 10,
+    stepKg: isBodyweight || equipment === 'dumbbells' ? 1 : 2.5,
+    archived: false,
+  };
+}
+
 /** Everything to save, or undefined if the weights were never given. */
-export function toSetup(draft: OnboardingDraft): QuestSetup | undefined {
+export function toSetup(
+  draft: OnboardingDraft,
+  choices: readonly Exercise[],
+): QuestSetup | undefined {
   if (!draft.weights) {
     return undefined;
   }
@@ -182,7 +224,7 @@ export function toSetup(draft: OnboardingDraft): QuestSetup | undefined {
     calorieGoal: draft.calorieGoal,
     bodyWeightUnit: draft.bodyWeightUnit,
     plan: draft.plan,
-    exerciseIds: draft.exerciseIds,
+    exercises: choices.filter((e) => draft.exerciseIds.includes(e.id)),
     treatIds: draft.treatIds,
     liftUnit: draft.liftUnit,
     distanceUnit: draft.distanceUnit,
