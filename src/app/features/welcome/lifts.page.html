@@ -3,7 +3,7 @@
     [step]="5"
     [total]="total"
     title="Lifts for each day"
-    intro="Pick what you do on each lift day. Targets fill in your sets."
+    intro="Pick what you do on each lift day, or add your own. Targets fill in your sets."
     [backHref]="back"
   />
 </ion-header>
@@ -11,17 +11,28 @@
 <ion-content>
   <div class="page">
     @for (group of $groups(); track group.session) {
-      <app-check-list
-        [title]="group.title"
-        [note]="group.note"
-        [items]="group.items"
-        (toggled)="toggle($event)"
-      />
+      <section class="group" [attr.aria-label]="group.title">
+        <app-check-list
+          [title]="group.title"
+          [note]="group.note"
+          [items]="group.items"
+          (toggled)="toggle($event)"
+        />
+        <app-add-item
+          label="Add your own"
+          nameLabel="Exercise name"
+          choiceLabel="Equipment"
+          [choices]="equipment"
+          (added)="add(group.session, $event)"
+        />
+      </section>
     } @empty {
       <p class="text-body muted">Your week has no lift days, so there’s nothing to pick here.</p>
     }
 
-    <p class="text-caption muted">Add your own exercises any time in Goals › My lifts.</p>
+    <p class="text-caption muted">
+      Defaults are ticked. Change sets, reps and more any time in Goals › My lifts.
+    </p>
 
     <ion-button class="next" expand="block" (click)="next()">Next</ion-button>
   </div>

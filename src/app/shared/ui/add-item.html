@@ -1,0 +1,26 @@
+@if ($open()) {
+  <form class="form" (submit)="submit($event)">
+    <ion-input
+      class="name"
+      [label]="nameLabel()"
+      labelPlacement="stacked"
+      fill="outline"
+      mode="md"
+      autocapitalize="sentences"
+      [value]="$name()"
+      (ionInput)="type($event.detail.value)"
+    />
+    <app-chip-group
+      [ariaLabel]="choiceLabel()"
+      [options]="choices()"
+      [value]="$choice()"
+      (valueChange)="pick($event)"
+    />
+    <div class="actions">
+      <ion-button fill="clear" (click)="close()">Cancel</ion-button>
+      <ion-button type="submit" [disabled]="!$canAdd()">Add</ion-button>
+    </div>
+  </form>
+} @else {
+  <button type="button" class="open text-small strong" (click)="open()">+ {{ label() }}</button>
+}

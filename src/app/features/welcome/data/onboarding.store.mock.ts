@@ -1,5 +1,6 @@
 import { signal, type Provider } from '@angular/core';
 import { emptyQuest } from '@core/quest/defaults';
+import { EXERCISE_LIBRARY } from '@core/quest/exercise-library';
 import { startDraft } from './welcome.mappers';
 import type { OnboardingDraft } from './welcome.models';
 import { OnboardingStore } from './onboarding.store';
@@ -8,10 +9,11 @@ export function createOnboardingStoreMock(draft: OnboardingDraft = startDraft(em
   const $draft = signal(draft);
   return {
     $draft,
-    $exercises: signal(emptyQuest().exercises),
+    $exercises: signal([...emptyQuest().exercises, ...EXERCISE_LIBRARY]),
     $treats: signal(emptyQuest().treats),
     update: vi.fn<OnboardingStore['update']>(),
     finish: vi.fn<OnboardingStore['finish']>().mockReturnValue(true),
+    addExercise: vi.fn<OnboardingStore['addExercise']>(),
   } satisfies Partial<OnboardingStore>;
 }
 

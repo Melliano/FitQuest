@@ -59,7 +59,8 @@ export const DEFAULT_TREATS: readonly Treat[] = [
   treat('treat-spa', 'Spa day', 12000),
 ];
 
-function exercise(
+/** An exercise for the starter list or the library: steps of 1 kg for dumbbells and bodyweight. */
+export function catalogExercise(
   id: string,
   name: string,
   session: LiftSession,
@@ -83,18 +84,25 @@ function exercise(
 
 /** A starter list, four per lifting session. Everything in it can be changed or archived. */
 export const DEFAULT_EXERCISES: readonly Exercise[] = [
-  exercise('bench-press', 'Bench press', 'chest-triceps', 'barbell', 3, 8),
-  exercise('incline-dumbbell-press', 'Incline dumbbell press', 'chest-triceps', 'dumbbells', 3, 10),
-  exercise('tricep-pushdown', 'Tricep pushdown', 'chest-triceps', 'cable', 3, 12),
-  exercise('dips', 'Dips', 'chest-triceps', 'bodyweight', 3, 10),
-  exercise('deadlift', 'Deadlift', 'back-biceps', 'barbell', 3, 5),
-  exercise('lat-pulldown', 'Lat pulldown', 'back-biceps', 'cable', 3, 10),
-  exercise('barbell-row', 'Barbell row', 'back-biceps', 'barbell', 3, 8),
-  exercise('bicep-curl', 'Bicep curl', 'back-biceps', 'dumbbells', 3, 10),
-  exercise('back-squat', 'Back squat', 'shoulders-legs', 'barbell', 3, 5),
-  exercise('overhead-press', 'Overhead press', 'shoulders-legs', 'barbell', 3, 8),
-  exercise('leg-press', 'Leg press', 'shoulders-legs', 'machine', 3, 12),
-  exercise('lateral-raise', 'Lateral raise', 'shoulders-legs', 'dumbbells', 3, 15),
+  catalogExercise('bench-press', 'Bench press', 'chest-triceps', 'barbell', 3, 8),
+  catalogExercise(
+    'incline-dumbbell-press',
+    'Incline dumbbell press',
+    'chest-triceps',
+    'dumbbells',
+    3,
+    10,
+  ),
+  catalogExercise('tricep-pushdown', 'Tricep pushdown', 'chest-triceps', 'cable', 3, 12),
+  catalogExercise('dips', 'Dips', 'chest-triceps', 'bodyweight', 3, 10),
+  catalogExercise('deadlift', 'Deadlift', 'back-biceps', 'barbell', 3, 5),
+  catalogExercise('lat-pulldown', 'Lat pulldown', 'back-biceps', 'cable', 3, 10),
+  catalogExercise('barbell-row', 'Barbell row', 'back-biceps', 'barbell', 3, 8),
+  catalogExercise('bicep-curl', 'Bicep curl', 'back-biceps', 'dumbbells', 3, 10),
+  catalogExercise('back-squat', 'Back squat', 'shoulders-legs', 'barbell', 3, 5),
+  catalogExercise('overhead-press', 'Overhead press', 'shoulders-legs', 'barbell', 3, 8),
+  catalogExercise('leg-press', 'Leg press', 'shoulders-legs', 'machine', 3, 12),
+  catalogExercise('lateral-raise', 'Lateral raise', 'shoulders-legs', 'dumbbells', 3, 15),
 ];
 
 export function emptyQuest(): QuestData {

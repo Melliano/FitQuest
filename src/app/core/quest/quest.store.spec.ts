@@ -200,7 +200,7 @@ describe('QuestStore', () => {
       calorieGoal: 2000,
       bodyWeightUnit: 'st',
       plan: runsOnly,
-      exerciseIds: [bench],
+      exercises: emptyQuest().exercises.filter((e) => e.id === bench),
       treatIds: [toEntryId('treat-spa')],
       liftUnit: 'lb',
       distanceUnit: 'mi',
