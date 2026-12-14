@@ -57,6 +57,27 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Phones only update when every file matches the build, so check what the site really serves.
+  # If a file is still wrong after 15 minutes, this goes red: re-run the workflow.
+  verify:
+    name: Verify live files
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Check every file against ngsw.json
+        run: node scripts/verify-pages.mjs "${{ needs.deploy.outputs.page_url }}"
