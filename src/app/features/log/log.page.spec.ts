@@ -11,7 +11,7 @@ import { getButton, getByText } from '../../../testing/dom';
 import { LogPage } from './log.page';
 
 describe('LogPage', () => {
-  async function setup() {
+  async function setup(activity?: string) {
     const store = createQuestStoreMock();
     store.preview.mockReturnValue({
       lines: [{ id: 'daily-session', label: 'Chest & triceps', points: 60, isMilestone: false }],
@@ -30,6 +30,9 @@ describe('LogPage', () => {
       ],
     });
     const fixture = TestBed.createComponent(LogPage);
+    if (activity !== undefined) {
+      fixture.componentRef.setInput('activity', activity);
+    }
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     await fixture.whenStable();
@@ -157,5 +160,31 @@ describe('LogPage', () => {
       '2026-12-10',
     );
     expect(toasts.show).toHaveBeenCalledWith('Saved to Thu 10 Dec · +60 pts', 'success');
+  });
+
+  it.each([
+    { activity: 'calories', label: 'Calories', field: 'kcal' },
+    { activity: 'weigh-in', label: 'Weigh-in', field: 'weight' },
+  ])('opens on $label when a mission sends ?activity=$activity', async (c) => {
+    const { element } = await setup(c.activity);
+
+    expect(getButton(element, c.label).getAttribute('aria-pressed')).toBe('true');
+    expect(element.querySelector(`ion-input[formcontrolname="${c.field}"]`)).toBeTruthy();
+  });
+
+  it("opens on a mission's lift session with that session's exercises", async () => {
+    const { element } = await setup('back-biceps');
+
+    expect(getButton(element, 'Back & biceps').getAttribute('aria-pressed')).toBe('true');
+    const names = [...element.querySelectorAll('app-exercise-card h3')].map((h) =>
+      h.textContent.trim(),
+    );
+    expect(names).toEqual(['Deadlift', 'Lat pulldown', 'Barbell row', 'Bicep curl']);
+  });
+
+  it('opens on Run for an activity it does not know', async () => {
+    const { element } = await setup('sky-diving');
+
+    expect(getButton(element, 'Run').getAttribute('aria-pressed')).toBe('true');
   });
 });

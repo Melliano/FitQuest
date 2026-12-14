@@ -19,17 +19,39 @@ describe('toTodayVm', () => {
     ]);
   });
 
-  it('links unfinished missions to where they are done, and shows the weight card', () => {
+  it('links unfinished missions to Log with the right thing picked, and shows the weight card', () => {
     const today = vm(aQuest({ weighIns: [weighIn('2026-12-12', 84.4)] }));
 
     expect(today.missions.map((m) => [m.id, m.link])).toEqual([
-      ['session', '/today/log'],
-      ['log-calories', '/today/log'],
-      ['within-calories', '/today/calories'],
+      ['session', { path: '/today/log', queryParams: { activity: 'run' } }],
+      ['log-calories', { path: '/today/log', queryParams: { activity: 'calories' } }],
+      ['within-calories', { path: '/today/calories', queryParams: undefined }],
       ['weigh-in', undefined],
     ]);
     expect(today.weight?.trend).toBe('84.4 kg');
     expect(vm().weight).toBeUndefined();
+  });
+
+  it('opens Log on the weigh-in before weighing in', () => {
+    expect(vm().missions.find((m) => m.id === 'weigh-in')?.link).toEqual({
+      path: '/today/log',
+      queryParams: { activity: 'weigh-in' },
+    });
+  });
+
+  it("opens Log on the day's lift session, for the session and for a new best", () => {
+    const data = aQuest();
+    const lift = aQuest({
+      settings: { ...data.settings, plan: { ...data.settings.plan, sat: 'chest-triceps' } },
+    });
+    const links = vm(lift)
+      .missions.filter((m) => m.id === 'session' || m.id === 'new-best')
+      .map((m) => m.link);
+
+    expect(links).toEqual([
+      { path: '/today/log', queryParams: { activity: 'chest-triceps' } },
+      { path: '/today/log', queryParams: { activity: 'chest-triceps' } },
+    ]);
   });
 
   it('makes a rest day a tap to mark rather than a link', () => {
@@ -50,7 +72,7 @@ describe('toTodayVm', () => {
 
     expect(today.missions.find((m) => m.id === 'within-calories')).toMatchObject({
       detail: '350 kcal over',
-      link: '/today/calories',
+      link: { path: '/today/calories', queryParams: undefined },
     });
   });
 

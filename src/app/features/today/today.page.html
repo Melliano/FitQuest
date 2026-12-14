@@ -30,7 +30,8 @@
         @if (mission.link; as link) {
           <a
             class="mission"
-            [routerLink]="link"
+            [routerLink]="link.path"
+            [queryParams]="link.queryParams"
             [attr.aria-label]="mission.title + ', ' + mission.detail"
           >
             <app-goal-row [goal]="mission" />
