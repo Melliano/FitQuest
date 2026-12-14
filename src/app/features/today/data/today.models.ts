@@ -43,6 +43,5 @@ export interface TodayVm {
   /** The weight card, once there's a weigh-in. */
   readonly weight: WeightSummary | undefined;
   readonly nextTreat:
-    | { readonly title: string; readonly cost: string; readonly toGo: string }
-    | undefined;
+    { readonly title: string; readonly cost: string; readonly toGo: string } | undefined;
 }
