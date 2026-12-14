@@ -1,5 +1,12 @@
 import { aQuest, aRun, TODAY, day } from '../../../../testing/builders/quest';
-import { fieldsFor, toDayNote, toDraft, toLogDays, toPointsPreviewVm } from './log.mappers';
+import {
+  fieldsFor,
+  parseLogOption,
+  toDayNote,
+  toDraft,
+  toLogDays,
+  toPointsPreviewVm,
+} from './log.mappers';
 import type { UnitSettings } from '@core/models/quest.models';
 import type { LogFormValue } from './log.models';
 
@@ -86,6 +93,15 @@ describe('log mappers', () => {
       lines: [{ id: 'm', label: 'Run your first 5K', points: '+250', isMilestone: true }],
       total: '+302 pts',
     });
+  });
+});
+
+describe('parseLogOption', () => {
+  it('picks a known activity and ignores anything else', () => {
+    expect(parseLogOption('calories')).toBe('calories');
+    expect(parseLogOption('shoulders-legs')).toBe('shoulders-legs');
+    expect(parseLogOption('rest')).toBeUndefined();
+    expect(parseLogOption(undefined)).toBeUndefined();
   });
 });
 

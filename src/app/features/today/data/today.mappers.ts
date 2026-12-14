@@ -20,7 +20,7 @@ import {
 } from '@shared/util/dates';
 import { formatNumber, formatPoints, toPercent } from '@shared/util/format';
 import type { PlanSwap, WeekPlanDayVm } from '../ui/week-plan.models';
-import type { MissionVm, PeriodCardVm, TodayVm } from './today.models';
+import type { MissionLink, MissionVm, PeriodCardVm, TodayVm } from './today.models';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -36,26 +36,34 @@ export function toMissionVm(goal: GoalProgress): GoalRowVm {
   };
 }
 
+/** Log, opened with one activity picked so the mission can be filled in straight away. */
+function logFor(activity: string): MissionLink {
+  return { path: '/today/log', queryParams: { activity } };
+}
+
 /**
- * Where a mission leads, pushed onto Today so Back returns here: Log for sessions and calories,
- * Weight for the weigh-in, and Calories for staying within the goal (done or not).
+ * Where a mission leads, pushed onto Today so Back returns here, and already set up for it: the
+ * day's session (its run, or its lift session with that session's exercises), calories or the
+ * weigh-in on Log, and Calories for staying within the goal (done or not).
  */
-function missionLink(goal: GoalProgress): string | undefined {
+function missionLink(goal: GoalProgress, planned: PlannedSession): MissionLink | undefined {
   if (isRestDay(goal)) {
     return undefined;
   }
   if (goal.id === 'within-calories') {
-    return '/today/calories';
+    return { path: '/today/calories', queryParams: undefined };
   }
   if (goal.isDone) {
     return undefined;
   }
   switch (goal.id) {
     case 'session':
+    case 'new-best':
+      return planned === 'rest' ? undefined : logFor(planned);
     case 'log-calories':
-      return '/today/log';
+      return logFor('calories');
     case 'weigh-in':
-      return '/today/weight';
+      return logFor('weigh-in');
     default:
       return undefined;
   }
@@ -66,10 +74,10 @@ function isRestDay(goal: GoalProgress): boolean {
   return goal.id === 'session' && goal.icon === 'rest';
 }
 
-function toTodayMission(goal: GoalProgress): MissionVm {
+function toTodayMission(goal: GoalProgress, planned: PlannedSession): MissionVm {
   return {
     ...toMissionVm(goal),
-    link: missionLink(goal),
+    link: missionLink(goal, planned),
     isRestToggle: isRestDay(goal),
     isUntickable: goal.isDone && isUntickable(goal.id),
   };
@@ -179,6 +187,7 @@ function nextTreat(data: QuestData, balance: number): TodayVm['nextTreat'] {
 
 export function toTodayVm(data: QuestData, summary: PointsSummary, today: IsoDate): TodayVm {
   const day = dailyGoals(data, today, today);
+  const planned = planOn(data.settings, today)[weekdayOf(today)];
   const toNext = summary.pointsPerLevel - summary.pointsIntoLevel;
   return {
     date: formatShortDate(today),
@@ -186,7 +195,7 @@ export function toTodayVm(data: QuestData, summary: PointsSummary, today: IsoDat
     balance: summary.balance,
     streak: summary.streak > 0 ? `${summary.streak}-day streak` : undefined,
     periods: periodCards(data, today),
-    missions: day.goals.map(toTodayMission),
+    missions: day.goals.map((goal) => toTodayMission(goal, planned)),
     bonus: {
       label: `Clear all ${requiredGoals(day).length} today`,
       points: `${formatPoints(day.bonus)} bonus`,

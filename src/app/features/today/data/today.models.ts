@@ -12,9 +12,16 @@ export interface PeriodCardVm {
   readonly percent: number;
 }
 
+/** Where tapping a mission goes: a screen pushed onto Today, opened ready for that mission. */
+export interface MissionLink {
+  readonly path: string;
+  /** `{ activity: 'calories' }` opens Log with Calories picked. */
+  readonly queryParams: Readonly<Record<string, string>> | undefined;
+}
+
 /** A mission, with where to go to do it while it isn't done, or whether a tap marks a rest day. */
 export interface MissionVm extends GoalRowVm {
-  readonly link: string | undefined;
+  readonly link: MissionLink | undefined;
   readonly isRestToggle: boolean;
   /** Done from something logged, so a tap unticks it (with Undo). */
   readonly isUntickable: boolean;
@@ -36,5 +43,6 @@ export interface TodayVm {
   /** The weight card, once there's a weigh-in. */
   readonly weight: WeightSummary | undefined;
   readonly nextTreat:
-    { readonly title: string; readonly cost: string; readonly toGo: string } | undefined;
+    | { readonly title: string; readonly cost: string; readonly toGo: string }
+    | undefined;
 }

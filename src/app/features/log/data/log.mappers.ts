@@ -54,6 +54,27 @@ export function liftSessionOf(option: LogOption): LiftSession | undefined {
   }
 }
 
+/**
+ * The `?activity=` a screen opens Log with (a mission on Today), as an option to pick; undefined
+ * when there is none or it isn't one, so Log opens as it would from the tab.
+ */
+export function parseLogOption(value: string | undefined): LogOption | undefined {
+  switch (value) {
+    case 'run':
+    case 'chest-triceps':
+    case 'back-biceps':
+    case 'shoulders-legs':
+    case 'walk':
+    case 'cycle':
+    case 'calories':
+    case 'weigh-in':
+      return value;
+    case undefined:
+    default:
+      return undefined;
+  }
+}
+
 function isPositive(value: number | null): value is number {
   return value !== null && Number.isFinite(value) && value > 0;
 }

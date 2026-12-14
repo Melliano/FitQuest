@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, type OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -61,6 +61,7 @@ import type {
 import {
   fieldsFor,
   liftSessionOf,
+  parseLogOption,
   toDayNote,
   toDraft,
   toLogDays,
@@ -117,7 +118,7 @@ const EFFORTS: readonly (SegmentOption & { readonly id: Effort })[] = [
   templateUrl: './log.page.html',
   styleUrl: './log.page.scss',
 })
-export class LogPage {
+export class LogPage implements OnInit {
   private readonly store = inject(QuestStore);
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
@@ -126,6 +127,12 @@ export class LogPage {
 
   /** Set when opened from Today; undefined at the top of the tab. */
   protected readonly back = backLink();
+
+  /**
+   * `?activity=` to open with one thing picked, ready to fill in: a mission on Today sends its own
+   * (`calories`, `weigh-in`, `run` or the day's lift session, with its exercises).
+   */
+  readonly activity = input<string>();
 
   protected readonly options = OPTIONS;
   protected readonly efforts = EFFORTS;
@@ -192,6 +199,13 @@ export class LogPage {
     const draft = this.$draft();
     return draft ? toPointsPreviewVm(this.store.preview(draft, this.$day())) : undefined;
   });
+
+  ngOnInit(): void {
+    const option = parseLogOption(this.activity());
+    if (option) {
+      this.choose(option);
+    }
+  }
 
   protected pickDay(day: IsoDate): void {
     this.$pickedState.set(day === this.store.$today() ? undefined : day);
