@@ -1,4 +1,10 @@
-<ol class="week" [class.lifting]="$picked() !== undefined" (touchmove)="onTouchMove($event)">
+<ol
+  class="week"
+  [class.lifting]="$picked() !== undefined"
+  (touchmove)="onTouchMove($event)"
+  (touchend)="onTouchEnd()"
+  (touchcancel)="onTouchCancel()"
+>
   @for (day of days(); track day.date) {
     <li>
       @if (day.canMove) {
@@ -12,6 +18,7 @@
           [attr.aria-label]="day.description"
           [attr.aria-pressed]="$picked() === day.weekday"
           (pointerdown)="onPointerDown(day, $event)"
+          (touchstart)="onTouchStart(day, $event)"
           (click)="onClick(day)"
           (contextmenu)="$event.preventDefault()"
         >
