@@ -6,6 +6,8 @@ import type { PlanSwap, WeekPlanDayVm } from './week-plan.models';
 const holdMs = 350;
 /** Moving further than this before the hold ends is a scroll, not a drag. */
 const slopPx = 10;
+/** A drag ends with a click; one this soon after doesn't count as a tap. */
+const clickAfterDragMs = 500;
 
 interface Hold {
   readonly weekday: Weekday;
@@ -20,6 +22,10 @@ interface Hold {
  * Hold a day and drag it onto another to swap their sessions. Tapping works too (and with a
  * keyboard): tap a day to pick it up, then another to drop it there. Days that can't move are
  * left out as drop targets.
+ *
+ * Fingers use touch events, not pointer events: iPhone Safari takes a pointer over for scrolling
+ * (pointercancel) as soon as it moves, while a touchmove can still be stopped once a day is lifted.
+ * A mouse uses pointer events.
  */
 @Component({
   selector: 'app-week-plan',
@@ -27,8 +33,8 @@ interface Hold {
   styleUrl: './week-plan.scss',
   host: {
     '(document:pointermove)': 'onPointerMove($event)',
-    '(document:pointerup)': 'onPointerUp()',
-    '(document:pointercancel)': 'onPointerCancel()',
+    '(document:pointerup)': 'onPointerUp($event)',
+    '(document:pointercancel)': 'onPointerCancel($event)',
   },
 })
 export class WeekPlan {
@@ -42,8 +48,8 @@ export class WeekPlan {
   private readonly $overState = signal<Weekday | undefined>(undefined);
   private readonly $draggingState = signal(false);
   private hold: Hold | undefined;
-  /** A drag ends with a click on the same day; this stops it counting as a tap. */
-  private skipNextClick = false;
+  /** When the last drag ended, so the click that follows it isn't taken as a tap. */
+  private dragEndedAt = Number.NEGATIVE_INFINITY;
 
   protected readonly $picked = this.$pickedState.asReadonly();
   protected readonly $over = this.$overState.asReadonly();
@@ -56,54 +62,49 @@ export class WeekPlan {
   });
 
   protected onPointerDown(day: WeekPlanDayVm, event: PointerEvent): void {
-    if (!day.canMove || !event.isPrimary) {
-      return;
+    if (event.pointerType !== 'touch' && event.isPrimary) {
+      this.startHold(day, event.clientX, event.clientY);
     }
-    this.cancelHold();
-    const timer = setTimeout(() => {
-      this.lift(day.weekday);
-    }, holdMs);
-    this.hold = { weekday: day.weekday, x: event.clientX, y: event.clientY, timer };
+  }
+
+  protected onTouchStart(day: WeekPlanDayVm, event: TouchEvent): void {
+    const touch = event.touches.length === 1 ? event.touches[0] : undefined;
+    if (touch) {
+      this.startHold(day, touch.clientX, touch.clientY);
+    } else {
+      this.cancel();
+    }
   }
 
   protected onPointerMove(event: PointerEvent): void {
-    if (this.$draggingState()) {
-      this.$overState.set(this.movableDayAt(event.clientX, event.clientY));
-      return;
-    }
-    const hold = this.hold;
-    if (hold !== undefined && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > slopPx) {
-      this.cancelHold();
+    if (event.pointerType !== 'touch') {
+      this.move(event.clientX, event.clientY);
     }
   }
 
-  /** Stops the page scrolling under a dragged day. */
+  /** Once a day is lifted, the finger drags it instead of scrolling the page. */
   protected onTouchMove(event: TouchEvent): void {
-    if (this.$draggingState()) {
+    const touch = event.touches[0];
+    if (this.$draggingState() && event.cancelable) {
       event.preventDefault();
     }
+    if (touch) {
+      this.move(touch.clientX, touch.clientY);
+    }
   }
 
-  protected onPointerUp(): void {
-    this.cancelHold();
-    if (!this.$draggingState()) {
-      return;
+  protected onPointerUp(event: PointerEvent): void {
+    if (event.pointerType !== 'touch') {
+      this.drop();
     }
-    const from = this.$pickedState();
-    const to = this.$overState();
-    this.$draggingState.set(false);
-    this.$overState.set(undefined);
-    this.skipNextClick = true;
-    if (from !== undefined && to !== undefined && to !== from) {
-      this.$pickedState.set(undefined);
-      this.swap.emit({ from, to });
-    }
-    // Dropped back where it started: it stays picked up, so a tap on another day moves it.
+  }
+
+  protected onTouchEnd(): void {
+    this.drop();
   }
 
   protected onClick(day: WeekPlanDayVm): void {
-    if (this.skipNextClick) {
-      this.skipNextClick = false;
+    if (performance.now() - this.dragEndedAt < clickAfterDragMs) {
       return;
     }
     const picked = this.$pickedState();
@@ -117,8 +118,57 @@ export class WeekPlan {
     }
   }
 
-  /** The phone took the touch over (a scroll, a call): drop everything. */
-  protected onPointerCancel(): void {
+  protected onPointerCancel(event: PointerEvent): void {
+    if (event.pointerType !== 'touch') {
+      this.cancel();
+    }
+  }
+
+  /** The phone took the touch over (a call, a system gesture): drop everything. */
+  protected onTouchCancel(): void {
+    this.cancel();
+  }
+
+  private startHold(day: WeekPlanDayVm, x: number, y: number): void {
+    this.cancelHold();
+    if (!day.canMove) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      this.lift(day.weekday);
+    }, holdMs);
+    this.hold = { weekday: day.weekday, x, y, timer };
+  }
+
+  private move(x: number, y: number): void {
+    if (this.$draggingState()) {
+      this.$overState.set(this.movableDayAt(x, y));
+      return;
+    }
+    const hold = this.hold;
+    if (hold !== undefined && Math.hypot(x - hold.x, y - hold.y) > slopPx) {
+      this.cancelHold();
+    }
+  }
+
+  private drop(): void {
+    this.cancelHold();
+    if (!this.$draggingState()) {
+      return;
+    }
+    const from = this.$pickedState();
+    const to = this.$overState();
+    this.$draggingState.set(false);
+    this.$overState.set(undefined);
+    this.dragEndedAt = performance.now();
+    if (from !== undefined && to !== undefined && to !== from) {
+      this.$pickedState.set(undefined);
+      this.swap.emit({ from, to });
+    }
+    // Dropped back where it started: it stays picked up, so a tap on another day moves it.
+  }
+
+  private cancel(): void {
     this.cancelHold();
     this.$draggingState.set(false);
     this.$overState.set(undefined);
