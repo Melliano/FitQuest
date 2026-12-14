@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { clockTime } from '@shared/util/clock-time';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
-import { aLift, aQuest, day, TODAY } from '../../../testing/builders/quest';
+import { aLift, aLiftInProgress, aQuest, day, TODAY } from '../../../testing/builders/quest';
 import { toBackup } from './backup';
 import { emptyQuest, toEntryId } from './defaults';
 import {
@@ -61,6 +61,39 @@ describe('QuestStore', () => {
 
     expect(earned.total).toBe(40);
     expect(store.$data().calories).toEqual([{ date: '2026-12-10', kcal: 1600 }]);
+  });
+
+  it('keeps a lift day in progress and saves it, until it is completed', async () => {
+    const store = await setup();
+    const progress = aLiftInProgress('2026-12-12');
+
+    store.saveLiftProgress(progress);
+    expect(store.$data().liftsInProgress).toEqual([progress]);
+    expect(repository.save).toHaveBeenLastCalledWith(store.$data());
+
+    store.log({ kind: 'lift', session: 'chest-triceps', effort: 'steady', sets: [] });
+    expect(store.$data().liftsInProgress).toEqual([]);
+    expect(store.$data().workouts).toHaveLength(1);
+  });
+
+  it('keeps a lift in progress when something else is logged, and can forget it', async () => {
+    const progress = aLiftInProgress('2026-12-12');
+    const store = await setup(aQuest({ liftsInProgress: [progress] }));
+
+    store.log({ kind: 'calories', kcal: 1480 });
+    expect(store.$data().liftsInProgress).toEqual([progress]);
+
+    store.clearLiftProgress(TODAY);
+    expect(store.$data().liftsInProgress).toEqual([]);
+  });
+
+  it('does not keep a lift in progress for a day that cannot be logged', async () => {
+    const store = await setup();
+
+    store.saveLiftProgress(aLiftInProgress('2026-12-13'));
+
+    expect(store.$data().liftsInProgress).toEqual([]);
+    expect(repository.save).not.toHaveBeenCalled();
   });
 
   it('does not save a day more than a week back', async () => {

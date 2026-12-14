@@ -115,5 +115,6 @@ export function emptyQuest(): QuestData {
     treats: DEFAULT_TREATS,
     redemptions: [],
     restDays: [],
+    liftsInProgress: [],
   };
 }
