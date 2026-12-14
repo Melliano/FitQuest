@@ -34,6 +34,16 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
 
+      # Settings shows this, and feedback reports send it, so a report says which build it came from.
+      - name: Stamp the build
+        run: |
+          printf "%s\n" \
+            "/** Which build is running, written by the deploy workflow. */" \
+            "import type { BuildInfo } from './build-info.models';" \
+            "" \
+            "export const BUILD_INFO: BuildInfo = { date: '$(date -u +%F)', commit: '$(git rev-parse --short HEAD)' };" \
+            > src/app/core/platform/build-info.ts
+
       # The site is served from /<repo>/, so links, the manifest and the service worker need that base.
       - name: Production build
         run: npm run build -- --base-href "${{ steps.pages.outputs.base_path }}/"
