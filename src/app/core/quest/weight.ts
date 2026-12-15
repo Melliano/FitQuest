@@ -1,11 +1,17 @@
 /**
- * Weight maths: the trend line, week-by-week averages and when the goal weight will be reached.
+ * Weight maths: the trend line, day-by-day history, week and month averages, and when the goal weight
+ * will be reached.
  * Worked out from the weigh-ins every time, never stored.
  */
 import type { QuestData, WeighIn, WeightGoalAim } from '@core/models/quest.models';
-import type { WeightGoalPlan, WeightProjection, WeightWeek } from '@core/models/weight.models';
+import type {
+  WeightDay,
+  WeightGoalPlan,
+  WeightPeriod,
+  WeightProjection,
+} from '@core/models/weight.models';
 import type { IsoDate } from '@shared/models/iso-date.models';
-import { addDays, dayRange, daysBetween, startOfWeek } from '@shared/util/dates';
+import { addDays, dayRange, daysBetween, startOfMonth, startOfWeek } from '@shared/util/dates';
 import { caloriesOn, isWithinGoal, round1 } from './rules';
 
 /** The trend on a day is the average of the weigh-ins in the week up to it. */
@@ -22,6 +28,8 @@ const SLOWER = 0.75;
 const KCAL_PER_KG = 7700;
 const KCAL_ROUNDING = 10;
 const HUNDREDTHS = 100;
+/** A weigh-in is a new low when it's lighter than each of the ones before it, this many at least. */
+const LOW_AFTER = 10;
 
 function average(values: readonly number[]): number {
   return values.reduce((total, v) => total + v, 0) / values.length;
@@ -78,22 +86,31 @@ export function weeklyPace(data: QuestData, today: IsoDate): number | undefined 
   return Math.round((covariance / variance) * DAYS_PER_WEEK * HUNDREDTHS) / HUNDREDTHS;
 }
 
-/** The `count` weeks up to this one, newest first, each with its calories. */
-export function weightWeeks(data: QuestData, today: IsoDate, count: number): readonly WeightWeek[] {
-  const thisWeek = startOfWeek(today);
-  const starts = Array.from({ length: count + 1 }, (_, i) => addDays(thisWeek, -DAYS_PER_WEEK * i));
-  const averages = starts.map((start) => {
-    const end = addDays(start, DAYS_PER_WEEK - 1);
-    const kgs = data.weighIns.filter((w) => w.date >= start && w.date <= end).map((w) => w.kg);
-    return kgs.length > 0 ? round1(average(kgs)) : undefined;
-  });
-  return starts.slice(0, count).flatMap((start, i) => {
+/** The average weigh-in from `start` to `end`, both included, or undefined with none. */
+function averageKgIn(data: QuestData, start: IsoDate, end: IsoDate): number | undefined {
+  const kgs = data.weighIns.filter((w) => w.date >= start && w.date <= end).map((w) => w.kg);
+  return kgs.length > 0 ? round1(average(kgs)) : undefined;
+}
+
+/**
+ * The periods that begin on `starts` (newest first) and end on `endOf(start)`, each against the
+ * one after it in `starts`, so the last start is only there to compare with. Periods without a
+ * weigh-in are left out.
+ */
+function periods(
+  data: QuestData,
+  today: IsoDate,
+  starts: readonly IsoDate[],
+  endOf: (start: IsoDate) => IsoDate,
+): readonly WeightPeriod[] {
+  const averages = starts.map((start) => averageKgIn(data, start, endOf(start)));
+  return starts.slice(0, -1).flatMap((start, i) => {
     const averageKg = averages[i];
     if (averageKg === undefined) {
       return [];
     }
     const previous = averages[i + 1];
-    const days = dayRange(start, addDays(start, DAYS_PER_WEEK - 1)).filter((d) => d <= today);
+    const days = dayRange(start, endOf(start)).filter((d) => d <= today);
     const kcals = days.flatMap((d) => caloriesOn(data, d)?.kcal ?? []);
     return [
       {
@@ -106,6 +123,77 @@ export function weightWeeks(data: QuestData, today: IsoDate, count: number): rea
         loggedDays: kcals.length,
       },
     ];
+  });
+}
+
+/** The `count` Monday–Sunday weeks up to this one, newest first, each with its calories. */
+export function weightWeeks(
+  data: QuestData,
+  today: IsoDate,
+  count: number,
+): readonly WeightPeriod[] {
+  const thisWeek = startOfWeek(today);
+  const starts = Array.from({ length: count + 1 }, (_, i) => addDays(thisWeek, -DAYS_PER_WEEK * i));
+  return periods(data, today, starts, (start) => addDays(start, DAYS_PER_WEEK - 1));
+}
+
+/** The month before the one `monthStart` begins. */
+function monthBefore(monthStart: IsoDate): IsoDate {
+  return startOfMonth(addDays(monthStart, -1));
+}
+
+/** The last day of the month `monthStart` begins. */
+function endOfMonth(monthStart: IsoDate): IsoDate {
+  return addDays(startOfMonth(addDays(monthStart, DAYS_PER_WEEK * 5)), -1);
+}
+
+/** Every calendar month from the first weigh-in's to this one, newest first, with its calories. */
+export function weightMonths(data: QuestData, today: IsoDate): readonly WeightPeriod[] {
+  const first = sorted(data.weighIns)[0];
+  if (first === undefined) {
+    return [];
+  }
+  const firstMonth = startOfMonth(first.date);
+  const starts: IsoDate[] = [];
+  for (let start = startOfMonth(today); start >= firstMonth; start = monthBefore(start)) {
+    starts.push(start);
+  }
+  starts.push(monthBefore(firstMonth));
+  return periods(data, today, starts, endOfMonth);
+}
+
+/**
+ * Each day from `from` to `to` (no later than today), newest first: its weigh-in, the change since
+ * the weigh-in before it, the trend, and whether it was a new low. Days without one are kept, so
+ * gaps show.
+ */
+export function weightDays(
+  data: QuestData,
+  from: IsoDate,
+  to: IsoDate,
+  today: IsoDate,
+): readonly WeightDay[] {
+  const all = sorted(data.weighIns);
+  const last = to < today ? to : today;
+  return [...dayRange(from, last)].reverse().map((date): WeightDay => {
+    const index = all.findIndex((w) => w.date === date);
+    const weighIn = all[index];
+    const before = index > 0 ? all.slice(0, index) : [];
+    const previous = before.at(-1);
+    const recent = before.slice(-LOW_AFTER);
+    return {
+      date,
+      kg: weighIn?.kg,
+      changeKg:
+        weighIn === undefined || previous === undefined
+          ? undefined
+          : round1(weighIn.kg - previous.kg),
+      trendKg: trendOn(data, date),
+      isLow:
+        weighIn !== undefined &&
+        recent.length === LOW_AFTER &&
+        recent.every((w) => weighIn.kg < w.kg),
+    };
   });
 }
 

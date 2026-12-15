@@ -1,5 +1,14 @@
 import { aQuest, calories, day, TODAY, weighIn } from '../../../testing/builders/quest';
-import { goalPlan, projectGoal, trendLine, trendOn, weeklyPace, weightWeeks } from './weight';
+import {
+  goalPlan,
+  projectGoal,
+  trendLine,
+  trendOn,
+  weeklyPace,
+  weightDays,
+  weightMonths,
+  weightWeeks,
+} from './weight';
 
 /** Saturday weigh-ins falling 0.5 kg a week, from 86.0 on 14 Nov to 84.0 on 12 Dec (TODAY). */
 const steadyLoss = [
@@ -109,6 +118,81 @@ describe('weight maths', () => {
         loggedDays: 0,
       },
     ]);
+  });
+
+  describe('weightMonths', () => {
+    it('averages each month from the first weigh-in, newest first', () => {
+      const data = aQuest({
+        weighIns: [
+          weighIn('2026-10-30', 87.0),
+          weighIn('2026-11-02', 86.0),
+          weighIn('2026-11-30', 85.0),
+          weighIn('2026-12-12', 84.4),
+        ],
+        calories: [calories('2026-12-01', 1700), calories('2026-12-02', 1900)],
+      });
+
+      const months = weightMonths(data, TODAY);
+
+      expect(months.map((m) => [m.start, m.averageKg, m.changeKg, m.weighIns])).toEqual([
+        [day('2026-12-01'), 84.4, -1.1, 1],
+        [day('2026-11-01'), 85.5, -1.5, 2],
+        [day('2026-10-01'), 87.0, undefined, 1],
+      ]);
+      expect(months[0]).toMatchObject({ averageKcal: 1800, withinDays: 1, loggedDays: 2 });
+    });
+
+    it('skips a month without weigh-ins and is empty before the first', () => {
+      const data = aQuest({
+        weighIns: [weighIn('2026-10-10', 87.0), weighIn('2026-12-10', 85.0)],
+      });
+
+      expect(weightMonths(data, TODAY).map((m) => [m.start, m.changeKg])).toEqual([
+        [day('2026-12-01'), undefined],
+        [day('2026-10-01'), undefined],
+      ]);
+      expect(weightMonths(aQuest(), TODAY)).toEqual([]);
+    });
+  });
+
+  describe('weightDays', () => {
+    it('lists each day newest first, gaps included, up to today', () => {
+      const data = aQuest({
+        weighIns: [
+          weighIn('2026-12-08', 85.0),
+          weighIn('2026-12-10', 84.6),
+          weighIn('2026-12-12', 84.8),
+        ],
+      });
+
+      expect(weightDays(data, day('2026-12-09'), day('2026-12-31'), TODAY)).toEqual([
+        { date: day('2026-12-12'), kg: 84.8, changeKg: 0.2, trendKg: 84.8, isLow: false },
+        {
+          date: day('2026-12-11'),
+          kg: undefined,
+          changeKg: undefined,
+          trendKg: 84.8,
+          isLow: false,
+        },
+        { date: day('2026-12-10'), kg: 84.6, changeKg: -0.4, trendKg: 84.8, isLow: false },
+        { date: day('2026-12-09'), kg: undefined, changeKg: undefined, trendKg: 85, isLow: false },
+      ]);
+    });
+
+    it('marks a weigh-in lighter than each of the 10 before it as a low', () => {
+      const tenDays = Array.from({ length: 10 }, (_, i) =>
+        weighIn(`2026-12-${String(i + 1).padStart(2, '0')}`, 86 - i * 0.1),
+      );
+      const data = aQuest({
+        weighIns: [...tenDays, weighIn('2026-12-11', 85.0), weighIn('2026-12-12', 85.2)],
+      });
+
+      const [twelfth, eleventh, tenth] = weightDays(data, day('2026-12-10'), TODAY, TODAY);
+
+      expect(eleventh?.isLow).toBe(true);
+      expect(twelfth?.isLow).toBe(false);
+      expect(tenth?.isLow).toBe(false);
+    });
   });
 
   describe('goalPlan', () => {

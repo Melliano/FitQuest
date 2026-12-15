@@ -1,5 +1,5 @@
 import type { QuestData } from '@core/models/quest.models';
-import type { WeightWeek } from '@core/models/weight.models';
+import type { WeightPeriod } from '@core/models/weight.models';
 import { weightWeeks } from '@core/quest/weight';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { WeightUnit } from '@shared/models/units.models';
@@ -25,13 +25,13 @@ function averageOf(values: readonly number[]): number | undefined {
   return values.length === 0 ? undefined : values.reduce((t, v) => t + v, 0) / values.length;
 }
 
-function changes(weeks: readonly WeightWeek[]): readonly number[] {
+function changes(weeks: readonly WeightPeriod[]): readonly number[] {
   return weeks.flatMap((w) => (w.changeKg === undefined ? [] : [w.changeKg]));
 }
 
 function insight(
   data: QuestData,
-  weeks: readonly WeightWeek[],
+  weeks: readonly WeightPeriod[],
   unit: WeightUnit,
 ): string | undefined {
   const good = averageOf(changes(weeks.filter((w) => w.withinDays >= GOOD_WEEK_DAYS)));

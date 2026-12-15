@@ -1,17 +1,29 @@
 import type { IsoDate } from '@shared/models/iso-date.models';
 
-/** One Monday–Sunday week of weigh-ins, next to that week's calories. */
-export interface WeightWeek {
-  /** The week's Monday. */
+/** A Monday–Sunday week or a calendar month of weigh-ins, next to its calories. */
+export interface WeightPeriod {
+  /** The week's Monday, or the 1st of the month. */
   readonly start: IsoDate;
   readonly averageKg: number;
-  /** Against the week before. Undefined when that week had no weigh-ins. */
+  /** Against the period before. Undefined when that one had no weigh-ins. */
   readonly changeKg: number | undefined;
   readonly weighIns: number;
   /** Average of the calorie totals logged that week. Undefined when none were. */
   readonly averageKcal: number | undefined;
   readonly withinDays: number;
   readonly loggedDays: number;
+}
+
+/** One day in the weight history. */
+export interface WeightDay {
+  readonly date: IsoDate;
+  /** Undefined on a day without a weigh-in. */
+  readonly kg: number | undefined;
+  /** Since the weigh-in before this one, whichever day that was. */
+  readonly changeKg: number | undefined;
+  readonly trendKg: number | undefined;
+  /** Lighter than each of the 10 weigh-ins before it. */
+  readonly isLow: boolean;
 }
 
 /** Where the trend says the goal weight will be reached, if it's moving the right way. */
