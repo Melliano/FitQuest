@@ -8,7 +8,7 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonContent, IonHeader, IonIcon } from '@ionic/angular';
+import { IonContent, IonHeader, IonIcon, IonModal } from '@ionic/angular';
 import { flameOutline } from 'ionicons/icons';
 import { ToastService } from '@core/error/toast.service';
 import { FeedbackService } from '@core/feedback/feedback.service';
@@ -18,6 +18,7 @@ import { swapSessions } from '@core/quest/plan';
 import { isUntickable } from '@core/quest/untick';
 import { QuestStore } from '@core/quest/quest.store';
 import type { IsoDate } from '@shared/models/iso-date.models';
+import { addDays, startOfWeek } from '@shared/util/dates';
 import { Confetti } from '@shared/ui/confetti';
 import { GoalRow } from '@shared/ui/goal-row';
 import { Notice } from '@shared/ui/notice';
@@ -32,10 +33,23 @@ import {
   toTodayProgress,
   withCelebration,
 } from './data/celebration';
+import {
+  RUN_WEEKS_AHEAD,
+  steppedDistance,
+  toRunWeekVm,
+  weekKm,
+  withDistance,
+  withDrafts,
+  type RunDrafts,
+} from './data/run-distances.mappers';
 import { toSwapMessage, toTodayVm } from './data/today.mappers';
 import { MissionDays } from './ui/mission-days';
+import { RunDistances, type RunDistanceStep } from './ui/run-distances';
+import type { RunDistanceChange } from './ui/run-distances.models';
 import { WeekPlan } from './ui/week-plan';
 import type { PlanSwap } from './ui/week-plan.models';
+
+const DAYS_IN_WEEK = 7;
 
 /**
  * Today: the day's missions, how the week and month are going, and the next treat. A day in the
@@ -57,6 +71,8 @@ import type { PlanSwap } from './ui/week-plan.models';
     Notice,
     PillButton,
     Confetti,
+    IonModal,
+    RunDistances,
   ],
   templateUrl: './today.page.html',
   styleUrl: './today.page.scss',
@@ -120,6 +136,25 @@ export class TodayPage {
     });
   });
 
+  /** How many weeks after this one the Run distances sheet shows, or undefined while it's shut. */
+  private readonly $runWeekOffset = signal<number | undefined>(undefined);
+  /** Weeks changed in the sheet, saved together with Save. */
+  private readonly $runDrafts = signal<RunDrafts>(new Map());
+  protected readonly $isRunSheetOpen = computed(() => this.$runWeekOffset() !== undefined);
+  private readonly $thisWeek = computed(() => startOfWeek(this.store.$today()));
+  private readonly $runWeekOf = computed(() =>
+    addDays(this.$thisWeek(), DAYS_IN_WEEK * (this.$runWeekOffset() ?? 0)),
+  );
+  protected readonly $runWeek = computed(() =>
+    toRunWeekVm(
+      this.store.$data(),
+      this.$runDrafts(),
+      this.$runWeekOf(),
+      this.$thisWeek(),
+      this.store.$today(),
+    ),
+  );
+
   ionViewWillEnter(): void {
     this.clock.refresh();
   }
@@ -163,6 +198,46 @@ export class TodayPage {
     this.store.changePlan(swapSessions(before, swap.from, swap.to));
     if ((await this.toasts.showUndo(toSwapMessage(before, swap))) === 'undo') {
       this.store.changePlan(before);
+    }
+  }
+
+  protected openRunSheet(): void {
+    this.$runDrafts.set(new Map());
+    this.$runWeekOffset.set(0);
+  }
+
+  /** Shuts the sheet; anything not saved is dropped. */
+  protected closeRunSheet(): void {
+    this.$runWeekOffset.set(undefined);
+  }
+
+  protected showRunWeek(by: 1 | -1): void {
+    this.$runWeekOffset.update((offset) =>
+      Math.min(RUN_WEEKS_AHEAD, Math.max(0, (offset ?? 0) + by)),
+    );
+  }
+
+  protected stepRun(step: RunDistanceStep): void {
+    const shown = withDrafts(this.store.$data(), this.$runDrafts());
+    const km = weekKm(shown, this.$runWeekOf())[step.index] ?? 0;
+    this.setRun({ index: step.index, value: steppedDistance(shown, km, step.direction) });
+  }
+
+  protected setRun(change: RunDistanceChange): void {
+    const weekOf = this.$runWeekOf();
+    const shown = withDrafts(this.store.$data(), this.$runDrafts());
+    const km = withDistance(shown, weekOf, change.index, change.value);
+    this.$runDrafts.update((drafts) => new Map(drafts).set(weekOf, km));
+  }
+
+  protected saveRuns(): void {
+    for (const [weekOf, km] of [...this.$runDrafts()].sort(([a], [b]) => (a < b ? -1 : 1))) {
+      this.store.setRunWeek(weekOf, km);
+    }
+    this.closeRunSheet();
+    if (this.$runDrafts().size > 0) {
+      this.feedback.give('tick');
+      void this.toasts.show('Run distances saved', 'success');
     }
   }
 }

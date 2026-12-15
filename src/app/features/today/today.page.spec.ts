@@ -9,7 +9,7 @@ import {
   provideFeedbackServiceMock,
 } from '@core/feedback/feedback.service.mock';
 import type { QuestData } from '@core/models/quest.models';
-import { aQuest, aRun, calories, weighIn } from '../../../testing/builders/quest';
+import { aQuest, aRun, aRunWeek, calories, weighIn } from '../../../testing/builders/quest';
 import { getButton, getByText } from '../../../testing/dom';
 import { TodayPage } from './today.page';
 
@@ -178,5 +178,30 @@ describe('TodayPage', () => {
     getButtonByLabel(element, 'Rest day, Tap once you’ve taken it easy').click();
 
     expect(store.toggleRest).toHaveBeenCalledExactlyOnceWith('2026-12-06');
+  });
+
+  it("sets the runs' distances from the plan, a week at a time, and saves them together", async () => {
+    const { fixture, element, store, toasts } = await setup(
+      aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] }),
+    );
+    expect(getByText(element, '3 lifts · 3 runs, 21 km · 1 rest')).toBeTruthy();
+
+    getButton(element, 'Run distances').click();
+    await fixture.whenStable();
+    getButtonByLabel(document.body, 'Longer run on Sat 12 Dec').click();
+    await fixture.whenStable();
+    getButtonByLabel(document.body, 'Next week').click();
+    await fixture.whenStable();
+    expect(getByText(document.body, 'Same as last week until you change it')).toBeTruthy();
+    getButtonByLabel(document.body, 'Shorter run on Tue 15 Dec').click();
+    await fixture.whenStable();
+    getButton(document.body, 'Save').click();
+    await fixture.whenStable();
+
+    expect(store.setRunWeek.mock.calls).toEqual([
+      ['2026-12-07', [5, 6, 10.5]],
+      ['2026-12-14', [4.5, 6, 10.5]],
+    ]);
+    expect(toasts.show).toHaveBeenCalledWith('Run distances saved', 'success');
   });
 });
