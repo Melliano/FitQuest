@@ -9,8 +9,8 @@ import {
   provideFeedbackServiceMock,
 } from '@core/feedback/feedback.service.mock';
 import type { QuestData } from '@core/models/quest.models';
-import { aQuest, aRun, calories } from '../../../testing/builders/quest';
-import { getByText } from '../../../testing/dom';
+import { aQuest, aRun, calories, weighIn } from '../../../testing/builders/quest';
+import { getButton, getByText } from '../../../testing/dom';
 import { TodayPage } from './today.page';
 
 describe('TodayPage', () => {
@@ -65,7 +65,7 @@ describe('TodayPage', () => {
 
     getButtonByLabel(element, 'Rest day, Tap once you’ve taken it easy').click();
 
-    expect(store.toggleRestToday).toHaveBeenCalledOnce();
+    expect(store.toggleRest).toHaveBeenCalledExactlyOnceWith('2026-12-12');
   });
 
   it('celebrates reaching a new level with the chord', async () => {
@@ -105,7 +105,7 @@ describe('TodayPage', () => {
     run?.click();
     await fixture.whenStable();
 
-    expect(store.untickMission).toHaveBeenCalledExactlyOnceWith('session');
+    expect(store.untickMission).toHaveBeenCalledExactlyOnceWith('session', '2026-12-12');
     expect(toasts.showUndo).toHaveBeenCalledWith('Run day · 5.2 km unticked');
     expect(store.restoreUnticked).toHaveBeenCalledExactlyOnceWith(removed);
     expect(feedback.give.mock.calls).toEqual([['untick'], ['tick']]);
@@ -145,7 +145,38 @@ describe('TodayPage', () => {
   it('keeps days already done out of reach', async () => {
     const { element } = await setup();
 
-    expect(element.querySelector('button[aria-label^="Saturday"]')).toBeNull();
+    expect(element.querySelector('app-week-plan button[aria-label^="Saturday"]')).toBeNull();
     expect(getByText(element, 'Hold a day and drag it onto another to swap them.')).toBeTruthy();
+  });
+
+  it('nudges about a missed day and shows its missions to catch up, then goes back to today', async () => {
+    const { fixture, element } = await setup(aQuest({ weighIns: [weighIn('2026-12-11', 85)] }));
+
+    expect(getByText(element, 'Forgot to tick yesterday?')).toBeTruthy();
+    element.querySelector<HTMLElement>('button.catch-up')?.click();
+    await fixture.whenStable();
+
+    expect(getByText(element, "Friday's missions")).toBeTruthy();
+    expect(getByText(element, 'Catching up Fri 11 Dec · yesterday')).toBeTruthy();
+    expect(getByText(element, 'Clear all 3 on Friday')).toBeTruthy();
+    expect(element.querySelector('app-week-plan')).toBeNull();
+
+    getButton(element, 'Back to today').click();
+    await fixture.whenStable();
+
+    expect(getByText(element, "Today's missions")).toBeTruthy();
+    expect(element.querySelector('app-week-plan')).not.toBeNull();
+  });
+
+  it('marks an earlier rest day as rested for that day', async () => {
+    const { fixture, element, store } = await setup(
+      aQuest({ weighIns: [weighIn('2026-12-06', 85)] }),
+    );
+
+    day(element, 'Sunday 6 December, rest, 0 of 3 done').click();
+    await fixture.whenStable();
+    getButtonByLabel(element, 'Rest day, Tap once you’ve taken it easy').click();
+
+    expect(store.toggleRest).toHaveBeenCalledExactlyOnceWith('2026-12-06');
   });
 });

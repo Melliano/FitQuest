@@ -1,18 +1,21 @@
 import type { GoalProgress, GoalSet, PointsSummary } from '@core/models/points.models';
 import { isUntickable } from '@core/quest/untick';
 import type { PlannedSession, QuestData, WeekPlan } from '@core/models/quest.models';
+import { loggableDays } from '@core/quest/backfill';
 import { goalIconSvg } from '@core/quest/icons';
 import { liftProgressOn } from '@core/quest/lift-progress';
 import { planLabel, planTag } from '@core/quest/labels';
 import { planOn } from '@core/quest/plan';
 import { weightSummary } from '@core/quest/weight-summary';
 import { dailyGoals, monthlyGoals, requiredGoals, weeklyGoals } from '@core/quest/rules';
+import { firstDay } from '@core/quest/totals';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { GoalRowVm } from '@shared/ui/goal-row.models';
 import {
   addDays,
   daysBetween,
   daysInMonth,
+  formatLongDate,
   formatMonth,
   formatShortDate,
   startOfMonth,
@@ -20,8 +23,9 @@ import {
   weekdayOf,
 } from '@shared/util/dates';
 import { formatNumber, formatPoints, toPercent } from '@shared/util/format';
+import type { MissionDayVm } from '../ui/mission-days.models';
 import type { PlanSwap, WeekPlanDayVm } from '../ui/week-plan.models';
-import type { MissionLink, MissionVm, PeriodCardVm, TodayVm } from './today.models';
+import type { CatchUpVm, MissionLink, MissionVm, PeriodCardVm, TodayVm } from './today.models';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -38,21 +42,28 @@ export function toMissionVm(goal: GoalProgress): GoalRowVm {
 }
 
 /** Log, opened with one activity picked so the mission can be filled in straight away. */
-function logFor(activity: string): MissionLink {
-  return { path: '/today/log', queryParams: { activity } };
+function logFor(activity: string, day: DayParam): MissionLink {
+  return { path: '/today/log', queryParams: { activity, ...day } };
 }
+
+/** `{ day: '2026-12-15' }` when catching up an earlier day, so Log and Calories open on it. */
+type DayParam = Readonly<Record<string, string>>;
 
 /**
  * Where a mission leads, pushed onto Today so Back returns here, and already set up for it: the
  * day's session (its run, or its lift session with that session's exercises), calories or the
  * weigh-in on Log, and Calories for staying within the goal (done or not).
  */
-function missionLink(goal: GoalProgress, planned: PlannedSession): MissionLink | undefined {
+function missionLink(
+  goal: GoalProgress,
+  planned: PlannedSession,
+  day: DayParam,
+): MissionLink | undefined {
   if (isRestDay(goal)) {
     return undefined;
   }
   if (goal.id === 'within-calories') {
-    return { path: '/today/calories', queryParams: undefined };
+    return { path: '/today/calories', queryParams: 'day' in day ? day : undefined };
   }
   if (goal.isDone) {
     return undefined;
@@ -60,11 +71,11 @@ function missionLink(goal: GoalProgress, planned: PlannedSession): MissionLink |
   switch (goal.id) {
     case 'session':
     case 'new-best':
-      return planned === 'rest' ? undefined : logFor(planned);
+      return planned === 'rest' ? undefined : logFor(planned, day);
     case 'log-calories':
-      return logFor('calories');
+      return logFor('calories', day);
     case 'weigh-in':
-      return logFor('weigh-in');
+      return logFor('weigh-in', day);
     default:
       return undefined;
   }
@@ -78,12 +89,13 @@ function isRestDay(goal: GoalProgress): boolean {
 function toTodayMission(
   goal: GoalProgress,
   planned: PlannedSession,
+  day: DayParam,
   isLiftInProgress: boolean,
 ): MissionVm {
   return {
     ...toMissionVm(goal),
     isInProgress: goal.id === 'session' && !goal.isDone && isLiftInProgress,
-    link: missionLink(goal, planned),
+    link: missionLink(goal, planned, day),
     isRestToggle: isRestDay(goal),
     isUntickable: goal.isDone && isUntickable(goal.id),
   };
@@ -191,23 +203,124 @@ function nextTreat(data: QuestData, balance: number): TodayVm['nextTreat'] {
     : undefined;
 }
 
-export function toTodayVm(data: QuestData, summary: PointsSummary, today: IsoDate): TodayVm {
-  const day = dailyGoals(data, today, today);
-  const planned = planOn(data.settings, today)[weekdayOf(today)];
-  const isLiftInProgress =
-    planned !== 'run' && planned !== 'rest' && liftProgressOn(data, today, planned) !== undefined;
-  const toNext = summary.pointsPerLevel - summary.pointsIntoLevel;
+/** "Tuesday", from "Tuesday 15 December". */
+function weekdayName(day: IsoDate): string {
+  return formatLongDate(day).split(' ')[0] ?? '';
+}
+
+/** What's still to log on a day gone by: its session (or rest) and its calories. */
+function openOn(data: QuestData, day: IsoDate, today: IsoDate): readonly string[] {
+  const first = firstDay(data);
+  if (day >= today || first === undefined || day < first) {
+    return [];
+  }
+  const goals = dailyGoals(data, day, today).goals;
+  const session = goals.find((g) => g.id === 'session');
+  const calories = goals.find((g) => g.id === 'log-calories');
+  const planned = planOn(data.settings, day)[weekdayOf(day)];
+  return [
+    ...(session?.isDone === false
+      ? [planned === 'rest' ? 'your rest day' : planLabel(planned).toLowerCase()]
+      : []),
+    ...(calories?.isDone === false ? ['calories'] : []),
+  ];
+}
+
+/** Today and the week before it: the days whose missions can still be ticked. */
+export function missionDays(data: QuestData, today: IsoDate): readonly MissionDayVm[] {
+  return loggableDays(today).map((day) => {
+    const required = requiredGoals(dailyGoals(data, day, today));
+    const done = required.filter((g) => g.isDone).length;
+    const isToday = day === today;
+    const planned = planOn(data.settings, day)[weekdayOf(day)];
+    return {
+      date: day,
+      letter: weekdayName(day).charAt(0),
+      number: String(Number(day.slice(8))),
+      dots: required.map((g) => g.isDone),
+      isOpen: openOn(data, day, today).length > 0,
+      isToday,
+      description: `${isToday ? 'Today, ' : ''}${formatLongDate(day)}, ${planLabel(planned).toLowerCase()}, ${done} of ${required.length} done`,
+    };
+  });
+}
+
+/** "run and calories", "chest & triceps". */
+function joinAnd(items: readonly string[]): string {
+  return items.length > 1
+    ? `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`
+    : items.join('');
+}
+
+/** The nudge to catch up: the latest day with something open, and how many more there are. */
+export function catchUp(data: QuestData, today: IsoDate): CatchUpVm | undefined {
+  const open = loggableDays(today)
+    .map((day) => ({ day, missing: openOn(data, day, today) }))
+    .filter((d) => d.missing.length > 0)
+    .reverse();
+  const [latest, ...rest] = open;
+  if (latest === undefined) {
+    return undefined;
+  }
+  const when = latest.day === addDays(today, -1) ? 'yesterday' : weekdayName(latest.day);
+  const what = capitalise(joinAnd(latest.missing));
+  const verb = latest.missing.length > 1 ? 'are' : 'is';
+  const more =
+    rest.length === 0
+      ? ''
+      : ` ${rest.length} more ${rest.length === 1 ? 'day has' : 'days have'} some too.`;
   return {
-    date: formatShortDate(today),
+    day: latest.day,
+    title: `Forgot to tick ${when}?`,
+    detail: `${what} ${verb} still open.${more}`,
+  };
+}
+
+/** "Tue 15 Dec · yesterday", "Sun 13 Dec · 3 days ago". */
+function shownDate(day: IsoDate, today: IsoDate): string {
+  const ago = daysBetween(day, today);
+  if (ago <= 0) {
+    return formatShortDate(day);
+  }
+  return `${formatShortDate(day)} · ${ago === 1 ? 'yesterday' : `${ago} days ago`}`;
+}
+
+/**
+ * Today's screen for `day`: today, or an earlier day being caught up. An earlier day shows its own
+ * missions, and they link to Log and Calories with that day picked.
+ */
+export function toTodayVm(
+  data: QuestData,
+  summary: PointsSummary,
+  today: IsoDate,
+  day: IsoDate = today,
+): TodayVm {
+  const isToday = day === today;
+  const shown = dailyGoals(data, day, today);
+  const planned = planOn(data.settings, day)[weekdayOf(day)];
+  const dayParam: DayParam = isToday ? {} : { day };
+  const isLiftInProgress =
+    planned !== 'run' && planned !== 'rest' && liftProgressOn(data, day, planned) !== undefined;
+  const toNext = summary.pointsPerLevel - summary.pointsIntoLevel;
+  const required = requiredGoals(shown).length;
+  return {
+    day,
+    isToday,
+    title: isToday ? "Today's missions" : `${weekdayName(day)}'s missions`,
+    date: shownDate(day, today),
+    days: missionDays(data, today),
+    catchUp: isToday ? catchUp(data, today) : undefined,
     points: formatNumber(summary.balance),
     balance: summary.balance,
     streak: summary.streak > 0 ? `${summary.streak}-day streak` : undefined,
     periods: periodCards(data, today),
-    missions: day.goals.map((goal) => toTodayMission(goal, planned, isLiftInProgress)),
+    missions: shown.goals.map((goal) => toTodayMission(goal, planned, dayParam, isLiftInProgress)),
     bonus: {
-      label: `Clear all ${requiredGoals(day).length} today`,
-      points: `${formatPoints(day.bonus)} bonus`,
-      isEarned: day.isBonusEarned,
+      label: isToday
+        ? `Clear all ${required} today`
+        : `Clear all ${required} on ${weekdayName(day)}`,
+      points: `${formatPoints(shown.bonus)} bonus`,
+      isEarned: shown.isBonusEarned,
     },
     week: weekPlan(data, today),
     weekSummary: weekSummary(data),

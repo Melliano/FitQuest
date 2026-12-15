@@ -1,6 +1,6 @@
 @let vm = $vm();
 <ion-header class="ion-no-border">
-  <app-page-title title="Today's missions" [eyebrow]="vm.date" account>
+  <app-page-title [title]="vm.title" [eyebrow]="vm.date" account>
     <div page-title-end class="score">
       <app-points-counter [value]="vm.balance" />
       @if (vm.streak; as streak) {
@@ -14,18 +14,40 @@
 
 <ion-content>
   <div class="page">
-    <nav class="periods" aria-label="Goal periods">
-      @for (period of vm.periods; track period.id) {
-        <a class="period card" routerLink="/today/goals" [queryParams]="{ period: period.id }">
-          <span class="text-small strong muted">{{ period.label }}</span>
-          <span class="text-title">{{ period.count }}</span>
-          <span class="text-tiny muted">{{ period.note }}</span>
-          <app-progress-bar [percent]="period.percent" [label]="period.label + ' progress'" />
-        </a>
-      }
-    </nav>
+    <app-mission-days [days]="vm.days" [selected]="vm.day" (pick)="showDay($event)" />
 
-    <section class="stack" aria-label="Today's missions">
+    @if (vm.isToday) {
+      @if (vm.catchUp; as catchUp) {
+        <button type="button" class="catch-up spread" (click)="showDay(catchUp.day)">
+          <span>
+            <span class="text-body strong block">{{ catchUp.title }}</span>
+            <span class="text-caption muted">{{ catchUp.detail }}</span>
+          </span>
+          <span class="text-body strong food nowrap">Catch up ›</span>
+        </button>
+      }
+
+      <nav class="periods" aria-label="Goal periods">
+        @for (period of vm.periods; track period.id) {
+          <a class="period card" routerLink="/today/goals" [queryParams]="{ period: period.id }">
+            <span class="text-small strong muted">{{ period.label }}</span>
+            <span class="text-title">{{ period.count }}</span>
+            <span class="text-tiny muted">{{ period.note }}</span>
+            <app-progress-bar [percent]="period.percent" [label]="period.label + ' progress'" />
+          </a>
+        }
+      </nav>
+    } @else {
+      <div class="looking-back">
+        <app-notice
+          [title]="'Catching up ' + vm.date"
+          detail="Points go to that day, so its week, month and your streak count it."
+        />
+        <app-pill-button label="Back to today" (pressed)="showToday()" />
+      </div>
+    }
+
+    <section class="stack" [attr.aria-label]="vm.title">
       @for (mission of vm.missions; track mission.id) {
         @if (mission.link; as link) {
           <a
@@ -65,49 +87,51 @@
       </div>
     </section>
 
-    <section aria-labelledby="plan-title">
-      <div class="spread text-caption strong muted heading">
-        <span id="plan-title">This week's plan</span>
-        <span>{{ vm.weekSummary }}</span>
-      </div>
-      <app-week-plan [days]="vm.week" (swap)="swapDays($event)" />
-    </section>
+    @if (vm.isToday) {
+      <section aria-labelledby="plan-title">
+        <div class="spread text-caption strong muted heading">
+          <span id="plan-title">This week's plan</span>
+          <span>{{ vm.weekSummary }}</span>
+        </div>
+        <app-week-plan [days]="vm.week" (swap)="swapDays($event)" />
+      </section>
 
-    <section>
-      <div class="spread text-caption strong muted heading">
-        <span>{{ vm.level.label }}</span><span>{{ vm.level.toNext }}</span>
-      </div>
-      <app-progress-bar size="lg" [percent]="vm.level.percent" [label]="vm.level.label" />
-    </section>
+      <section>
+        <div class="spread text-caption strong muted heading">
+          <span>{{ vm.level.label }}</span><span>{{ vm.level.toNext }}</span>
+        </div>
+        <app-progress-bar size="lg" [percent]="vm.level.percent" [label]="vm.level.label" />
+      </section>
 
-    @if (vm.weight; as weight) {
-      <a class="treat card spread" routerLink="/today/weight">
-        <span>
-          <span class="text-small strong quest">Weight trend</span>
-          <span class="text-body strong block">
-            {{ weight.trend }}
-            @if (weight.pace; as pace) {
-              <span class="text-small quest">{{ pace }}</span>
-            }
+      @if (vm.weight; as weight) {
+        <a class="treat card spread" routerLink="/today/weight">
+          <span>
+            <span class="text-small strong quest">Weight trend</span>
+            <span class="text-body strong block">
+              {{ weight.trend }}
+              @if (weight.pace; as pace) {
+                <span class="text-small quest">{{ pace }}</span>
+              }
+            </span>
           </span>
-        </span>
-        @if (weight.projection; as projection) {
-          <span class="text-small muted end">{{ projection }}</span>
-        }
-      </a>
-    }
+          @if (weight.projection; as projection) {
+            <span class="text-small muted end">{{ projection }}</span>
+          }
+        </a>
+      }
 
-    @if (vm.nextTreat; as treat) {
-      <a class="treat card spread" routerLink="/today/rewards">
-        <span>
-          <span class="text-small strong food">Next treat</span>
-          <span class="text-body strong block">{{ treat.title }}</span>
-        </span>
-        <span class="end">
-          <span class="text-title points block">{{ treat.cost }}</span>
-          <span class="text-small muted">{{ treat.toGo }}</span>
-        </span>
-      </a>
+      @if (vm.nextTreat; as treat) {
+        <a class="treat card spread" routerLink="/today/rewards">
+          <span>
+            <span class="text-small strong food">Next treat</span>
+            <span class="text-body strong block">{{ treat.title }}</span>
+          </span>
+          <span class="end">
+            <span class="text-title points block">{{ treat.cost }}</span>
+            <span class="text-small muted">{{ treat.toGo }}</span>
+          </span>
+        </a>
+      }
     }
   </div>
 </ion-content>
