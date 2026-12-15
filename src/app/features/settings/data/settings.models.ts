@@ -17,3 +17,10 @@ export interface SettingsVm {
   readonly example: string;
   readonly links: readonly SettingsLinkVm[];
 }
+
+/** A row under "Help us improve": opens a prefilled GitHub issue form. */
+export interface FeedbackLinkVm {
+  readonly label: string;
+  readonly note: string;
+  readonly href: string;
+}

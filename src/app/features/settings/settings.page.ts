@@ -12,6 +12,8 @@ import {
 import type { FeedbackSettings, UnitSettings } from '@core/models/quest.models';
 import { FeedbackService } from '@core/feedback/feedback.service';
 import { ToastService } from '@core/error/toast.service';
+import { BUILD_INFO } from '@core/platform/build-info';
+import { DeviceInfoService } from '@core/platform/device-info.service';
 import { FileShareService } from '@core/platform/file-share.service';
 import { QuestStore } from '@core/quest/quest.store';
 import { PageTitle } from '@shared/ui/page-title';
@@ -25,10 +27,14 @@ import {
   parseTheme,
   THEMES,
 } from '@core/quest/setting-options';
+import { toFeedbackLinks } from './data/feedback-links';
 import { changeUnit, toSettingsVm } from './data/settings.mappers';
 import { BackupCard } from './ui/backup-card';
 
-/** Settings: units, appearance, sounds, links to the goals and plan, backups and starting again. */
+/**
+ * Settings: units, appearance, sounds, links to the goals and plan, backups, starting again, and
+ * links for reporting a problem or suggesting an idea.
+ */
 @Component({
   selector: 'app-settings-page',
   imports: [
@@ -53,12 +59,18 @@ export class SettingsPage {
   private readonly files = inject(FileShareService);
   private readonly feedback = inject(FeedbackService);
   private readonly nav = inject(NavController);
+  private readonly device = inject(DeviceInfoService).describe();
 
   protected readonly bodyWeightUnits = BODY_WEIGHT_UNITS;
   protected readonly liftUnits = LIFT_UNITS;
   protected readonly distanceUnits = DISTANCE_UNITS;
   protected readonly themes = THEMES;
   protected readonly $vm = computed(() => toSettingsVm(this.store.$data()));
+  protected readonly build = BUILD_INFO;
+  protected readonly $feedbackLinks = computed(() => {
+    const { theme, units } = this.store.$data().settings;
+    return toFeedbackLinks({ build: this.build, device: this.device, theme, units });
+  });
 
   protected chooseUnit(kind: keyof UnitSettings, id: string): void {
     const units = this.store.$data().settings.units;
