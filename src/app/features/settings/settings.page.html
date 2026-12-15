@@ -87,5 +87,28 @@
     </section>
 
     <app-backup-card (backup)="backup()" (restore)="restore($event)" (startAgain)="startAgain()" />
+
+    <section class="card group" aria-labelledby="improve-title">
+      <h2 id="improve-title" class="text-caption strong muted">Help us improve</h2>
+      <ul class="links">
+        @for (row of $feedbackLinks(); track row.label) {
+          <li>
+            <a class="link" [href]="row.href" target="_blank" rel="noopener">
+              <span class="stack">
+                <span class="text-body strong">{{ row.label }}</span>
+                <span class="text-small muted">{{ row.note }}</span>
+              </span>
+              <span class="text-small muted" aria-hidden="true">↗</span>
+            </a>
+          </li>
+        }
+      </ul>
+      <p class="text-caption muted">
+        Opens a form on GitHub (a free account is needed). Reports are public, so leave out your
+        weight, calories and anything personal.
+      </p>
+    </section>
+
+    <p class="build text-caption muted">FitQuest · build {{ build.date }} · {{ build.commit }}</p>
   </div>
 </ion-content>

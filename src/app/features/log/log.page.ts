@@ -28,6 +28,7 @@ import type { Effort, LiftSession } from '@core/models/quest.models';
 import { ToastService } from '@core/error/toast.service';
 import { cheer } from '@core/feedback/cheers';
 import { FeedbackService } from '@core/feedback/feedback.service';
+import { parseLoggableDay } from '@core/quest/backfill';
 import { liftProgressOn } from '@core/quest/lift-progress';
 import { QuestStore } from '@core/quest/quest.store';
 import type { IsoDate } from '@shared/models/iso-date.models';
@@ -137,6 +138,9 @@ export class LogPage implements OnInit {
    */
   readonly activity = input<string>();
 
+  /** `?day=2026-12-15` to log for a missed day, as a mission on Today sends for an earlier day. */
+  readonly day = input<string>();
+
   protected readonly options = OPTIONS;
   protected readonly efforts = EFFORTS;
 
@@ -204,10 +208,12 @@ export class LogPage implements OnInit {
   });
 
   ngOnInit(): void {
-    // A mission sends what to log; otherwise a lift left half done today carries on.
+    const today = this.store.$today();
+    const day = parseLoggableDay(this.day(), today) ?? today;
+    this.$pickedState.set(day === today ? undefined : day);
+    // A mission sends what to log; otherwise a lift left half done that day carries on.
     const option =
-      parseLogOption(this.activity()) ??
-      liftProgressOn(this.store.$data(), this.store.$today())?.session;
+      parseLogOption(this.activity()) ?? liftProgressOn(this.store.$data(), this.$day())?.session;
     if (option) {
       this.choose(option);
     }

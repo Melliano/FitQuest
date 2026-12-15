@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import {
   type ValidatorFn,
   FormControl,
@@ -21,6 +21,7 @@ import { ToastService } from '@core/error/toast.service';
 import { cheer } from '@core/feedback/cheers';
 import { FeedbackService } from '@core/feedback/feedback.service';
 import { ClockService } from '@core/platform/clock.service';
+import { parseLoggableDay } from '@core/quest/backfill';
 import { POINTS } from '@core/quest/rules';
 import { QuestStore } from '@core/quest/quest.store';
 import type { IsoDate } from '@shared/models/iso-date.models';
@@ -69,6 +70,12 @@ export class CaloriesPage {
   /** Set when opened from Today; undefined at the top of the tab. */
   protected readonly back = backLink();
 
+  /**
+   * `?day=2026-12-15` to open on a missed day, as a mission on Today sends when it's showing an
+   * earlier day. Ignored when it isn't a day that can still be filled in.
+   */
+  readonly day = input<string>();
+
   /** The day picked, or undefined for today (so it follows the date past midnight). */
   private readonly $pickedState = signal<IsoDate | undefined>(undefined);
   protected readonly $vm = computed(() =>
@@ -88,7 +95,7 @@ export class CaloriesPage {
 
   ionViewWillEnter(): void {
     this.clock.refresh();
-    this.$pickedState.set(undefined);
+    this.$pickedState.set(parseLoggableDay(this.day(), this.store.$today()));
     this.kcal.reset(this.$vm().loggedKcal ?? null);
   }
 

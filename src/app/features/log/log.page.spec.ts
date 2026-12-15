@@ -12,7 +12,7 @@ import { getButton, getByText } from '../../../testing/dom';
 import { LogPage } from './log.page';
 
 describe('LogPage', () => {
-  async function setup(activity?: string, data = aQuest()) {
+  async function setup(activity?: string, day?: string, data = aQuest()) {
     const store = createQuestStoreMock(data);
     store.preview.mockReturnValue({
       lines: [{ id: 'daily-session', label: 'Chest & triceps', points: 60, isMilestone: false }],
@@ -33,6 +33,9 @@ describe('LogPage', () => {
     const fixture = TestBed.createComponent(LogPage);
     if (activity !== undefined) {
       fixture.componentRef.setInput('activity', activity);
+    }
+    if (day !== undefined) {
+      fixture.componentRef.setInput('day', day);
     }
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
@@ -189,6 +192,24 @@ describe('LogPage', () => {
     expect(getButton(element, 'Run').getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('opens on the day a mission on Today asks for, ready to save to it', async () => {
+    const { fixture, element, store } = await setup('chest-triceps', '2026-12-10');
+
+    getButton(element, 'Save to Thu 10 Dec').click();
+    await fixture.whenStable();
+
+    expect(store.log).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: 'lift', session: 'chest-triceps' }),
+      '2026-12-10',
+    );
+  });
+
+  it('opens on today when the day asked for is too long ago', async () => {
+    const { element } = await setup('chest-triceps', '2026-11-30');
+
+    expect(getButton(element, 'Complete mission')).toBeTruthy();
+  });
+
   it('keeps each set as it is ticked, so leaving before completing loses nothing', async () => {
     const { fixture, element, store } = await setup('chest-triceps');
     const bench = element.querySelector<HTMLElement>('[aria-label="Bench press"]');
@@ -215,7 +236,7 @@ describe('LogPage', () => {
 
     for (const activity of ['chest-triceps', undefined]) {
       TestBed.resetTestingModule();
-      const { element } = await setup(activity, data);
+      const { element } = await setup(activity, undefined, data);
       const bench = element.querySelector<HTMLElement>('[aria-label="Bench press"]');
 
       expect(getButton(element, 'Chest & triceps').getAttribute('aria-pressed')).toBe('true');
