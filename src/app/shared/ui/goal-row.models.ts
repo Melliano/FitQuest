@@ -8,6 +8,8 @@ export interface GoalRowVm {
   readonly isDone: boolean;
   /** Done just now, so it celebrates: the tick pops and the row flashes green. */
   readonly isJustDone?: boolean;
+  /** Started but not finished (a lift day with sets typed), so the tick shows it's under way. */
+  readonly isInProgress?: boolean;
   readonly tone: 'training' | 'food';
   /** An ionicons SVG. */
   readonly icon: string;

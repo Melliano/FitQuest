@@ -1,6 +1,14 @@
-import type { Exercise, LiftSession, LiftSet, QuestData } from '@core/models/quest.models';
-import { activeExercises } from '@core/quest/exercises';
-import { exerciseDetail, liftLabel } from '@core/quest/labels';
+import type {
+  Effort,
+  Exercise,
+  LiftInProgress,
+  LiftSession,
+  LiftSet,
+  QuestData,
+} from '@core/models/quest.models';
+import type { IsoDate } from '@shared/models/iso-date.models';
+import { activeExercises, suggestedExercises } from '@core/quest/exercises';
+import { exerciseDetail } from '@core/quest/labels';
 import {
   estimateOneRepMax,
   exerciseBests,
@@ -10,17 +18,13 @@ import {
 import type { LiftUnit } from '@shared/models/units.models';
 import { assertNever } from '@shared/util/assert-never';
 import { formatLift, liftFromUnit, liftToUnit } from '@shared/util/units';
-import type { SegmentOption } from '@shared/ui/segmented-switch.models';
 import type {
   ExerciseCardVm,
   ExerciseLogState,
-  PickerFilter,
   PickerRowVm,
   SetChange,
   SetRowState,
 } from './lift-log.models';
-
-const LIFT_SESSIONS: readonly LiftSession[] = ['chest-triceps', 'back-biceps', 'shoulders-legs'];
 
 /** A fresh exercise: its target sets, at the weight the hint suggests. */
 export function startExercise(
@@ -48,6 +52,47 @@ export function startExercise(
 export function startSession(data: QuestData, session: LiftSession): readonly ExerciseLogState[] {
   const unit = data.settings.units.lifts;
   return activeExercises(data, session).map((e) => startExercise(data, e, unit));
+}
+
+/**
+ * The lift day as typed so far, to keep while it's logged: weights in kg, and empty fields left
+ * out.
+ */
+export function toLiftProgress(
+  date: IsoDate,
+  session: LiftSession,
+  effort: Effort,
+  states: readonly ExerciseLogState[],
+  unit: LiftUnit,
+): LiftInProgress {
+  return {
+    date,
+    session,
+    effort,
+    exercises: states.map((state) => ({
+      exerciseId: state.exerciseId,
+      sets: state.rows.map((row) => ({
+        ...(row.weight === null ? {} : { kg: liftFromUnit(row.weight, unit) }),
+        ...(row.reps === null ? {} : { reps: row.reps }),
+        isDone: row.isDone,
+      })),
+    })),
+  };
+}
+
+/** A lift day kept in progress, back as the rows to carry on typing, in the person's unit. */
+export function fromLiftProgress(
+  progress: LiftInProgress,
+  unit: LiftUnit,
+): readonly ExerciseLogState[] {
+  return progress.exercises.map((exercise) => ({
+    exerciseId: exercise.exerciseId,
+    rows: exercise.sets.map((set) => ({
+      weight: set.kg === undefined ? null : liftToUnit(set.kg, unit),
+      reps: set.reps ?? null,
+      isDone: set.isDone,
+    })),
+  }));
 }
 
 export function changeSet(state: ExerciseLogState, change: SetChange): ExerciseLogState {
@@ -163,27 +208,27 @@ export function toExerciseCardVm(
   };
 }
 
-/** The picker's filters: the three plan days, then the whole list. */
-export const PICKER_FILTERS: readonly (SegmentOption & { readonly id: PickerFilter })[] = [
-  ...LIFT_SESSIONS.map((session) => ({ id: session, label: liftLabel(session) })),
-  { id: 'all', label: 'All' },
-];
-
-export function parsePickerFilter(id: string): PickerFilter | undefined {
-  return PICKER_FILTERS.find((f) => f.id === id)?.id;
-}
-
-/** The exercises to pick from, with those already on the log marked. */
+/** The person's exercises for the day's muscles, with those already on the log marked. */
 export function toPickerRows(
   data: QuestData,
-  filter: PickerFilter,
+  session: LiftSession,
   states: readonly ExerciseLogState[],
 ): readonly PickerRowVm[] {
-  return activeExercises(data, filter === 'all' ? undefined : filter).map((e) => ({
+  return activeExercises(data, session).map((e) => ({
     id: e.id,
     name: e.name,
     meta: exerciseDetail(e),
     isAdded: states.some((state) => state.exerciseId === e.id),
+  }));
+}
+
+/** Common exercises for the day's muscles that aren't on the person's list yet. */
+export function toSuggestionRows(data: QuestData, session: LiftSession): readonly PickerRowVm[] {
+  return suggestedExercises(data, session).map((e) => ({
+    id: e.id,
+    name: e.name,
+    meta: exerciseDetail(e),
+    isAdded: false,
   }));
 }
 
