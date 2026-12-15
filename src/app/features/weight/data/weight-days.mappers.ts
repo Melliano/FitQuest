@@ -16,7 +16,9 @@ import {
 } from '@shared/util/dates';
 import { formatOneDecimal } from '@shared/util/format';
 import { bodyWeightInputUnit, bodyWeightToInput } from '@shared/util/units';
-import type { DayRowVm, DayWeekVm, WeightDaysVm, WeightStatVm } from './weight.models';
+import { canLogOn } from '@core/quest/backfill';
+import type { DayRowVm } from '../ui/weight-day-row.models';
+import type { DayWeekVm, WeightDaysVm, WeightStatVm } from './weight.models';
 
 const DAYS_PER_WEEK = 7;
 /** Far enough past the 1st to be in the next month, whatever its length. */
@@ -55,10 +57,13 @@ function toDayRow(d: WeightDay, today: IsoDate, unit: WeightUnit): DayRowVm {
     isGain: (change ?? 0) > 0,
     trend: d.trendKg === undefined ? '' : `trend ${kgText(d.trendKg, unit)}`,
     isLow: d.isLow,
+    unit: unitText,
+    canFix: d.kg !== undefined && canLogOn(d.date, today),
+    input: d.kg === undefined ? undefined : bodyWeightToInput(d.kg, unit),
     label:
       d.kg === undefined
         ? `${formatLongDate(d.date)}, no weigh-in`
-        : `${formatLongDate(d.date)}, ${kgText(d.kg, unit)} ${unitText}${said}${d.isLow ? ', a new low' : ''}`,
+        : `${formatLongDate(d.date)}, ${kgText(d.kg, unit)} ${unitText}${said}${d.isLow ? ', a new low' : ''}${canLogOn(d.date, today) ? ', tap to fix' : ''}`,
   };
 }
 
@@ -130,6 +135,5 @@ export function toWeightDaysVm(data: QuestData, today: IsoDate, month: IsoDate):
     ),
     stats: toStats(days, unit),
     weeks: toWeeks(data, days, today, unit),
-    unit: bodyWeightInputUnit(unit),
   };
 }

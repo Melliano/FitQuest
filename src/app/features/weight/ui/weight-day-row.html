@@ -1,0 +1,39 @@
+@let vm = day();
+<ng-template #content>
+  <span class="when" aria-hidden="true">
+    <span class="text-tiny strong muted">{{ vm.weekday }}</span>
+    <span class="text-small strong">{{ vm.date }}</span>
+  </span>
+  <span class="weight" aria-hidden="true">
+    <span class="text-title value">{{ vm.weight }}</span>
+    <span class="text-tiny muted">{{ vm.unit }}</span>
+    @if (vm.isLow) {
+      <span class="low text-tiny strong">Low</span>
+    }
+  </span>
+  <span class="text-small strong change" [class.gain]="vm.isGain" aria-hidden="true">{{
+    vm.change
+  }}</span>
+  <span class="text-tiny muted trend" aria-hidden="true">{{ vm.trend }}</span>
+  <span class="open" aria-hidden="true">
+    @if (vm.canFix) {
+      <ion-icon [icon]="icons.open" />
+    }
+  </span>
+</ng-template>
+
+@if (vm.weight === undefined) {
+  <div class="row missed text-tiny muted" role="group" [attr.aria-label]="vm.label">
+    <span aria-hidden="true">{{ vm.weekday }} {{ vm.date }}</span>
+    <span class="gap" aria-hidden="true"></span>
+    <span aria-hidden="true">no weigh-in</span>
+  </div>
+} @else if (vm.canFix) {
+  <button type="button" class="row" [attr.aria-label]="vm.label" (click)="fix.emit(vm)">
+    <ng-container [ngTemplateOutlet]="content" />
+  </button>
+} @else {
+  <div class="row" role="group" [attr.aria-label]="vm.label">
+    <ng-container [ngTemplateOutlet]="content" />
+  </div>
+}

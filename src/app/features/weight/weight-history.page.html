@@ -64,34 +64,7 @@
           </div>
           <ul class="card days">
             @for (day of week.days; track day.key) {
-              @if (day.weight; as weight) {
-                <li class="day" [attr.aria-label]="day.label">
-                  <span class="when" aria-hidden="true">
-                    <span class="text-tiny strong muted">{{ day.weekday }}</span>
-                    <span class="text-small strong">{{ day.date }}</span>
-                  </span>
-                  <span class="weight" aria-hidden="true">
-                    <span class="text-title value">{{ weight }}</span>
-                    <span class="text-tiny muted">{{ vm.unit }}</span>
-                    @if (day.isLow) {
-                      <span class="low text-tiny strong">Low</span>
-                    }
-                  </span>
-                  <span
-                    class="text-small strong change"
-                    [class.gain]="day.isGain"
-                    aria-hidden="true"
-                    >{{ day.change }}</span
-                  >
-                  <span class="text-tiny muted trend" aria-hidden="true">{{ day.trend }}</span>
-                </li>
-              } @else {
-                <li class="day missed text-tiny muted" [attr.aria-label]="day.label">
-                  <span aria-hidden="true">{{ day.weekday }} {{ day.date }}</span>
-                  <span class="gap" aria-hidden="true"></span>
-                  <span aria-hidden="true">no weigh-in</span>
-                </li>
-              }
+              <li><app-weight-day-row [day]="day" (fix)="openFix($event)" /></li>
             }
           </ul>
         </section>
@@ -169,3 +142,41 @@
     }
   </div>
 </ion-content>
+
+<ion-modal [isOpen]="$fixing() !== undefined" (didDismiss)="closeFix()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start">
+          <ion-button (click)="closeFix()">Cancel</ion-button>
+        </ion-buttons>
+        <ion-title>Fix weigh-in</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content>
+      <div class="sheet">
+        <p class="text-small strong muted">{{ $fixTitle() }}</p>
+        <ion-input
+          class="number"
+          [label]="$fixLabel()"
+          labelPlacement="stacked"
+          fill="outline"
+          mode="md"
+          type="number"
+          inputmode="decimal"
+          [formControl]="weight"
+          errorText="Type your weight."
+        />
+        <p class="text-caption muted">
+          You can fix or delete weigh-ins from the last 7 days. Older ones stay as they are, so past
+          points don't change.
+        </p>
+        <ion-button expand="block" (click)="saveFix()">Save</ion-button>
+        <ion-button expand="block" fill="clear" color="danger" (click)="deleteFix()">
+          <ion-icon slot="start" [icon]="icons.delete" aria-hidden="true" />
+          Delete this weigh-in
+        </ion-button>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
