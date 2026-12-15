@@ -28,7 +28,10 @@ describe('weight days mapper', () => {
       change: '−0.8',
       isGain: false,
       trend: 'trend 85.0',
-      label: 'Saturday 12 December, 84.6 kg, down 0.8',
+      unit: 'kg',
+      canFix: true,
+      input: 84.6,
+      label: 'Saturday 12 December, 84.6 kg, down 0.8, tap to fix',
     });
     expect(friday).toMatchObject({ weekday: 'Fri', weight: undefined });
     expect(friday?.label).toBe('Friday 11 December, no weigh-in');
@@ -45,6 +48,14 @@ describe('weight days mapper', () => {
     ]);
     expect(vm.chart?.label).toBe('Weigh-ins in December 2026');
     expect(vm.chart?.dots).toHaveLength(3);
+  });
+
+  it('lets only the last 7 days be fixed', () => {
+    const vm = toWeightDaysVm(DATA, TODAY, day('2026-12-01'));
+    const fixable = vm.weeks.flatMap((w) => w.days).filter((d) => d.canFix);
+
+    expect(fixable.map((d) => d.date)).toEqual(['12 Dec', '9 Dec', '7 Dec']);
+    expect(toWeightDaysVm(DATA, TODAY, day('2026-11-01')).weeks[0]?.days[0]?.canFix).toBe(false);
   });
 
   it('steps between months from the first weigh-in to this one', () => {
@@ -66,7 +77,6 @@ describe('weight days mapper', () => {
 
     const vm = toWeightDaysVm(data, TODAY, day('2026-12-01'));
 
-    expect(vm.unit).toBe('lb');
-    expect(vm.weeks[0]?.days[0]?.weight).toBe('186.5');
+    expect(vm.weeks[0]?.days[0]).toMatchObject({ weight: '186.5', unit: 'lb' });
   });
 });

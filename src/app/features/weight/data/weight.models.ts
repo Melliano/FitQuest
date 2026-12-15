@@ -1,5 +1,6 @@
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { LineChartVm } from '@shared/ui/line-chart.models';
+import type { DayRowVm } from '../ui/weight-day-row.models';
 
 /** How far back the weight chart goes. */
 export type WeightRange = '4w' | '3m' | 'all';
@@ -89,26 +90,6 @@ export interface WeightPeriodsVm {
   readonly empty: string;
 }
 
-/** One day on History's Day view. */
-export interface DayRowVm {
-  readonly key: IsoDate;
-  /** "Today" or "Mon". */
-  readonly weekday: string;
-  /** "14 Dec". */
-  readonly date: string;
-  /** "84.5", or undefined on a day without a weigh-in. */
-  readonly weight: string | undefined;
-  /** "−0.4" since the weigh-in before, or "–" for the first. */
-  readonly change: string;
-  readonly isGain: boolean;
-  /** "trend 84.8", or "" before the first weigh-in. */
-  readonly trend: string;
-  /** Lighter than each of the 10 weigh-ins before it. */
-  readonly isLow: boolean;
-  /** Read out for the whole row: "Monday 14 December, 84.5 kg, down 0.4". */
-  readonly label: string;
-}
-
 /** A Monday–Sunday week on the Day view, newest first. */
 export interface DayWeekVm {
   readonly key: IsoDate;
@@ -130,8 +111,6 @@ export interface WeightDaysVm {
   /** Weighed in, Average, Lightest, Heaviest. */
   readonly stats: readonly WeightStatVm[];
   readonly weeks: readonly DayWeekVm[];
-  /** "kg" or "lb". */
-  readonly unit: string;
 }
 
 /** How the goal is aimed at, as typed. */
