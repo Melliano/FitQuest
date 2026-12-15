@@ -1,28 +1,56 @@
 <div class="picker">
-  <app-segmented-switch
-    ariaLabel="Body area"
-    [options]="filters()"
-    [value]="filter()"
-    (valueChange)="filterChange.emit($event)"
-  />
+  <section class="group" aria-labelledby="mine-label">
+    <h2 class="text-small strong muted" id="mine-label">My {{ title() }} lifts</h2>
+    <ul class="list" aria-labelledby="mine-label">
+      @for (row of rows(); track row.id) {
+        <li>
+          <button
+            type="button"
+            class="card row"
+            [disabled]="row.isAdded"
+            (click)="pick.emit(row.id)"
+          >
+            <span class="text">
+              <span class="text-body strong">{{ row.name }}</span>
+              <span class="text-small muted">{{ row.meta }}</span>
+            </span>
+            <span class="text-small strong" [class.added]="row.isAdded">
+              {{ row.isAdded ? 'Added' : 'Add' }}
+            </span>
+          </button>
+        </li>
+      } @empty {
+        <li class="text-caption muted">
+          None on your list yet. Pick one below or create your own.
+        </li>
+      }
+    </ul>
+    <app-add-item
+      label="Create new"
+      nameLabel="Exercise name"
+      choiceLabel="Equipment"
+      [choices]="equipment()"
+      (added)="create.emit($event)"
+    />
+  </section>
 
-  <ul class="list" aria-label="Exercises">
-    @for (row of rows(); track row.id) {
-      <li>
-        <button type="button" class="card row" [disabled]="row.isAdded" (click)="pick.emit(row.id)">
-          <span class="text">
-            <span class="text-body strong">{{ row.name }}</span>
-            <span class="text-small muted">{{ row.meta }}</span>
-          </span>
-          <span class="text-small strong" [class.added]="row.isAdded">
-            {{ row.isAdded ? 'Added' : 'Add' }}
-          </span>
-        </button>
-      </li>
-    } @empty {
-      <li class="text-caption muted">
-        No exercises for this day yet. Add them in Goals › My lifts.
-      </li>
-    }
-  </ul>
+  @if (suggestions().length > 0) {
+    <section class="group" aria-labelledby="more-label">
+      <h2 class="text-small strong muted" id="more-label">More for {{ title() }}</h2>
+      <ul class="list" aria-labelledby="more-label">
+        @for (row of suggestions(); track row.id) {
+          <li>
+            <button type="button" class="card row" (click)="pickSuggestion.emit(row.id)">
+              <span class="text">
+                <span class="text-body strong">{{ row.name }}</span>
+                <span class="text-small muted">{{ row.meta }}</span>
+              </span>
+              <span class="text-small strong">Add</span>
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="text-caption muted">Adding one puts it on your list for this day too.</p>
+    </section>
+  }
 </div>

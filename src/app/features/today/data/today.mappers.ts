@@ -3,6 +3,7 @@ import { isUntickable } from '@core/quest/untick';
 import type { PlannedSession, QuestData, WeekPlan } from '@core/models/quest.models';
 import { loggableDays } from '@core/quest/backfill';
 import { goalIconSvg } from '@core/quest/icons';
+import { liftProgressOn } from '@core/quest/lift-progress';
 import { planLabel, planTag } from '@core/quest/labels';
 import { planOn } from '@core/quest/plan';
 import { plannedKmOn } from '@core/quest/run-plan';
@@ -96,9 +97,15 @@ function isRestDay(goal: GoalProgress): boolean {
   return goal.id === 'session' && goal.icon === 'rest';
 }
 
-function toTodayMission(goal: GoalProgress, planned: PlannedSession, day: DayParam): MissionVm {
+function toTodayMission(
+  goal: GoalProgress,
+  planned: PlannedSession,
+  day: DayParam,
+  isLiftInProgress: boolean,
+): MissionVm {
   return {
     ...toMissionVm(goal),
+    isInProgress: goal.id === 'session' && !goal.isDone && isLiftInProgress,
     link: missionLink(goal, planned, day),
     isRestToggle: isRestDay(goal),
     isUntickable: goal.isDone && isUntickable(goal.id),
@@ -312,6 +319,8 @@ export function toTodayVm(
   const shown = dailyGoals(data, day, today);
   const planned = planOn(data.settings, day)[weekdayOf(day)];
   const dayParam: DayParam = isToday ? {} : { day };
+  const isLiftInProgress =
+    planned !== 'run' && planned !== 'rest' && liftProgressOn(data, day, planned) !== undefined;
   const toNext = summary.pointsPerLevel - summary.pointsIntoLevel;
   const required = requiredGoals(shown).length;
   return {
@@ -325,7 +334,7 @@ export function toTodayVm(
     balance: summary.balance,
     streak: summary.streak > 0 ? `${summary.streak}-day streak` : undefined,
     periods: periodCards(data, today),
-    missions: shown.goals.map((goal) => toTodayMission(goal, planned, dayParam)),
+    missions: shown.goals.map((goal) => toTodayMission(goal, planned, dayParam, isLiftInProgress)),
     bonus: {
       label: isToday
         ? `Clear all ${required} today`

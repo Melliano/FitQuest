@@ -153,11 +153,13 @@
     </ion-header>
     <ion-content>
       <app-exercise-picker
-        [filters]="pickerFilters"
-        [filter]="$pickerFilter()"
+        [title]="$pickerTitle()"
         [rows]="$pickerRows()"
-        (filterChange)="choosePickerFilter($event)"
+        [suggestions]="$pickerSuggestions()"
+        [equipment]="equipment"
         (pick)="pickExercise($event)"
+        (pickSuggestion)="pickSuggestion($event)"
+        (create)="createExercise($event)"
       />
     </ion-content>
   </ng-template>

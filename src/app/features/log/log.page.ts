@@ -24,13 +24,18 @@ import {
   walkOutline,
 } from 'ionicons/icons';
 import { backLink } from '@core/layout/back-link';
-import type { Effort } from '@core/models/quest.models';
+import type { Effort, ExerciseDraft, LiftSession } from '@core/models/quest.models';
 import { ToastService } from '@core/error/toast.service';
 import { cheer } from '@core/feedback/cheers';
 import { FeedbackService } from '@core/feedback/feedback.service';
 import { parseLoggableDay } from '@core/quest/backfill';
+import { liftProgressOn } from '@core/quest/lift-progress';
+import { customExerciseDraft, suggestionDraft } from '@core/quest/exercises';
+import { liftLabel } from '@core/quest/labels';
 import { QuestStore } from '@core/quest/quest.store';
+import { EQUIPMENT, parseEquipment } from '@core/quest/setting-options';
 import type { IsoDate } from '@shared/models/iso-date.models';
+import type { AddedItem } from '@shared/ui/add-item.models';
 import { DayPicker } from '@shared/ui/day-picker';
 import { Notice } from '@shared/ui/notice';
 import { PageTitle } from '@shared/ui/page-title';
@@ -43,22 +48,18 @@ import {
   addExercise,
   addSet,
   changeSet,
-  PICKER_FILTERS,
-  parsePickerFilter,
+  fromLiftProgress,
   removeExercise,
   startSession,
   toExerciseCardVm,
   toggleSet,
+  toLiftProgress,
   toLiftSets,
   toPickerRows,
+  toSuggestionRows,
   updateExerciseState,
 } from './data/lift-log.mappers';
-import type {
-  ExerciseCardVm,
-  ExerciseLogState,
-  PickerFilter,
-  SetChange,
-} from './data/lift-log.models';
+import type { ExerciseCardVm, ExerciseLogState, SetChange } from './data/lift-log.models';
 import {
   fieldsFor,
   liftSessionOf,
@@ -158,7 +159,7 @@ export class LogPage implements OnInit {
     { initialValue: this.form.getRawValue() },
   );
 
-  protected readonly pickerFilters = PICKER_FILTERS;
+  protected readonly equipment = EQUIPMENT;
 
   /** The day picked, or undefined for today (so it follows the date past midnight). */
   private readonly $pickedState = signal<IsoDate | undefined>(undefined);
@@ -177,7 +178,7 @@ export class LogPage implements OnInit {
 
   /** The exercises on a lift day and their sets, as typed. Starts from the day's list. */
   private readonly $liftState = signal<readonly ExerciseLogState[]>([]);
-  private readonly $pickerFilterState = signal<PickerFilter | undefined>(undefined);
+  private readonly $pickingState = signal(false);
   private readonly $units = computed(() => this.store.$data().settings.units);
   private readonly $liftUnit = computed(() => this.$units().lifts);
   /** "Distance (km)", "Weight (lb)": the fields are typed in the units chosen in Settings. */
@@ -196,11 +197,21 @@ export class LogPage implements OnInit {
       .map((state) => toExerciseCardVm(this.store.$data(), state, this.$liftUnit()))
       .filter((card): card is ExerciseCardVm => card !== undefined),
   );
-  protected readonly $isPicking = computed(() => this.$pickerFilterState() !== undefined);
-  protected readonly $pickerFilter = computed(() => this.$pickerFilterState() ?? 'all');
-  protected readonly $pickerRows = computed(() =>
-    toPickerRows(this.store.$data(), this.$pickerFilter(), this.$liftState()),
-  );
+  /** The lift session being logged: the picker only offers exercises for its muscles. */
+  private readonly $session = computed(() => liftSessionOf(this.$option()));
+  protected readonly $isPicking = computed(() => this.$pickingState() && !!this.$session());
+  protected readonly $pickerTitle = computed(() => {
+    const session = this.$session();
+    return session ? liftLabel(session) : '';
+  });
+  protected readonly $pickerRows = computed(() => {
+    const session = this.$session();
+    return session ? toPickerRows(this.store.$data(), session, this.$liftState()) : [];
+  });
+  protected readonly $pickerSuggestions = computed(() => {
+    const session = this.$session();
+    return session ? toSuggestionRows(this.store.$data(), session) : [];
+  });
   protected readonly $draft = computed(() =>
     toDraft(this.$value(), this.$units(), toLiftSets(this.$liftState(), this.$liftUnit())),
   );
@@ -210,15 +221,23 @@ export class LogPage implements OnInit {
   });
 
   ngOnInit(): void {
-    this.pickDay(parseLoggableDay(this.day(), this.store.$today()) ?? this.store.$today());
-    const option = parseLogOption(this.activity());
+    const today = this.store.$today();
+    const day = parseLoggableDay(this.day(), today) ?? today;
+    this.$pickedState.set(day === today ? undefined : day);
+    // A mission sends what to log; otherwise a lift left half done that day carries on.
+    const option =
+      parseLogOption(this.activity()) ?? liftProgressOn(this.store.$data(), this.$day())?.session;
     if (option) {
       this.choose(option);
+    } else {
+      this.fillPlannedDistance();
     }
   }
 
   protected pickDay(day: IsoDate): void {
     this.$pickedState.set(day === this.store.$today() ? undefined : day);
+    // A lift picks up where that day was left, or starts afresh.
+    this.startLift(liftSessionOf(this.$option()));
     this.fillPlannedDistance();
   }
 
@@ -226,8 +245,7 @@ export class LogPage implements OnInit {
     const option = OPTIONS.find((o) => o.id === id);
     if (option) {
       this.form.controls.option.setValue(option.id);
-      const session = liftSessionOf(option.id);
-      this.$liftState.set(session ? startSession(this.store.$data(), session) : []);
+      this.startLift(liftSessionOf(option.id));
       this.fillPlannedDistance();
     }
   }
@@ -240,8 +258,50 @@ export class LogPage implements OnInit {
     }
   }
 
+  /** The session's exercises: as left when it was last being logged that day, or fresh. */
+  private startLift(session: LiftSession | undefined): void {
+    if (session === undefined) {
+      this.$liftState.set([]);
+      return;
+    }
+    const data = this.store.$data();
+    const progress = liftProgressOn(data, this.$day(), session);
+    if (progress) {
+      this.form.controls.effort.setValue(progress.effort);
+      this.$liftState.set(fromLiftProgress(progress, this.$liftUnit()));
+    } else {
+      this.$liftState.set(startSession(data, session));
+    }
+  }
+
+  /**
+   * Changes the lift being logged and keeps it straight away, so leaving Log (or closing the app)
+   * before Complete mission doesn't lose it. It earns nothing until it's completed.
+   */
+  private updateLift(
+    change: (states: readonly ExerciseLogState[]) => readonly ExerciseLogState[],
+  ): void {
+    this.$liftState.update(change);
+    this.keepLift();
+  }
+
+  private keepLift(): void {
+    const session = liftSessionOf(this.$option());
+    if (session) {
+      this.store.saveLiftProgress(
+        toLiftProgress(
+          this.$day(),
+          session,
+          this.form.controls.effort.value,
+          this.$liftState(),
+          this.$liftUnit(),
+        ),
+      );
+    }
+  }
+
   protected changeSet(id: string, change: SetChange): void {
-    this.$liftState.update((states) =>
+    this.updateLift((states) =>
       updateExerciseState(states, id, (state) => changeSet(state, change)),
     );
   }
@@ -250,7 +310,7 @@ export class LogPage implements OnInit {
   protected tickSet(id: string, index: number): void {
     const wasBest = this.isNewBest(id);
     const wasDone = this.$liftState().find((s) => s.exerciseId === id)?.rows[index]?.isDone;
-    this.$liftState.update((states) =>
+    this.updateLift((states) =>
       updateExerciseState(states, id, (state) => toggleSet(state, index)),
     );
     if (wasDone) {
@@ -265,37 +325,54 @@ export class LogPage implements OnInit {
   }
 
   protected addSet(id: string): void {
-    this.$liftState.update((states) => updateExerciseState(states, id, addSet));
+    this.updateLift((states) => updateExerciseState(states, id, addSet));
   }
 
   protected removeExercise(id: string): void {
-    this.$liftState.update((states) => removeExercise(states, id));
+    this.updateLift((states) => removeExercise(states, id));
   }
 
   protected openPicker(): void {
-    this.$pickerFilterState.set(liftSessionOf(this.$option()) ?? 'all');
+    this.$pickingState.set(true);
   }
 
   protected closePicker(): void {
-    this.$pickerFilterState.set(undefined);
-  }
-
-  protected choosePickerFilter(id: string): void {
-    const filter = parsePickerFilter(id);
-    if (filter) {
-      this.$pickerFilterState.set(filter);
-    }
+    this.$pickingState.set(false);
   }
 
   protected pickExercise(id: string): void {
-    this.$liftState.update((states) => addExercise(this.store.$data(), states, id));
+    this.updateLift((states) => addExercise(this.store.$data(), states, id));
     this.closePicker();
+  }
+
+  /** A common exercise joins the person's list for this day, then the log. */
+  protected pickSuggestion(id: string): void {
+    const draft = suggestionDraft(id);
+    if (draft) {
+      this.addToListAndLog(draft);
+    }
+  }
+
+  /** A new exercise, named here, for the muscles this day works. */
+  protected createExercise(item: AddedItem): void {
+    const session = this.$session();
+    if (session && item.name.trim() !== '') {
+      this.addToListAndLog(
+        customExerciseDraft(item.name, session, parseEquipment(item.choice) ?? 'barbell'),
+      );
+    }
+  }
+
+  private addToListAndLog(draft: ExerciseDraft): void {
+    const id = this.store.addExercise(draft);
+    this.pickExercise(id);
   }
 
   protected chooseEffort(id: string): void {
     const effort = EFFORTS.find((e) => e.id === id);
     if (effort) {
       this.form.controls.effort.setValue(effort.id);
+      this.keepLift();
     }
   }
 
