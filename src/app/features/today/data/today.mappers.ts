@@ -5,8 +5,18 @@ import { loggableDays } from '@core/quest/backfill';
 import { goalIconSvg } from '@core/quest/icons';
 import { planLabel, planTag } from '@core/quest/labels';
 import { planOn } from '@core/quest/plan';
+import { plannedKmOn } from '@core/quest/run-plan';
 import { weightSummary } from '@core/quest/weight-summary';
-import { dailyGoals, monthlyGoals, requiredGoals, weeklyGoals } from '@core/quest/rules';
+import {
+  dailyGoals,
+  monthlyGoals,
+  requiredGoals,
+  round1,
+  runsOf,
+  sum,
+  weeklyGoals,
+  workoutsBetween,
+} from '@core/quest/rules';
 import { firstDay } from '@core/quest/totals';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { GoalRowVm } from '@shared/ui/goal-row.models';
@@ -22,6 +32,7 @@ import {
   weekdayOf,
 } from '@shared/util/dates';
 import { formatNumber, formatPoints, toPercent } from '@shared/util/format';
+import { formatDistanceTarget } from '@shared/util/units';
 import type { MissionDayVm } from '../ui/mission-days.models';
 import type { PlanSwap, WeekPlanDayVm } from '../ui/week-plan.models';
 import type { CatchUpVm, MissionLink, MissionVm, PeriodCardVm, TodayVm } from './today.models';
@@ -148,12 +159,20 @@ function describe(session: PlannedSession): string {
   return planTag(session).replace('\n', ' ').toLowerCase();
 }
 
+/** "5.2 km" once run, else the planned "6 km"; undefined on other days or with no distance. */
+function runDistance(data: QuestData, day: IsoDate, isDone: boolean): string | undefined {
+  const runKm = round1(sum(runsOf(workoutsBetween(data, day, day)).map((r) => r.km)));
+  const km = isDone ? runKm : plannedKmOn(data, day);
+  return km === undefined ? undefined : formatDistanceTarget(km, data.settings.units.distance);
+}
+
 function weekPlan(data: QuestData, today: IsoDate): readonly WeekPlanDayVm[] {
   const monday = startOfWeek(today);
   return DAY_NAMES.map((name, index) => {
     const date = addDays(monday, index);
     const session = planOn(data.settings, date)[weekdayOf(date)];
     const isDone = session !== 'rest' && dailyGoals(data, date, today).goals[0]?.isDone === true;
+    const distance = session === 'run' ? runDistance(data, date, isDone) : undefined;
     let state: WeekPlanDayVm['state'];
     if (isDone) {
       state = 'done';
@@ -169,9 +188,10 @@ function weekPlan(data: QuestData, today: IsoDate): readonly WeekPlanDayVm[] {
       weekday: weekdayOf(date),
       letter: name.charAt(0),
       tag: planTag(session),
+      distance,
       session: planLabel(session),
       state,
-      description: `${name}, ${describe(session)}${state === 'done' ? ', done' : ''}${state === 'today' ? ', today' : ''}`,
+      description: `${name}, ${describe(session)}${distance === undefined ? '' : `, ${distance}`}${state === 'done' ? ', done' : ''}${state === 'today' ? ', today' : ''}`,
       canMove: date > today || (date === today && state !== 'done'),
     };
   });

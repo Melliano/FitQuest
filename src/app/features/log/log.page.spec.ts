@@ -7,12 +7,13 @@ import {
   provideFeedbackServiceMock,
 } from '@core/feedback/feedback.service.mock';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
+import { aQuest, aRunWeek } from '../../../testing/builders/quest';
 import { getButton, getByText } from '../../../testing/dom';
 import { LogPage } from './log.page';
 
 describe('LogPage', () => {
-  async function setup(activity?: string, day?: string) {
-    const store = createQuestStoreMock();
+  async function setup(activity?: string, day?: string, data = aQuest()) {
+    const store = createQuestStoreMock(data);
     store.preview.mockReturnValue({
       lines: [{ id: 'daily-session', label: 'Chest & triceps', points: 60, isMilestone: false }],
       total: 60,
@@ -207,5 +208,28 @@ describe('LogPage', () => {
     const { element } = await setup('chest-triceps', '2026-11-30');
 
     expect(getButton(element, 'Complete mission')).toBeTruthy();
+  });
+
+  it("fills in a run with the run plan's distance for the day", async () => {
+    const { element } = await setup(
+      'run',
+      undefined,
+      aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] }),
+    );
+
+    const distance = element.querySelector<HTMLIonInputElement>('[formcontrolname="distance"]');
+    expect(distance?.value).toBe(10);
+    expect(getByText(element, 'Your run plan says 10 km')).toBeTruthy();
+  });
+
+  it("changes the filled-in distance to the run plan's for another day picked", async () => {
+    const { fixture, element } = await setup(
+      'run',
+      '2026-12-10',
+      aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] }),
+    );
+    await fixture.whenStable();
+
+    expect(getByText(element, 'Your run plan says 6 km')).toBeTruthy();
   });
 });

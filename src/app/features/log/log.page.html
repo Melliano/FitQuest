@@ -29,6 +29,9 @@
 
     @switch ($fields()) {
       @case ('cardio') {
+        @if ($runPlanNote(); as note) {
+          <app-notice [title]="note.title" [detail]="note.detail" />
+        }
         <div class="pair">
           <ion-input
             class="number"

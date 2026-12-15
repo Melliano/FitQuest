@@ -63,7 +63,9 @@ import {
   fieldsFor,
   liftSessionOf,
   parseLogOption,
+  plannedDistanceInput,
   toDayNote,
+  toRunPlanNote,
   toDraft,
   toLogDays,
   toPointsPreviewVm,
@@ -185,6 +187,9 @@ export class LogPage implements OnInit {
   );
 
   protected readonly $option = computed(() => this.$value().option);
+  protected readonly $runPlanNote = computed(() =>
+    this.$option() === 'run' ? toRunPlanNote(this.store.$data(), this.$day()) : undefined,
+  );
   protected readonly $fields = computed(() => fieldsFor(this.$option()));
   protected readonly $cards = computed(() =>
     this.$liftState()
@@ -205,15 +210,16 @@ export class LogPage implements OnInit {
   });
 
   ngOnInit(): void {
+    this.pickDay(parseLoggableDay(this.day(), this.store.$today()) ?? this.store.$today());
     const option = parseLogOption(this.activity());
     if (option) {
       this.choose(option);
     }
-    this.pickDay(parseLoggableDay(this.day(), this.store.$today()) ?? this.store.$today());
   }
 
   protected pickDay(day: IsoDate): void {
     this.$pickedState.set(day === this.store.$today() ? undefined : day);
+    this.fillPlannedDistance();
   }
 
   protected choose(id: string): void {
@@ -222,6 +228,15 @@ export class LogPage implements OnInit {
       this.form.controls.option.setValue(option.id);
       const session = liftSessionOf(option.id);
       this.$liftState.set(session ? startSession(this.store.$data(), session) : []);
+      this.fillPlannedDistance();
+    }
+  }
+
+  /** A run starts at the run plan's distance for the day, until a distance is typed. */
+  private fillPlannedDistance(): void {
+    const distance = this.form.controls.distance;
+    if (this.$option() === 'run' && !distance.dirty) {
+      distance.setValue(plannedDistanceInput(this.store.$data(), this.$day()));
     }
   }
 

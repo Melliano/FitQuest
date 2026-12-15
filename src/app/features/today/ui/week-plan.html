@@ -24,6 +24,9 @@
         >
           <span class="text-tiny letter" aria-hidden="true">{{ day.letter }}</span>
           <span class="text-tiny tag" aria-hidden="true">{{ day.tag }}</span>
+          @if (day.distance; as distance) {
+            <span class="text-tiny strong distance" aria-hidden="true">{{ distance }}</span>
+          }
         </button>
       } @else {
         <div
@@ -35,6 +38,9 @@
         >
           <span class="text-tiny letter" aria-hidden="true">{{ day.letter }}</span>
           <span class="text-tiny tag" aria-hidden="true">{{ day.tag }}</span>
+          @if (day.distance; as distance) {
+            <span class="text-tiny strong distance" aria-hidden="true">{{ distance }}</span>
+          }
         </div>
       }
     </li>

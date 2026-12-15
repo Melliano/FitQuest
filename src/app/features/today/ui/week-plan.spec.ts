@@ -9,6 +9,7 @@ function aDay(weekday: Weekday, canMove = true): WeekPlanDayVm {
     weekday,
     letter: weekday.slice(0, 1).toUpperCase(),
     tag: weekday,
+    distance: undefined,
     session: weekday,
     state: 'upcoming',
     description: weekday,

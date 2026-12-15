@@ -8,6 +8,8 @@ export interface WeekPlanDayVm {
   readonly letter: string;
   /** "Chest\nTris", "Run", "Rest". */
   readonly tag: string;
+  /** A run day's distance: what was run once it's done, else what the run plan says. */
+  readonly distance: string | undefined;
   /** "Shoulders & legs", for the hint while it's picked up. */
   readonly session: string;
   readonly state: 'done' | 'today' | 'rest' | 'upcoming' | 'missed';

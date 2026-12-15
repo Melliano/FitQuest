@@ -1,11 +1,13 @@
-import { aQuest, aRun, TODAY, day } from '../../../../testing/builders/quest';
+import { aQuest, aRun, aRunWeek, inImperial, TODAY, day } from '../../../../testing/builders/quest';
 import {
   fieldsFor,
   parseLogOption,
+  plannedDistanceInput,
   toDayNote,
   toDraft,
   toLogDays,
   toPointsPreviewVm,
+  toRunPlanNote,
 } from './log.mappers';
 import type { UnitSettings } from '@core/models/quest.models';
 import type { LogFormValue } from './log.models';
@@ -140,5 +142,20 @@ describe('toDayNote', () => {
     const note = toDayNote(aQuest({ workouts: [aRun('2026-12-10')] }), day('2026-12-10'), TODAY);
 
     expect(note?.detail).toContain('a day earns its session points once');
+  });
+
+  describe('run plan', () => {
+    const planned = aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] });
+
+    it("fills in the day's planned distance, in the units it's typed in", () => {
+      expect(plannedDistanceInput(planned, TODAY)).toBe(10);
+      expect(plannedDistanceInput(inImperial(planned), TODAY)).toBe(6.2);
+      expect(plannedDistanceInput(aQuest(), TODAY)).toBeNull();
+    });
+
+    it('says the distance came from the run plan', () => {
+      expect(toRunPlanNote(planned, day('2026-12-10'))?.title).toBe('Your run plan says 6 km');
+      expect(toRunPlanNote(planned, day('2026-12-09'))).toBeUndefined();
+    });
   });
 });

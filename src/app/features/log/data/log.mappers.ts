@@ -9,12 +9,18 @@ import type {
 import { loggableDays } from '@core/quest/backfill';
 import { planLabel } from '@core/quest/labels';
 import { planOn } from '@core/quest/plan';
+import { plannedKmOn } from '@core/quest/run-plan';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { DayPickerDayVm } from '@shared/ui/day-picker.models';
 import { formatLongDate, formatShortDate, weekdayOf } from '@shared/util/dates';
 import { assertNever } from '@shared/util/assert-never';
 import { formatPoints, parseDuration } from '@shared/util/format';
-import { bodyWeightFromInput, distanceFromUnit } from '@shared/util/units';
+import {
+  bodyWeightFromInput,
+  distanceFromUnit,
+  distanceToUnit,
+  formatDistanceTarget,
+} from '@shared/util/units';
 import type { LogFields, LogFormValue, LogOption, PointsPreviewVm } from './log.models';
 
 export function fieldsFor(option: LogOption): LogFields {
@@ -174,4 +180,24 @@ export function toDayNote(
       ? `The plan was ${planned}. A session's already logged that day: this one is saved too, but a day earns its session points once.`
       : `The plan was ${planned}. It counts for ${name}, as if you'd logged it on time.`,
   };
+}
+
+/** The run plan's distance for `day`, in the units it's typed in, to fill in a run. */
+export function plannedDistanceInput(data: QuestData, day: IsoDate): number | null {
+  const km = plannedKmOn(data, day);
+  return km === undefined ? null : distanceToUnit(km, data.settings.units.distance);
+}
+
+/** Shown over a run when the run plan has a distance for `day`, as that's what's filled in. */
+export function toRunPlanNote(
+  data: QuestData,
+  day: IsoDate,
+): { readonly title: string; readonly detail: string } | undefined {
+  const km = plannedKmOn(data, day);
+  return km === undefined
+    ? undefined
+    : {
+        title: `Your run plan says ${formatDistanceTarget(km, data.settings.units.distance)}`,
+        detail: 'It’s filled in: change it to what you actually ran.',
+      };
 }
