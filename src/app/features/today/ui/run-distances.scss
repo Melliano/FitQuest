@@ -1,0 +1,159 @@
+@use 'theme/focus';
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+p {
+  margin: 0;
+}
+
+.block {
+  display: block;
+}
+
+.switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1);
+}
+
+.week {
+  flex: 1;
+  text-align: center;
+}
+
+.arrow,
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-tap);
+  min-height: var(--size-tap);
+  padding: 0;
+  color: var(--quest);
+  font-size: var(--size-icon);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--ink-muted);
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.step {
+  background: var(--paper);
+  border: var(--border-edge) solid var(--edge);
+}
+
+.source {
+  color: var(--ink-muted);
+
+  &.own {
+    color: var(--quest);
+  }
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+
+  &.locked {
+    background: var(--quest-soft);
+    border-color: var(--quest-line);
+  }
+}
+
+.when {
+  flex: 1;
+  min-width: 0;
+}
+
+.note {
+  color: var(--ink-muted);
+
+  .locked & {
+    color: var(--quest);
+  }
+}
+
+.done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+  color: var(--quest);
+  font-family: var(--font-display);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.value {
+  width: var(--size-input);
+  min-height: var(--size-tap);
+  padding: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+  }
+
+  &::placeholder {
+    color: var(--ink-muted);
+  }
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  color: var(--quest);
+}
+
+.total .spread {
+  color: var(--ink);
+}
+
+.short {
+  color: var(--food);
+}

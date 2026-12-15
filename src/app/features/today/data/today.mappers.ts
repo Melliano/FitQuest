@@ -6,7 +6,7 @@ import { goalIconSvg } from '@core/quest/icons';
 import { liftProgressOn } from '@core/quest/lift-progress';
 import { planLabel, planTag } from '@core/quest/labels';
 import { planOn } from '@core/quest/plan';
-import { plannedKmOn } from '@core/quest/run-plan';
+import { plannedKmOn, runDaysIn } from '@core/quest/run-plan';
 import { weightSummary } from '@core/quest/weight-summary';
 import {
   dailyGoals,
@@ -204,12 +204,14 @@ function weekPlan(data: QuestData, today: IsoDate): readonly WeekPlanDayVm[] {
   });
 }
 
-function weekSummary(data: QuestData): string {
+function weekSummary(data: QuestData, today: IsoDate): string {
   const sessions = Object.values(data.settings.plan);
   const runs = sessions.filter((s) => s === 'run').length;
   const rests = sessions.filter((s) => s === 'rest').length;
   const lifts = sessions.length - runs - rests;
-  return `${lifts} lifts · ${runs} runs · ${rests} rest`;
+  const km = sum(runDaysIn(data, startOfWeek(today)).map((day) => plannedKmOn(data, day) ?? 0));
+  const distance = km > 0 ? `, ${formatDistanceTarget(km, data.settings.units.distance)}` : '';
+  return `${lifts} lifts · ${runs} runs${distance} · ${rests} rest`;
 }
 
 function nextTreat(data: QuestData, balance: number): TodayVm['nextTreat'] {
@@ -343,7 +345,8 @@ export function toTodayVm(
       isEarned: shown.isBonusEarned,
     },
     week: weekPlan(data, today),
-    weekSummary: weekSummary(data),
+    weekSummary: weekSummary(data, today),
+    hasRuns: Object.values(data.settings.plan).includes('run'),
     level: {
       label: `Level ${summary.level}`,
       toNext: `${formatNumber(toNext)} pts to level ${summary.level + 1}`,
