@@ -32,46 +32,56 @@ export interface WeightVm {
   readonly lastInput: number | undefined;
 }
 
-export interface WeekBarVm {
+/** What the weight history is grouped by. */
+export type HistoryView = 'week' | 'month';
+
+export interface PeriodBarVm {
   readonly key: string;
   /** "−0.4". */
   readonly value: string;
   /** Share of the tallest bar, 0–100. */
   readonly height: number;
   readonly isGain: boolean;
-  readonly isThisWeek: boolean;
+  readonly isCurrent: boolean;
 }
 
-export interface WeekRowVm {
+export interface PeriodRowVm {
   readonly key: string;
-  /** "7 Dec". */
-  readonly week: string;
+  /** "7 Dec" for a week, "December" for a month. */
+  readonly label: string;
   /** "5 weigh-ins". */
   readonly weighIns: string;
   /** "84.8". */
   readonly average: string;
-  /** "−0.4", or "–" without a week before. */
+  /** "−0.4", or "–" without a period before. */
   readonly change: string;
   readonly isGain: boolean;
   /** "1,690", or "–" when no calories were logged. */
   readonly kcal: string;
   /** "4 of 6 within". */
   readonly within: string;
-  readonly isThisWeek: boolean;
+  /** This week or this month. */
+  readonly isCurrent: boolean;
 }
 
-/** Week by week: weekly averages next to calories. */
-export interface WeightWeeksVm {
+/** History grouped by week or by month: averages next to calories. */
+export interface WeightPeriodsVm {
   /** "Change each week (kg)". */
   readonly heading: string;
   /** "Avg −0.3", or undefined with no changes yet. */
   readonly averageChange: string | undefined;
+  /** "Week of" or "Month", over the first column. */
+  readonly firstColumn: string;
+  /** "Weeks" or "Months", naming the list for screen readers. */
+  readonly listLabel: string;
   /** Oldest first, for the bar chart. */
-  readonly bars: readonly WeekBarVm[];
+  readonly bars: readonly PeriodBarVm[];
   /** "Weeks within 1,750 kcal on 5+ days: −0.4 kg on average. Other weeks: −0.2 kg." */
   readonly insight: string | undefined;
   /** Newest first. */
-  readonly rows: readonly WeekRowVm[];
+  readonly rows: readonly PeriodRowVm[];
+  /** Shown when there are no rows. */
+  readonly empty: string;
 }
 
 /** How the goal is aimed at, as typed. */
