@@ -6,6 +6,14 @@ import { aQuest, weighIn } from '../../../testing/builders/quest';
 import { getButton, getByText } from '../../../testing/dom';
 import { WeightHistoryPage } from './weight-history.page';
 
+function byLabel(root: HTMLElement, label: string): HTMLElement {
+  const match = root.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+  if (!match) {
+    throw new Error(`Nothing labelled "${label}".`);
+  }
+  return match;
+}
+
 describe('WeightHistoryPage', () => {
   async function setup() {
     const store = createQuestStoreMock(
@@ -19,20 +27,42 @@ describe('WeightHistoryPage', () => {
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
-  it('starts on weeks', async () => {
+  it('starts on this month, day by day', async () => {
     const { element } = await setup();
 
-    expect(getByText(element, 'Week of')).toBeTruthy();
-    expect(getByText(element, '7 Dec')).toBeTruthy();
+    expect(getByText(element, 'December 2026')).toBeTruthy();
+    expect(getByText(element, 'This week')).toBeTruthy();
+    expect(getByText(element, '84.4')).toBeTruthy();
   });
 
-  it('switches to months', async () => {
+  it('steps back a month', async () => {
+    const { fixture, element } = await setup();
+
+    byLabel(element, 'Previous month').click();
+    await fixture.whenStable();
+
+    expect(getByText(element, 'November 2026')).toBeTruthy();
+  });
+
+  it('switches to months and opens a month day by day', async () => {
     const { fixture, element } = await setup();
 
     getButton(element, 'Month').click();
     await fixture.whenStable();
+    expect(getByText(element, 'Change each month (kg)')).toBeTruthy();
 
-    expect(getByText(element, 'December')).toBeTruthy();
-    expect(getByText(element, 'November')).toBeTruthy();
+    byLabel(element, 'See each day in November').click();
+    await fixture.whenStable();
+
+    expect(getByText(element, 'November 2026')).toBeTruthy();
+  });
+
+  it('switches to weeks', async () => {
+    const { fixture, element } = await setup();
+
+    getButton(element, 'Week').click();
+    await fixture.whenStable();
+
+    expect(getByText(element, 'Week of')).toBeTruthy();
   });
 });

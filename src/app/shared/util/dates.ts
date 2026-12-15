@@ -95,6 +95,22 @@ export function formatShortDate(day: IsoDate): string {
   }).format(toUtcNoon(day));
 }
 
+/** "Sat". */
+export function formatWeekday(day: IsoDate): string {
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(
+    toUtcNoon(day),
+  );
+}
+
+/** "December 2026". */
+export function formatMonthYear(day: IsoDate): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(toUtcNoon(day));
+}
+
 /** "Saturday 12 December", for screen readers. */
 export function formatLongDate(day: IsoDate): string {
   return new Intl.DateTimeFormat('en-GB', {

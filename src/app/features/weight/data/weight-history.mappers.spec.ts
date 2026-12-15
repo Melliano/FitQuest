@@ -80,6 +80,10 @@ describe('weight history mappers', () => {
       ['November', '3 weigh-ins', '86.2', '–'],
     ]);
     expect(vm.rows[0]?.isCurrent).toBe(true);
+    expect(vm.rows[1]).toMatchObject({
+      month: '2026-11-01',
+      openLabel: 'See each day in November',
+    });
     expect(vm.insight).toBeUndefined();
   });
 
