@@ -4,6 +4,7 @@ import {
   aLiftInProgress,
   aQuest,
   aRun,
+  aRunWeek,
   calories,
   day,
   TODAY,
@@ -121,6 +122,24 @@ describe('toTodayVm', () => {
 
     expect(none.streak).toBeUndefined();
     expect(two.streak).toBe('2-day streak');
+  });
+
+  it('shows each run day’s distance in the week plan: what was run, else what is planned', () => {
+    const today = vm(
+      aQuest({ workouts: [aRun('2026-12-08', 5.2)], runWeeks: [aRunWeek('2026-12-07', 5, 0, 10)] }),
+    );
+
+    expect(today.week.map((d) => d.distance)).toEqual([
+      undefined,
+      '5.2 km',
+      undefined,
+      undefined,
+      undefined,
+      '10 km',
+      undefined,
+    ]);
+    expect(today.week[5]?.description).toBe('Saturday, run, 10 km, today');
+    expect(today.missions[0]?.title).toBe('Run 10 km');
   });
 
   it('marks done, today and rest days in the week plan', () => {

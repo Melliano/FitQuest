@@ -7,7 +7,7 @@ import {
   provideFeedbackServiceMock,
 } from '@core/feedback/feedback.service.mock';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
-import { aLiftInProgress, aQuest } from '../../../testing/builders/quest';
+import { aLiftInProgress, aQuest, aRunWeek } from '../../../testing/builders/quest';
 import { toEntryId } from '@core/quest/defaults';
 import { addExercise as addToList } from '@core/quest/exercises';
 import { getButton, getByText, typeInto } from '../../../testing/dom';
@@ -308,5 +308,28 @@ describe('LogPage', () => {
       expect(element.querySelectorAll('app-exercise-card')).toHaveLength(1);
       expect(bench?.textContent).toContain('2 of 3 sets');
     }
+  });
+
+  it("fills in a run with the run plan's distance for the day", async () => {
+    const { element } = await setup(
+      'run',
+      undefined,
+      aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] }),
+    );
+
+    const distance = element.querySelector<HTMLIonInputElement>('[formcontrolname="distance"]');
+    expect(distance?.value).toBe(10);
+    expect(getByText(element, 'Your run plan says 10 km')).toBeTruthy();
+  });
+
+  it("changes the filled-in distance to the run plan's for another day picked", async () => {
+    const { fixture, element } = await setup(
+      'run',
+      '2026-12-10',
+      aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] }),
+    );
+    await fixture.whenStable();
+
+    expect(getByText(element, 'Your run plan says 6 km')).toBeTruthy();
   });
 });

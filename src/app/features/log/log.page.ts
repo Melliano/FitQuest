@@ -64,7 +64,9 @@ import {
   fieldsFor,
   liftSessionOf,
   parseLogOption,
+  plannedDistanceInput,
   toDayNote,
+  toRunPlanNote,
   toDraft,
   toLogDays,
   toPointsPreviewVm,
@@ -186,6 +188,9 @@ export class LogPage implements OnInit {
   );
 
   protected readonly $option = computed(() => this.$value().option);
+  protected readonly $runPlanNote = computed(() =>
+    this.$option() === 'run' ? toRunPlanNote(this.store.$data(), this.$day()) : undefined,
+  );
   protected readonly $fields = computed(() => fieldsFor(this.$option()));
   protected readonly $cards = computed(() =>
     this.$liftState()
@@ -224,6 +229,8 @@ export class LogPage implements OnInit {
       parseLogOption(this.activity()) ?? liftProgressOn(this.store.$data(), this.$day())?.session;
     if (option) {
       this.choose(option);
+    } else {
+      this.fillPlannedDistance();
     }
   }
 
@@ -231,6 +238,7 @@ export class LogPage implements OnInit {
     this.$pickedState.set(day === this.store.$today() ? undefined : day);
     // A lift picks up where that day was left, or starts afresh.
     this.startLift(liftSessionOf(this.$option()));
+    this.fillPlannedDistance();
   }
 
   protected choose(id: string): void {
@@ -238,6 +246,15 @@ export class LogPage implements OnInit {
     if (option) {
       this.form.controls.option.setValue(option.id);
       this.startLift(liftSessionOf(option.id));
+      this.fillPlannedDistance();
+    }
+  }
+
+  /** A run starts at the run plan's distance for the day, until a distance is typed. */
+  private fillPlannedDistance(): void {
+    const distance = this.form.controls.distance;
+    if (this.$option() === 'run' && !distance.dirty) {
+      distance.setValue(plannedDistanceInput(this.store.$data(), this.$day()));
     }
   }
 
