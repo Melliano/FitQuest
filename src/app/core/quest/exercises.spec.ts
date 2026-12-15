@@ -6,6 +6,9 @@ import {
   addExercise,
   archiveExercise,
   changeSettings,
+  customExerciseDraft,
+  suggestedExercises,
+  suggestionDraft,
   updateExercise,
 } from './exercises';
 
@@ -63,5 +66,52 @@ describe('exercise list', () => {
 
     expect(data.settings.units).toEqual({ bodyWeight: 'st', lifts: 'lb', distance: 'mi' });
     expect(data.settings.plan).toBe(aQuest().settings.plan);
+  });
+});
+
+describe('exercises to add', () => {
+  it('suggests starter and library exercises for one session, not those already on the list', () => {
+    const names = suggestedExercises(aQuest(), 'chest-triceps').map((e) => e.name);
+
+    expect(names).toContain('Incline bench press');
+    expect(names).not.toContain('Bench press');
+    expect(names).not.toContain('Pull-up');
+  });
+
+  it('suggests a starter exercise again once it is off the list, but not one typed the same', () => {
+    const data = archiveExercise(aQuest(), toEntryId('exercise-bench-press'));
+    const typed = addExercise(data, { ...rdl, name: 'pull-UP ' }, toEntryId('mine'));
+
+    expect(suggestedExercises(data).map((e) => e.name)).toContain('Bench press');
+    expect(suggestedExercises(typed).map((e) => e.name)).not.toContain('Pull-up');
+  });
+
+  it('turns a suggestion into an exercise to add', () => {
+    expect(suggestionDraft('exercise-pull-up')).toEqual({
+      name: 'Pull-up',
+      sessions: ['back-biceps'],
+      equipment: 'bodyweight',
+      trackBy: 'reps',
+      targetSets: 3,
+      targetReps: 8,
+      stepKg: 1,
+    });
+    expect(suggestionDraft('nope')).toBeUndefined();
+  });
+
+  it('starts a new exercise at 3 × 10 for the session it was made on', () => {
+    expect(customExerciseDraft(' Hip thrust ', 'shoulders-legs', 'barbell')).toEqual({
+      name: 'Hip thrust',
+      sessions: ['shoulders-legs'],
+      equipment: 'barbell',
+      trackBy: 'weight',
+      targetSets: 3,
+      targetReps: 10,
+      stepKg: 2.5,
+    });
+    expect(customExerciseDraft('Muscle-up', 'back-biceps', 'bodyweight')).toMatchObject({
+      trackBy: 'reps',
+      stepKg: 1,
+    });
   });
 });

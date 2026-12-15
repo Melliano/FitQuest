@@ -7,8 +7,8 @@ import type {
   QuestData,
 } from '@core/models/quest.models';
 import type { IsoDate } from '@shared/models/iso-date.models';
-import { activeExercises } from '@core/quest/exercises';
-import { exerciseDetail, liftLabel } from '@core/quest/labels';
+import { activeExercises, suggestedExercises } from '@core/quest/exercises';
+import { exerciseDetail } from '@core/quest/labels';
 import {
   estimateOneRepMax,
   exerciseBests,
@@ -18,17 +18,13 @@ import {
 import type { LiftUnit } from '@shared/models/units.models';
 import { assertNever } from '@shared/util/assert-never';
 import { formatLift, liftFromUnit, liftToUnit } from '@shared/util/units';
-import type { SegmentOption } from '@shared/ui/segmented-switch.models';
 import type {
   ExerciseCardVm,
   ExerciseLogState,
-  PickerFilter,
   PickerRowVm,
   SetChange,
   SetRowState,
 } from './lift-log.models';
-
-const LIFT_SESSIONS: readonly LiftSession[] = ['chest-triceps', 'back-biceps', 'shoulders-legs'];
 
 /** A fresh exercise: its target sets, at the weight the hint suggests. */
 export function startExercise(
@@ -212,27 +208,27 @@ export function toExerciseCardVm(
   };
 }
 
-/** The picker's filters: the three plan days, then the whole list. */
-export const PICKER_FILTERS: readonly (SegmentOption & { readonly id: PickerFilter })[] = [
-  ...LIFT_SESSIONS.map((session) => ({ id: session, label: liftLabel(session) })),
-  { id: 'all', label: 'All' },
-];
-
-export function parsePickerFilter(id: string): PickerFilter | undefined {
-  return PICKER_FILTERS.find((f) => f.id === id)?.id;
-}
-
-/** The exercises to pick from, with those already on the log marked. */
+/** The person's exercises for the day's muscles, with those already on the log marked. */
 export function toPickerRows(
   data: QuestData,
-  filter: PickerFilter,
+  session: LiftSession,
   states: readonly ExerciseLogState[],
 ): readonly PickerRowVm[] {
-  return activeExercises(data, filter === 'all' ? undefined : filter).map((e) => ({
+  return activeExercises(data, session).map((e) => ({
     id: e.id,
     name: e.name,
     meta: exerciseDetail(e),
     isAdded: states.some((state) => state.exerciseId === e.id),
+  }));
+}
+
+/** Common exercises for the day's muscles that aren't on the person's list yet. */
+export function toSuggestionRows(data: QuestData, session: LiftSession): readonly PickerRowVm[] {
+  return suggestedExercises(data, session).map((e) => ({
+    id: e.id,
+    name: e.name,
+    meta: exerciseDetail(e),
+    isAdded: false,
   }));
 }
 

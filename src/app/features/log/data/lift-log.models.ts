@@ -1,4 +1,4 @@
-import type { EntryId, LiftSession } from '@core/models/quest.models';
+import type { EntryId } from '@core/models/quest.models';
 
 /** One set row as typed, in the person's lift unit. */
 export interface SetRowState {
@@ -44,9 +44,6 @@ export interface ExerciseCardVm {
   /** "2 of 3 sets". */
   readonly progress: string;
 }
-
-/** Which exercises the picker lists: one plan day's, or the whole list. */
-export type PickerFilter = LiftSession | 'all';
 
 /** One exercise in the picker. */
 export interface PickerRowVm {

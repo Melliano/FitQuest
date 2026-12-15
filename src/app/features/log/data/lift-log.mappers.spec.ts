@@ -6,13 +6,13 @@ import {
   addExercise,
   addSet,
   changeSet,
-  parsePickerFilter,
   removeExercise,
   startSession,
   toExerciseCardVm,
   toggleSet,
   toLiftSets,
   toPickerRows,
+  toSuggestionRows,
 } from './lift-log.mappers';
 import type { ExerciseLogState } from './lift-log.models';
 
@@ -122,7 +122,7 @@ describe('lift log mappers', () => {
     });
   });
 
-  it('lists exercises to pick by body area and marks those already added', () => {
+  it('lists only the day’s exercises to pick and marks those already added', () => {
     const data = aQuest();
     const states = startSession(data, 'back-biceps');
 
@@ -135,9 +135,26 @@ describe('lift log mappers', () => {
       'Bicep curl',
     ]);
     expect(rows.every((r) => r.isAdded)).toBe(true);
-    expect(toPickerRows(data, 'all', states)).toHaveLength(12);
-    expect(parsePickerFilter('all')).toBe('all');
-    expect(parsePickerFilter('run')).toBeUndefined();
+  });
+
+  it('suggests common exercises for the day’s muscles that aren’t on the list', () => {
+    const rows = toSuggestionRows(aQuest(), 'back-biceps');
+
+    expect(rows.map((r) => r.name)).toEqual([
+      'Pull-up',
+      'Seated cable row',
+      'Single-arm dumbbell row',
+      'Romanian deadlift',
+      'Face pull',
+      'Barbell curl',
+      'Hammer curl',
+    ]);
+    expect(rows[0]).toEqual({
+      id: 'exercise-pull-up',
+      name: 'Pull-up',
+      meta: 'Bodyweight · 3 × max',
+      isAdded: false,
+    });
   });
 
   it('adds an exercise once and removes it', () => {
