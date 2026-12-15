@@ -13,7 +13,7 @@ import { getButton, getByText } from '../../../testing/dom';
 import { CaloriesPage } from './calories.page';
 
 describe('CaloriesPage', () => {
-  async function setup() {
+  async function setup(day?: string) {
     const store = createQuestStoreMock(aQuest({ calories: [calories('2026-12-11', 1600)] }));
     store.log.mockReturnValue({ lines: [], total: 40 });
     const toasts = createToastServiceMock();
@@ -29,6 +29,10 @@ describe('CaloriesPage', () => {
       ],
     });
     const fixture = TestBed.createComponent(CaloriesPage);
+    if (day !== undefined) {
+      fixture.componentRef.setInput('day', day);
+    }
+    fixture.componentInstance.ionViewWillEnter();
     await fixture.whenStable();
     return { fixture, element: fixture.nativeElement as HTMLElement, store, toasts, feedback };
   }
@@ -64,6 +68,13 @@ describe('CaloriesPage', () => {
       ?.click();
     await fixture.whenStable();
 
+    expect(element.querySelector<HTMLIonInputElement>('ion-input')?.value).toBe(1600);
+  });
+
+  it('opens on the day a mission on Today asks for', async () => {
+    const { element } = await setup('2026-12-11');
+
+    expect(getByText(element, "Fri 11 Dec's total from your food app")).toBeTruthy();
     expect(element.querySelector<HTMLIonInputElement>('ion-input')?.value).toBe(1600);
   });
 });

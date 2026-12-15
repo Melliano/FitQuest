@@ -11,7 +11,7 @@ import { getButton, getByText } from '../../../testing/dom';
 import { LogPage } from './log.page';
 
 describe('LogPage', () => {
-  async function setup(activity?: string) {
+  async function setup(activity?: string, day?: string) {
     const store = createQuestStoreMock();
     store.preview.mockReturnValue({
       lines: [{ id: 'daily-session', label: 'Chest & triceps', points: 60, isMilestone: false }],
@@ -32,6 +32,9 @@ describe('LogPage', () => {
     const fixture = TestBed.createComponent(LogPage);
     if (activity !== undefined) {
       fixture.componentRef.setInput('activity', activity);
+    }
+    if (day !== undefined) {
+      fixture.componentRef.setInput('day', day);
     }
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
@@ -186,5 +189,23 @@ describe('LogPage', () => {
     const { element } = await setup('sky-diving');
 
     expect(getButton(element, 'Run').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('opens on the day a mission on Today asks for, ready to save to it', async () => {
+    const { fixture, element, store } = await setup('chest-triceps', '2026-12-10');
+
+    getButton(element, 'Save to Thu 10 Dec').click();
+    await fixture.whenStable();
+
+    expect(store.log).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: 'lift', session: 'chest-triceps' }),
+      '2026-12-10',
+    );
+  });
+
+  it('opens on today when the day asked for is too long ago', async () => {
+    const { element } = await setup('chest-triceps', '2026-11-30');
+
+    expect(getButton(element, 'Complete mission')).toBeTruthy();
   });
 });

@@ -28,6 +28,7 @@ import type { Effort } from '@core/models/quest.models';
 import { ToastService } from '@core/error/toast.service';
 import { cheer } from '@core/feedback/cheers';
 import { FeedbackService } from '@core/feedback/feedback.service';
+import { parseLoggableDay } from '@core/quest/backfill';
 import { QuestStore } from '@core/quest/quest.store';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { DayPicker } from '@shared/ui/day-picker';
@@ -134,6 +135,9 @@ export class LogPage implements OnInit {
    */
   readonly activity = input<string>();
 
+  /** `?day=2026-12-15` to log for a missed day, as a mission on Today sends for an earlier day. */
+  readonly day = input<string>();
+
   protected readonly options = OPTIONS;
   protected readonly efforts = EFFORTS;
 
@@ -205,6 +209,7 @@ export class LogPage implements OnInit {
     if (option) {
       this.choose(option);
     }
+    this.pickDay(parseLoggableDay(this.day(), this.store.$today()) ?? this.store.$today());
   }
 
   protected pickDay(day: IsoDate): void {
