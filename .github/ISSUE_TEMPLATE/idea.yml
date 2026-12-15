@@ -1,0 +1,27 @@
+# Opened from FitQuest: Settings › Help us improve › Suggest an idea. The app fills in `device`.
+# New ideas get `triage` so Claude's daily check picks them up; Callum OKs a plan before anything is built.
+name: Suggest an idea
+description: Something you'd like FitQuest to do.
+labels: [enhancement, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! This page is public, so please don't include anything personal.
+  - type: textarea
+    id: what
+    attributes:
+      label: What would make FitQuest better for you?
+      placeholder: It would be great if I could…
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help? (optional)
+  - type: textarea
+    id: device
+    attributes:
+      label: Phone details
+      description: Filled in by the app. You can delete anything you'd rather not share.
+      render: text

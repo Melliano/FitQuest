@@ -151,6 +151,27 @@ export interface QuestSettings {
   readonly pastPlans: readonly PastPlan[];
 }
 
+/** One set of a lift day being logged: as typed so far (left out while empty), in kg, and ticked. */
+export interface SetInProgress {
+  readonly kg?: number | undefined;
+  readonly reps?: number | undefined;
+  readonly isDone: boolean;
+}
+
+/**
+ * A lift day being logged but not yet completed: kept as each set is typed or ticked, so leaving
+ * Log (or closing the app) doesn't lose it. It earns nothing until it's completed.
+ */
+export interface LiftInProgress {
+  readonly date: IsoDate;
+  readonly session: LiftSession;
+  readonly effort: Effort;
+  readonly exercises: readonly {
+    readonly exerciseId: EntryId;
+    readonly sets: readonly SetInProgress[];
+  }[];
+}
+
 /** Everything FitQuest keeps. Saved as one document in local storage. */
 export interface QuestData {
   readonly settings: QuestSettings;
@@ -163,6 +184,8 @@ export interface QuestData {
   readonly redemptions: readonly Redemption[];
   /** Planned rest days the person marked as rested. A rest day only counts once it's marked. */
   readonly restDays: readonly IsoDate[];
+  /** Lift days started on Log and not completed yet, at most one a day. */
+  readonly liftsInProgress: readonly LiftInProgress[];
 }
 
 /** What onboarding sets up, saved in one go when it finishes. */

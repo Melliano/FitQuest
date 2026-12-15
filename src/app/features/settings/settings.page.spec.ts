@@ -12,6 +12,10 @@ import {
   provideFeedbackServiceMock,
 } from '@core/feedback/feedback.service.mock';
 import {
+  createDeviceInfoServiceMock,
+  provideDeviceInfoServiceMock,
+} from '@core/platform/device-info.service.mock';
+import {
   createAlertControllerMock,
   provideAlertControllerMock,
 } from '../../../testing/alert-controller.mock';
@@ -34,6 +38,7 @@ describe('SettingsPage', () => {
         provideFileShareServiceMock(files),
         provideAlertControllerMock(alerts),
         provideFeedbackServiceMock(feedback),
+        provideDeviceInfoServiceMock(createDeviceInfoServiceMock()),
       ],
     });
     const fixture = TestBed.createComponent(SettingsPage);
@@ -44,6 +49,19 @@ describe('SettingsPage', () => {
     const element = fixture.nativeElement as HTMLElement;
     return { fixture, element, store, files, toasts, alerts, navigate, feedback };
   }
+
+  it('links to GitHub forms for reporting a problem and suggesting an idea', async () => {
+    const { element } = await setup();
+
+    const links = [...element.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')];
+
+    expect(links.map((a) => a.querySelector('.strong')?.textContent)).toEqual([
+      'Report a problem',
+      'Suggest an idea',
+    ]);
+    expect(links[0]?.href).toContain('template=bug.yml');
+    expect(new URL(links[1]?.href ?? '').searchParams.get('device')).toContain('App: Browser');
+  });
 
   it('switches lifts to pounds', async () => {
     const { element, store } = await setup();
