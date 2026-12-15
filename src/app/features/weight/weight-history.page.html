@@ -5,11 +5,18 @@
       <ion-back-button [defaultHref]="back?.href" [text]="back?.text" />
     </ion-buttons>
   </ion-toolbar>
-  <app-page-title title="Week by week" />
+  <app-page-title title="History" />
 </ion-header>
 
 <ion-content>
   <div class="page">
+    <app-segmented-switch
+      ariaLabel="Group by"
+      [options]="views"
+      [value]="$view()"
+      (valueChange)="chooseView($event)"
+    />
+
     @if (vm.bars.length > 0) {
       <section class="card changes" aria-labelledby="changes-title">
         <div class="spread">
@@ -25,7 +32,7 @@
               <span
                 class="fill"
                 [class.gain]="bar.isGain"
-                [class.now]="bar.isThisWeek"
+                [class.now]="bar.isCurrent"
                 [style.height.%]="bar.height"
               ></span>
             </div>
@@ -38,18 +45,18 @@
       <p class="insight text-small">{{ insight }}</p>
     }
 
-    <section aria-label="Weeks">
+    <section [attr.aria-label]="vm.listLabel">
       <div class="row head text-tiny strong muted" aria-hidden="true">
-        <span>Week of</span>
+        <span>{{ vm.firstColumn }}</span>
         <span>Average</span>
         <span>Change</span>
         <span>Calories</span>
       </div>
       <ul class="rows">
         @for (row of vm.rows; track row.key) {
-          <li class="card row" [class.now]="row.isThisWeek">
+          <li class="card row" [class.now]="row.isCurrent">
             <span class="cell">
-              <span class="text-body strong">{{ row.week }}</span>
+              <span class="text-body strong">{{ row.label }}</span>
               <span class="text-tiny muted">{{ row.weighIns }}</span>
             </span>
             <span class="text-body strong value">{{ row.average }}</span>
@@ -62,7 +69,7 @@
             </span>
           </li>
         } @empty {
-          <li class="text-caption muted">No weigh-ins in the last 12 weeks yet.</li>
+          <li class="text-caption muted">{{ vm.empty }}</li>
         }
       </ul>
     </section>
