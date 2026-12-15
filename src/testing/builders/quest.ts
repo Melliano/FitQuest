@@ -5,6 +5,7 @@ import type {
   LiftInProgress,
   LiftSession,
   LiftSet,
+  PlannedRunWeek,
   QuestData,
   WeighIn,
   Workout,
@@ -66,6 +67,11 @@ export function aLift(
 /** A set of `reps` at `kg` of the exercise with id `exercise` (a starter one by default). */
 export function aSet(kg: number, reps: number, exercise = 'exercise-bench-press'): LiftSet {
   return { exerciseId: toEntryId(exercise), kg, reps };
+}
+
+/** Run distances planned for the week starting Monday `weekOf`, in km, in run order. */
+export function aRunWeek(weekOf: string, ...km: readonly number[]): PlannedRunWeek {
+  return { weekOf: day(weekOf), km };
 }
 
 export function calories(date: string, kcal = 1600): CalorieDay {

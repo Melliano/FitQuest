@@ -103,6 +103,16 @@ export interface PastPlan {
   readonly plan: WeekPlan;
 }
 
+/**
+ * The distances planned for a week's runs, in km, in the order the runs fall in that week. 0 means
+ * no distance: any run counts. A week with none of its own uses the latest week before it that has.
+ */
+export interface PlannedRunWeek {
+  /** The Monday the week starts on. */
+  readonly weekOf: IsoDate;
+  readonly km: readonly number[];
+}
+
 /** How numbers are shown. Data is always saved in kg and km, so changing these changes no history. */
 export interface UnitSettings {
   readonly bodyWeight: WeightUnit;
@@ -186,6 +196,8 @@ export interface QuestData {
   readonly restDays: readonly IsoDate[];
   /** Lift days started on Log and not completed yet, at most one a day. */
   readonly liftsInProgress: readonly LiftInProgress[];
+  /** Planned run distances, oldest week first. */
+  readonly runWeeks: readonly PlannedRunWeek[];
 }
 
 /** What onboarding sets up, saved in one go when it finishes. */

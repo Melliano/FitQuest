@@ -3,6 +3,7 @@ import {
   aLiftInProgress,
   aQuest,
   aRun,
+  aRunWeek,
   aSet,
   calories,
   day,
@@ -32,6 +33,43 @@ describe('points rules', () => {
         points: 52,
         title: 'Run day · 5.2 km',
         detail: '31:40',
+      });
+    });
+
+    it('asks for the distance in the run plan, with what it would earn', () => {
+      const data = aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] });
+
+      const session = goal(dailyGoals(data, TODAY, TODAY), 'session');
+
+      expect(session).toMatchObject({
+        isDone: false,
+        points: 100,
+        title: 'Run 10 km',
+        detail: 'From your run plan · +10 per km',
+      });
+      expect(earnedIn(dailyGoals(data, TODAY, TODAY))).toBe(0);
+    });
+
+    it('earns for the distance run, not the distance planned', () => {
+      const data = aQuest({
+        workouts: [aRun('2026-12-12', 8.4, 2900)],
+        runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)],
+      });
+
+      expect(goal(dailyGoals(data, TODAY, TODAY), 'session')).toMatchObject({
+        isDone: true,
+        points: 84,
+        title: 'Run day · 8.4 km',
+        detail: '48:20 · planned 10 km',
+      });
+    });
+
+    it('shows a planned run in miles', () => {
+      const data = inImperial(aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] }));
+
+      expect(goal(dailyGoals(data, TODAY, TODAY), 'session')).toMatchObject({
+        title: 'Run 6.2 mi',
+        detail: 'From your run plan · +16 per mi',
       });
     });
 

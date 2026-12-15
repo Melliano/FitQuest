@@ -17,8 +17,9 @@ import { planOn } from './plan';
  * - 5: adds `settings.feedback`: sounds and vibration on or off.
  * - 6: each reminder has a time of day as well as on/off.
  * - 7: adds `liftsInProgress`: lift days being logged, kept set by set until they're completed.
+ * - 8: adds `runWeeks`: the distances planned for each week's runs.
  */
-export const STORAGE_VERSION = 7;
+export const STORAGE_VERSION = 8;
 
 const isoDate = z.string().transform((value, ctx) => {
   const day = parseIsoDate(value);
@@ -160,7 +161,10 @@ const questDataV3 = z.object({
 const questDataV4 = questDataV3.extend({ restDays: z.array(isoDate) });
 const questDataV5 = questDataV4.extend({ settings: settingsV5 });
 const questDataV6 = questDataV4.extend({ settings });
-const questData = questDataV6.extend({ liftsInProgress: z.array(liftInProgress) });
+const questDataV7 = questDataV6.extend({ liftsInProgress: z.array(liftInProgress) });
+const questData = questDataV7.extend({
+  runWeeks: z.array(z.object({ weekOf: isoDate, km: z.array(positive) })),
+});
 
 const questDataV2 = questDataV3
   .omit({ exercises: true })
@@ -183,11 +187,19 @@ type QuestDataV4 = Omit<QuestDataV5, 'settings'> & {
   readonly settings: Omit<QuestDataV5['settings'], 'feedback'>;
 };
 
-/** Version 6's data: no lift days in progress. */
-type QuestDataV6 = Omit<QuestData, 'liftsInProgress'>;
+/** Version 7's data: no planned run distances. */
+type QuestDataV7 = Omit<QuestData, 'runWeeks'>;
+
+/** Version 6's data: also no lift days in progress. */
+type QuestDataV6 = Omit<QuestDataV7, 'liftsInProgress'>;
+
+/** Version 7 → 8: no distances planned yet. */
+function fromV7(data: QuestDataV7): QuestData {
+  return { ...data, runWeeks: [] };
+}
 
 /** Version 6 → 7: nothing was in progress. */
-function fromV6(data: QuestDataV6): QuestData {
+function fromV6(data: QuestDataV6): QuestDataV7 {
   return { ...data, liftsInProgress: [] };
 }
 
@@ -238,31 +250,37 @@ function fromV2(data: QuestDataV2): Omit<QuestDataV4, 'restDays'> {
 
 const storedQuest = z.union([
   z.object({ version: z.literal(STORAGE_VERSION), data: questData }),
+  z.object({ version: z.literal(7), data: questDataV7 }).transform(({ data }) => ({
+    version: STORAGE_VERSION,
+    data: fromV7(data),
+  })),
   z.object({ version: z.literal(6), data: questDataV6 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV6(data),
+    data: fromV7(fromV6(data)),
   })),
   z.object({ version: z.literal(5), data: questDataV5 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV6(fromV5(data)),
+    data: fromV7(fromV6(fromV5(data))),
   })),
   z.object({ version: z.literal(4), data: questDataV4 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV6(fromV5(fromV4(data))),
+    data: fromV7(fromV6(fromV5(fromV4(data)))),
   })),
   z.object({ version: z.literal(3), data: questDataV3 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV6(fromV5(fromV4(fromV3(data)))),
+    data: fromV7(fromV6(fromV5(fromV4(fromV3(data))))),
   })),
   z.object({ version: z.literal(2), data: questDataV2 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV6(fromV5(fromV4(fromV3(fromV2(data))))),
+    data: fromV7(fromV6(fromV5(fromV4(fromV3(fromV2(data)))))),
   })),
   // Version 1 had no plan history: everything so far used the current plan.
   z.object({ version: z.literal(1), data: questDataV1 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV6(
-      fromV5(fromV4(fromV3(fromV2({ ...data, settings: { ...data.settings, pastPlans: [] } })))),
+    data: fromV7(
+      fromV6(
+        fromV5(fromV4(fromV3(fromV2({ ...data, settings: { ...data.settings, pastPlans: [] } })))),
+      ),
     ),
   })),
 ]);

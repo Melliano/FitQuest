@@ -116,5 +116,6 @@ export function emptyQuest(): QuestData {
     redemptions: [],
     restDays: [],
     liftsInProgress: [],
+    runWeeks: [],
   };
 }

@@ -30,6 +30,7 @@ import { activeExercises } from './exercises';
 import { liftLabel } from './labels';
 import { liftProgressDetail, liftProgressOn } from './lift-progress';
 import { planOn } from './plan';
+import { plannedKmOn } from './run-plan';
 import { newBestsOn } from './strength';
 
 export const POINTS = {
@@ -152,21 +153,8 @@ function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
         icon: 'rest',
       });
     }
-    case 'run': {
-      const runs = runsOf(done);
-      const km = round1(sum(runs.map((r) => r.km)));
-      const seconds = sum(runs.map((r) => r.seconds));
-      return goal({
-        id: 'session',
-        title: km > 0 ? `Run day · ${formatDistance(km, data.settings.units.distance)}` : 'Run day',
-        points: Math.round(km * POINTS.runPerKm),
-        have: km > 0 ? 1 : 0,
-        need: 1,
-        detail: km > 0 ? formatDuration(seconds) : runRate(data.settings.units.distance),
-        tone: 'training',
-        icon: 'run',
-      });
-    }
+    case 'run':
+      return runDayGoal(data, day, done);
     case 'chest-triceps':
     case 'back-biceps':
     case 'shoulders-legs':
@@ -183,6 +171,41 @@ function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
     default:
       return assertNever(planned);
   }
+}
+
+/**
+ * A run day: "Run day · 5.2 km" once run. Before, "Run 6 km" with the points it would earn when the
+ * run plan has a distance for the day (only a run earns them), or "Run day" at so much per km.
+ */
+function runDayGoal(data: QuestData, day: IsoDate, done: readonly Workout[]): GoalProgress {
+  const unit = data.settings.units.distance;
+  const runs = runsOf(done);
+  const km = round1(sum(runs.map((r) => r.km)));
+  const plannedKm = plannedKmOn(data, day);
+  const fields = { id: 'session', need: 1, tone: 'training', icon: 'run' } as const;
+  if (km > 0) {
+    const time = formatDuration(sum(runs.map((r) => r.seconds)));
+    return goal({
+      ...fields,
+      title: `Run day · ${formatDistance(km, unit)}`,
+      points: Math.round(km * POINTS.runPerKm),
+      have: 1,
+      detail:
+        plannedKm === undefined
+          ? time
+          : `${time} · planned ${formatDistanceTarget(plannedKm, unit)}`,
+    });
+  }
+  if (plannedKm === undefined) {
+    return goal({ ...fields, title: 'Run day', points: 0, have: 0, detail: runRate(unit) });
+  }
+  return goal({
+    ...fields,
+    title: `Run ${formatDistanceTarget(plannedKm, unit)}`,
+    points: Math.round(plannedKm * POINTS.runPerKm),
+    have: 0,
+    detail: `From your run plan · ${runRate(unit)}`,
+  });
 }
 
 /**
