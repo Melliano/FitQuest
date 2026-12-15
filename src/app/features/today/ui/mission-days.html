@@ -1,0 +1,22 @@
+<nav class="days" aria-label="Missions on the last 7 days">
+  @for (day of days(); track day.date) {
+    <button
+      type="button"
+      class="day"
+      [class.open]="day.isOpen"
+      [class.today]="day.isToday"
+      [class.selected]="day.date === selected()"
+      [attr.aria-pressed]="day.date === selected()"
+      [attr.aria-label]="day.description"
+      (click)="pick.emit(day.date)"
+    >
+      <span class="text-tiny strong" aria-hidden="true">{{ day.letter }}</span>
+      <span class="text-title number" aria-hidden="true">{{ day.number }}</span>
+      <span class="dots" aria-hidden="true">
+        @for (done of day.dots; track $index) {
+          <span class="dot" [class.done]="done"></span>
+        }
+      </span>
+    </button>
+  }
+</nav>

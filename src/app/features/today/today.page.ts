@@ -13,12 +13,16 @@ import { flameOutline } from 'ionicons/icons';
 import { ToastService } from '@core/error/toast.service';
 import { FeedbackService } from '@core/feedback/feedback.service';
 import { ClockService } from '@core/platform/clock.service';
+import { canLogOn } from '@core/quest/backfill';
 import { swapSessions } from '@core/quest/plan';
 import { isUntickable } from '@core/quest/untick';
 import { QuestStore } from '@core/quest/quest.store';
+import type { IsoDate } from '@shared/models/iso-date.models';
 import { Confetti } from '@shared/ui/confetti';
 import { GoalRow } from '@shared/ui/goal-row';
+import { Notice } from '@shared/ui/notice';
 import { PageTitle } from '@shared/ui/page-title';
+import { PillButton } from '@shared/ui/pill-button';
 import { PointsCounter } from '@shared/ui/points-counter';
 import { ProgressBar } from '@shared/ui/progress-bar';
 import {
@@ -29,10 +33,14 @@ import {
   withCelebration,
 } from './data/celebration';
 import { toSwapMessage, toTodayVm } from './data/today.mappers';
+import { MissionDays } from './ui/mission-days';
 import { WeekPlan } from './ui/week-plan';
 import type { PlanSwap } from './ui/week-plan.models';
 
-/** Today: the day's missions, how the week and month are going, and the next treat. */
+/**
+ * Today: the day's missions, how the week and month are going, and the next treat. A day in the
+ * week before can be picked to tick what was missed; it then shows only that day's missions.
+ */
 @Component({
   selector: 'app-today-page',
   imports: [
@@ -45,6 +53,9 @@ import type { PlanSwap } from './ui/week-plan.models';
     GoalRow,
     ProgressBar,
     WeekPlan,
+    MissionDays,
+    Notice,
+    PillButton,
     Confetti,
   ],
   templateUrl: './today.page.html',
@@ -57,8 +68,17 @@ export class TodayPage {
   private readonly feedback = inject(FeedbackService);
 
   protected readonly icons = { streak: flameOutline } as const;
+
+  /** An earlier day picked to catch up, or undefined for today (so it follows the date). */
+  private readonly $shownState = signal<IsoDate | undefined>(undefined);
+  /** The day shown. Back to today once the day picked is too long ago to change. */
+  private readonly $day = computed(() => {
+    const shown = this.$shownState();
+    const today = this.store.$today();
+    return shown !== undefined && canLogOn(shown, today) ? shown : today;
+  });
   private readonly $base = computed(() =>
-    toTodayVm(this.store.$data(), this.store.$summary(), this.store.$today()),
+    toTodayVm(this.store.$data(), this.store.$summary(), this.store.$today(), this.$day()),
   );
 
   /**
@@ -69,7 +89,7 @@ export class TodayPage {
     ReturnType<typeof toTodayProgress>,
     TodayCelebration
   >({
-    source: () => toTodayProgress(this.$base(), this.store.$summary().level, this.store.$today()),
+    source: () => toTodayProgress(this.$base(), this.store.$summary().level, this.$day()),
     computation: (after, previous) => celebrationBetween(previous?.source, after),
   });
 
@@ -104,10 +124,20 @@ export class TodayPage {
     this.clock.refresh();
   }
 
-  /** Marks today's rest day as rested, or takes the mark off if it was tapped by mistake. */
+  /** Shows an earlier day's missions to tick what was missed, or today's again. */
+  protected showDay(day: IsoDate): void {
+    this.$shownState.set(day === this.store.$today() ? undefined : day);
+  }
+
+  protected showToday(): void {
+    this.$shownState.set(undefined);
+  }
+
+  /** Marks the day shown as rested, or takes the mark off if it was tapped by mistake. */
   protected toggleRest(): void {
-    const wasRested = this.store.$data().restDays.includes(this.store.$today());
-    this.store.toggleRest();
+    const day = this.$day();
+    const wasRested = this.store.$data().restDays.includes(day);
+    this.store.toggleRest(day);
     this.feedback.give(wasRested ? 'untick' : 'tick');
   }
 
@@ -116,7 +146,7 @@ export class TodayPage {
     if (!isUntickable(missionId)) {
       return;
     }
-    const removed = this.store.untickMission(missionId);
+    const removed = this.store.untickMission(missionId, this.$day());
     if (!removed) {
       return;
     }
