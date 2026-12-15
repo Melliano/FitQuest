@@ -1,0 +1,9 @@
+<ion-button [fill]="fill()" [expand]="expand()" (click)="picker.click()">{{ label() }}</ion-button>
+<input
+  #picker
+  class="picker"
+  type="file"
+  [accept]="accept()"
+  [attr.aria-label]="label()"
+  (change)="choose(picker)"
+/>
