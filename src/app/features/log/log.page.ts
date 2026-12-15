@@ -24,11 +24,12 @@ import {
   walkOutline,
 } from 'ionicons/icons';
 import { backLink } from '@core/layout/back-link';
-import type { Effort } from '@core/models/quest.models';
+import type { Effort, LiftSession } from '@core/models/quest.models';
 import { ToastService } from '@core/error/toast.service';
 import { cheer } from '@core/feedback/cheers';
 import { FeedbackService } from '@core/feedback/feedback.service';
 import { parseLoggableDay } from '@core/quest/backfill';
+import { liftProgressOn } from '@core/quest/lift-progress';
 import { QuestStore } from '@core/quest/quest.store';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { DayPicker } from '@shared/ui/day-picker';
@@ -43,12 +44,14 @@ import {
   addExercise,
   addSet,
   changeSet,
+  fromLiftProgress,
   PICKER_FILTERS,
   parsePickerFilter,
   removeExercise,
   startSession,
   toExerciseCardVm,
   toggleSet,
+  toLiftProgress,
   toLiftSets,
   toPickerRows,
   updateExerciseState,
@@ -205,28 +208,75 @@ export class LogPage implements OnInit {
   });
 
   ngOnInit(): void {
-    const option = parseLogOption(this.activity());
+    const today = this.store.$today();
+    const day = parseLoggableDay(this.day(), today) ?? today;
+    this.$pickedState.set(day === today ? undefined : day);
+    // A mission sends what to log; otherwise a lift left half done that day carries on.
+    const option =
+      parseLogOption(this.activity()) ?? liftProgressOn(this.store.$data(), this.$day())?.session;
     if (option) {
       this.choose(option);
     }
-    this.pickDay(parseLoggableDay(this.day(), this.store.$today()) ?? this.store.$today());
   }
 
   protected pickDay(day: IsoDate): void {
     this.$pickedState.set(day === this.store.$today() ? undefined : day);
+    // A lift picks up where that day was left, or starts afresh.
+    this.startLift(liftSessionOf(this.$option()));
   }
 
   protected choose(id: string): void {
     const option = OPTIONS.find((o) => o.id === id);
     if (option) {
       this.form.controls.option.setValue(option.id);
-      const session = liftSessionOf(option.id);
-      this.$liftState.set(session ? startSession(this.store.$data(), session) : []);
+      this.startLift(liftSessionOf(option.id));
+    }
+  }
+
+  /** The session's exercises: as left when it was last being logged that day, or fresh. */
+  private startLift(session: LiftSession | undefined): void {
+    if (session === undefined) {
+      this.$liftState.set([]);
+      return;
+    }
+    const data = this.store.$data();
+    const progress = liftProgressOn(data, this.$day(), session);
+    if (progress) {
+      this.form.controls.effort.setValue(progress.effort);
+      this.$liftState.set(fromLiftProgress(progress, this.$liftUnit()));
+    } else {
+      this.$liftState.set(startSession(data, session));
+    }
+  }
+
+  /**
+   * Changes the lift being logged and keeps it straight away, so leaving Log (or closing the app)
+   * before Complete mission doesn't lose it. It earns nothing until it's completed.
+   */
+  private updateLift(
+    change: (states: readonly ExerciseLogState[]) => readonly ExerciseLogState[],
+  ): void {
+    this.$liftState.update(change);
+    this.keepLift();
+  }
+
+  private keepLift(): void {
+    const session = liftSessionOf(this.$option());
+    if (session) {
+      this.store.saveLiftProgress(
+        toLiftProgress(
+          this.$day(),
+          session,
+          this.form.controls.effort.value,
+          this.$liftState(),
+          this.$liftUnit(),
+        ),
+      );
     }
   }
 
   protected changeSet(id: string, change: SetChange): void {
-    this.$liftState.update((states) =>
+    this.updateLift((states) =>
       updateExerciseState(states, id, (state) => changeSet(state, change)),
     );
   }
@@ -235,7 +285,7 @@ export class LogPage implements OnInit {
   protected tickSet(id: string, index: number): void {
     const wasBest = this.isNewBest(id);
     const wasDone = this.$liftState().find((s) => s.exerciseId === id)?.rows[index]?.isDone;
-    this.$liftState.update((states) =>
+    this.updateLift((states) =>
       updateExerciseState(states, id, (state) => toggleSet(state, index)),
     );
     if (wasDone) {
@@ -250,11 +300,11 @@ export class LogPage implements OnInit {
   }
 
   protected addSet(id: string): void {
-    this.$liftState.update((states) => updateExerciseState(states, id, addSet));
+    this.updateLift((states) => updateExerciseState(states, id, addSet));
   }
 
   protected removeExercise(id: string): void {
-    this.$liftState.update((states) => removeExercise(states, id));
+    this.updateLift((states) => removeExercise(states, id));
   }
 
   protected openPicker(): void {
@@ -273,7 +323,7 @@ export class LogPage implements OnInit {
   }
 
   protected pickExercise(id: string): void {
-    this.$liftState.update((states) => addExercise(this.store.$data(), states, id));
+    this.updateLift((states) => addExercise(this.store.$data(), states, id));
     this.closePicker();
   }
 
@@ -281,6 +331,7 @@ export class LogPage implements OnInit {
     const effort = EFFORTS.find((e) => e.id === id);
     if (effort) {
       this.form.controls.effort.setValue(effort.id);
+      this.keepLift();
     }
   }
 

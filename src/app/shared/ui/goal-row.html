@@ -22,7 +22,11 @@
   @if (row.percent === undefined) {
     <div class="end">
       <span class="text-title points" [class.earned]="row.isDone">{{ row.points }}</span>
-      <app-tick [done]="row.isDone" [celebrate]="row.isJustDone ?? false" />
+      <app-tick
+        [done]="row.isDone"
+        [inProgress]="row.isInProgress ?? false"
+        [celebrate]="row.isJustDone ?? false"
+      />
     </div>
   }
 </div>

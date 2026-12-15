@@ -1,4 +1,12 @@
-import type { Exercise, LiftSession, LiftSet, QuestData } from '@core/models/quest.models';
+import type {
+  Effort,
+  Exercise,
+  LiftInProgress,
+  LiftSession,
+  LiftSet,
+  QuestData,
+} from '@core/models/quest.models';
+import type { IsoDate } from '@shared/models/iso-date.models';
 import { activeExercises } from '@core/quest/exercises';
 import { exerciseDetail, liftLabel } from '@core/quest/labels';
 import {
@@ -48,6 +56,47 @@ export function startExercise(
 export function startSession(data: QuestData, session: LiftSession): readonly ExerciseLogState[] {
   const unit = data.settings.units.lifts;
   return activeExercises(data, session).map((e) => startExercise(data, e, unit));
+}
+
+/**
+ * The lift day as typed so far, to keep while it's logged: weights in kg, and empty fields left
+ * out.
+ */
+export function toLiftProgress(
+  date: IsoDate,
+  session: LiftSession,
+  effort: Effort,
+  states: readonly ExerciseLogState[],
+  unit: LiftUnit,
+): LiftInProgress {
+  return {
+    date,
+    session,
+    effort,
+    exercises: states.map((state) => ({
+      exerciseId: state.exerciseId,
+      sets: state.rows.map((row) => ({
+        ...(row.weight === null ? {} : { kg: liftFromUnit(row.weight, unit) }),
+        ...(row.reps === null ? {} : { reps: row.reps }),
+        isDone: row.isDone,
+      })),
+    })),
+  };
+}
+
+/** A lift day kept in progress, back as the rows to carry on typing, in the person's unit. */
+export function fromLiftProgress(
+  progress: LiftInProgress,
+  unit: LiftUnit,
+): readonly ExerciseLogState[] {
+  return progress.exercises.map((exercise) => ({
+    exerciseId: exercise.exerciseId,
+    rows: exercise.sets.map((set) => ({
+      weight: set.kg === undefined ? null : liftToUnit(set.kg, unit),
+      reps: set.reps ?? null,
+      isDone: set.isDone,
+    })),
+  }));
 }
 
 export function changeSet(state: ExerciseLogState, change: SetChange): ExerciseLogState {

@@ -1,6 +1,7 @@
 import { pointsSummary } from '@core/quest/totals';
 import {
   aLift,
+  aLiftInProgress,
   aQuest,
   aRun,
   calories,
@@ -60,6 +61,24 @@ describe('toTodayVm', () => {
       { path: '/today/log', queryParams: { activity: 'chest-triceps' } },
       { path: '/today/log', queryParams: { activity: 'chest-triceps' } },
     ]);
+  });
+
+  it('shows a lift day left half logged as in progress, still opening Log to carry on', () => {
+    const data = aQuest();
+    const lift = aQuest({
+      settings: { ...data.settings, plan: { ...data.settings.plan, sat: 'chest-triceps' } },
+      liftsInProgress: [aLiftInProgress('2026-12-12', 2)],
+    });
+
+    const [session] = vm(lift).missions;
+
+    expect(session).toMatchObject({
+      detail: 'In progress · 2 of 3 sets ticked',
+      isInProgress: true,
+      isDone: false,
+      link: { path: '/today/log', queryParams: { activity: 'chest-triceps' } },
+    });
+    expect(vm().missions.some((m) => m.isInProgress)).toBe(false);
   });
 
   it('makes a rest day a tap to mark rather than a link', () => {

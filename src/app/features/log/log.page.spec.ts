@@ -7,12 +7,13 @@ import {
   provideFeedbackServiceMock,
 } from '@core/feedback/feedback.service.mock';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
+import { aLiftInProgress, aQuest } from '../../../testing/builders/quest';
 import { getButton, getByText } from '../../../testing/dom';
 import { LogPage } from './log.page';
 
 describe('LogPage', () => {
-  async function setup(activity?: string, day?: string) {
-    const store = createQuestStoreMock();
+  async function setup(activity?: string, day?: string, data = aQuest()) {
+    const store = createQuestStoreMock(data);
     store.preview.mockReturnValue({
       lines: [{ id: 'daily-session', label: 'Chest & triceps', points: 60, isMilestone: false }],
       total: 60,
@@ -207,5 +208,41 @@ describe('LogPage', () => {
     const { element } = await setup('chest-triceps', '2026-11-30');
 
     expect(getButton(element, 'Complete mission')).toBeTruthy();
+  });
+
+  it('keeps each set as it is ticked, so leaving before completing loses nothing', async () => {
+    const { fixture, element, store } = await setup('chest-triceps');
+    const bench = element.querySelector<HTMLElement>('[aria-label="Bench press"]');
+    if (!bench) {
+      throw new Error('No bench press card');
+    }
+
+    getButton(bench, '✓').click();
+    await fixture.whenStable();
+
+    const kept = store.saveLiftProgress.mock.lastCall?.[0];
+    expect(kept).toMatchObject({ date: '2026-12-12', session: 'chest-triceps', effort: 'steady' });
+    expect(kept?.exercises.find((e) => e.exerciseId === 'exercise-bench-press')?.sets).toEqual([
+      { reps: 8, isDone: true },
+      { reps: 8, isDone: false },
+      { reps: 8, isDone: false },
+    ]);
+  });
+
+  it('carries on a lift day where it was left, from a mission or the tab', async () => {
+    const data = aQuest({
+      liftsInProgress: [{ ...aLiftInProgress('2026-12-12', 2), effort: 'easy' }],
+    });
+
+    for (const activity of ['chest-triceps', undefined]) {
+      TestBed.resetTestingModule();
+      const { element } = await setup(activity, undefined, data);
+      const bench = element.querySelector<HTMLElement>('[aria-label="Bench press"]');
+
+      expect(getButton(element, 'Chest & triceps').getAttribute('aria-pressed')).toBe('true');
+      expect(getButton(element, 'Easy').getAttribute('aria-pressed')).toBe('true');
+      expect(element.querySelectorAll('app-exercise-card')).toHaveLength(1);
+      expect(bench?.textContent).toContain('2 of 3 sets');
+    }
   });
 });
