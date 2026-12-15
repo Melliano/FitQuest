@@ -2,6 +2,7 @@ import {
   aLift,
   aLiftInProgress,
   aQuest,
+  aRunWeek,
   aSet,
   calories,
   day,
@@ -110,6 +111,20 @@ describe('quest storage schema', () => {
     expect(parseStoredQuest(stored)).toEqual(aQuest());
   });
 
+  it('moves version 7 data on with no run distances planned', () => {
+    const { runWeeks, ...version7 } = aQuest();
+    const stored: unknown = JSON.parse(JSON.stringify({ version: 7, data: version7 }));
+
+    expect(runWeeks).toEqual([]);
+    expect(parseStoredQuest(stored)).toEqual(aQuest());
+  });
+
+  it('reads back planned run distances', () => {
+    const data = aQuest({ runWeeks: [aRunWeek('2026-12-14', 5, 0, 10.5)] });
+
+    expect(parseStoredQuest(JSON.parse(JSON.stringify(toStoredQuest(data))))).toEqual(data);
+  });
+
   it('reads back a lift day in progress, with a set not typed yet', () => {
     const progress = aLiftInProgress('2026-12-12');
     const [bench] = progress.exercises;
@@ -193,12 +208,12 @@ describe('quest storage schema', () => {
     { name: 'another version', value: { version: 99, data: aQuest() } },
     {
       name: 'a bad date',
-      value: { version: 7, data: { ...aQuest(), calories: [{ date: '2026-13-07', kcal: 1600 }] } },
+      value: { version: 8, data: { ...aQuest(), calories: [{ date: '2026-13-07', kcal: 1600 }] } },
     },
     {
       name: 'a bad reminder time',
       value: {
-        version: 7,
+        version: 8,
         data: {
           ...aQuest(),
           settings: {

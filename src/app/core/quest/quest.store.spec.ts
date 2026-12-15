@@ -1,7 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { clockTime } from '@shared/util/clock-time';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
-import { aLift, aLiftInProgress, aQuest, aRun, day, TODAY } from '../../../testing/builders/quest';
+import {
+  aLift,
+  aLiftInProgress,
+  aQuest,
+  aRun,
+  aRunWeek,
+  day,
+  TODAY,
+} from '../../../testing/builders/quest';
 import { toBackup } from './backup';
 import { emptyQuest, toEntryId } from './defaults';
 import {
@@ -32,6 +40,24 @@ describe('QuestStore', () => {
     const data = aQuest({ treats: [] });
 
     expect((await setup(data)).$data()).toBe(data);
+  });
+
+  it("plans this week's run distances and saves them", async () => {
+    const store = await setup();
+
+    store.setRunWeek(day('2026-12-07'), [5, 6, 10]);
+
+    expect(store.$data().runWeeks).toEqual([aRunWeek('2026-12-07', 5, 6, 10)]);
+    expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
+  });
+
+  it('leaves a week that is already over alone', async () => {
+    const store = await setup();
+
+    store.setRunWeek(day('2026-11-30'), [5, 6, 10]);
+
+    expect(store.$data().runWeeks).toEqual([]);
+    expect(repository.save).not.toHaveBeenCalled();
   });
 
   it('previews points without saving anything', async () => {
