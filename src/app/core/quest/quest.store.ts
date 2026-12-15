@@ -113,21 +113,30 @@ export class QuestStore {
     this.commit(restoreTreat(this.$data(), treat));
   }
 
-  /** Marks today as rested when the plan makes it a rest day, or takes the mark off. */
-  toggleRestToday(): void {
+  /**
+   * Marks a planned rest day as rested, or takes the mark off: today, or a missed day up to a week
+   * back. Any other day is left alone.
+   */
+  toggleRest(day: IsoDate = this.$today()): void {
     const data = this.$data();
-    const changed = toggleRestDay(data, this.$today());
+    if (!canLogOn(day, this.$today())) {
+      return;
+    }
+    const changed = toggleRestDay(data, day);
     if (changed !== data) {
       this.commit(changed);
     }
   }
 
   /**
-   * Unticks one of today's missions by taking away what was logged for it. Returns what went, for
-   * Undo, or undefined when there was nothing to take.
+   * Unticks one of a day's missions (today's, or a missed day's up to a week back) by taking away
+   * what was logged for it. Returns what went, for Undo, or undefined when there was nothing to take.
    */
-  untickMission(mission: UntickableMission): Unticked | undefined {
-    const { data, removed } = untickMission(this.$data(), mission, this.$today());
+  untickMission(mission: UntickableMission, day: IsoDate = this.$today()): Unticked | undefined {
+    if (!canLogOn(day, this.$today())) {
+      return undefined;
+    }
+    const { data, removed } = untickMission(this.$data(), mission, day);
     if (isEmptyUntick(removed)) {
       return undefined;
     }

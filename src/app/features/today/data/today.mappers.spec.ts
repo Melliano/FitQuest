@@ -1,6 +1,14 @@
 import { pointsSummary } from '@core/quest/totals';
-import { aLift, aQuest, aRun, calories, TODAY, weighIn } from '../../../../testing/builders/quest';
-import { toSwapMessage, toTodayVm } from './today.mappers';
+import {
+  aLift,
+  aQuest,
+  aRun,
+  calories,
+  day,
+  TODAY,
+  weighIn,
+} from '../../../../testing/builders/quest';
+import { catchUp, missionDays, toSwapMessage, toTodayVm } from './today.mappers';
 
 describe('toTodayVm', () => {
   function vm(data = aQuest()) {
@@ -144,5 +152,95 @@ describe('toSwapMessage', () => {
     expect(toSwapMessage(plan, { from: 'fri', to: 'sat' })).toBe(
       'Fri is now Run, Sat is Shoulders & legs',
     );
+  });
+});
+
+describe('missionDays', () => {
+  it('shows today and the 7 days before it, with a dot for each mission the bonus needs', () => {
+    const data = aQuest({
+      weighIns: [weighIn('2026-12-10', 85)],
+      workouts: [aLift('2026-12-11', 'shoulders-legs')],
+      calories: [calories('2026-12-11', 1600)],
+    });
+
+    const days = missionDays(data, TODAY);
+
+    expect(days.map((d) => d.date)).toEqual([
+      '2026-12-05',
+      '2026-12-06',
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-12',
+    ]);
+    expect(days.map((d) => [d.letter, d.number, d.isOpen, d.isToday]).slice(4)).toEqual([
+      ['W', '9', false, false],
+      ['T', '10', true, false],
+      ['F', '11', false, false],
+      ['S', '12', false, true],
+    ]);
+    expect(days[6]?.dots).toEqual([true, true, true]);
+    expect(days[6]?.description).toBe('Friday 11 December, shoulders & legs, 3 of 3 done');
+  });
+});
+
+describe('catchUp', () => {
+  it('nudges about yesterday, naming what is still open', () => {
+    const data = aQuest({ weighIns: [weighIn('2026-12-11', 85)] });
+
+    expect(catchUp(data, TODAY)).toEqual({
+      day: '2026-12-11',
+      title: 'Forgot to tick yesterday?',
+      detail: 'Shoulders & legs and calories are still open.',
+    });
+  });
+
+  it('names the latest open day and counts the others, from the first day anything was logged', () => {
+    const data = aQuest({
+      weighIns: [weighIn('2026-12-08', 85)],
+      workouts: [aLift('2026-12-11', 'shoulders-legs'), aRun('2026-12-10', 5, 1800)],
+      calories: [calories('2026-12-11', 1600)],
+    });
+
+    expect(catchUp(data, TODAY)).toEqual({
+      day: '2026-12-10',
+      title: 'Forgot to tick Thursday?',
+      detail: 'Calories is still open. 2 more days have some too.',
+    });
+  });
+
+  it('says nothing for a new install or when every day is done', () => {
+    expect(catchUp(aQuest(), TODAY)).toBeUndefined();
+    expect(catchUp(aQuest({ weighIns: [weighIn(TODAY, 85)] }), TODAY)).toBeUndefined();
+  });
+});
+
+describe('toTodayVm for an earlier day', () => {
+  const data = aQuest({ weighIns: [weighIn('2026-12-08', 85)] });
+  const earlier = toTodayVm(data, pointsSummary(data, TODAY), TODAY, day('2026-12-10'));
+
+  it("shows that day's missions, named for it", () => {
+    expect(earlier.isToday).toBe(false);
+    expect(earlier.title).toBe("Thursday's missions");
+    expect(earlier.date).toBe('Thu 10 Dec · 2 days ago');
+    expect(earlier.missions.map((m) => m.title)).toEqual([
+      'Run day',
+      'Log calories',
+      'Stay within 1,750 kcal',
+      'Weigh in',
+    ]);
+    expect(earlier.bonus.label).toBe('Clear all 3 on Thursday');
+    expect(earlier.catchUp).toBeUndefined();
+  });
+
+  it('links its missions to Log and Calories with the day picked', () => {
+    expect(earlier.missions.map((m) => m.link)).toEqual([
+      { path: '/today/log', queryParams: { activity: 'run', day: '2026-12-10' } },
+      { path: '/today/log', queryParams: { activity: 'calories', day: '2026-12-10' } },
+      { path: '/today/calories', queryParams: { day: '2026-12-10' } },
+      { path: '/today/log', queryParams: { activity: 'weigh-in', day: '2026-12-10' } },
+    ]);
   });
 });

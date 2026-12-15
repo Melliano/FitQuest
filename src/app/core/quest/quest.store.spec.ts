@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { clockTime } from '@shared/util/clock-time';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
-import { aLift, aQuest, day, TODAY } from '../../../testing/builders/quest';
+import { aLift, aQuest, aRun, day, TODAY } from '../../../testing/builders/quest';
 import { toBackup } from './backup';
 import { emptyQuest, toEntryId } from './defaults';
 import {
@@ -230,7 +230,7 @@ describe('QuestStore', () => {
       aQuest({ settings: { ...data.settings, plan: { ...data.settings.plan, sat: 'rest' } } }),
     );
 
-    store.toggleRestToday();
+    store.toggleRest();
 
     expect(store.$data().restDays).toEqual([TODAY]);
     expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
@@ -239,9 +239,28 @@ describe('QuestStore', () => {
   it('saves nothing when today is not a rest day', async () => {
     const store = await setup();
 
-    store.toggleRestToday();
+    store.toggleRest();
 
     expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('marks a missed rest day from last week, but not one too long ago', async () => {
+    const store = await setup();
+
+    store.toggleRest(day('2026-12-06'));
+    store.toggleRest(day('2026-11-29'));
+
+    expect(store.$data().restDays).toEqual(['2026-12-06']);
+  });
+
+  it("unticks a missed day's mission, but not one too long ago", async () => {
+    const store = await setup(
+      aQuest({ workouts: [aRun('2026-12-10', 5, 1800), aRun('2026-12-01', 5, 1800)] }),
+    );
+
+    expect(store.untickMission('session', day('2026-12-01'))).toBeUndefined();
+    expect(store.untickMission('session', day('2026-12-10'))?.workouts).toHaveLength(1);
+    expect(store.$data().workouts.map((w) => w.date)).toEqual(['2026-12-01']);
   });
 
   it('starts again from an empty quest and saves it', async () => {

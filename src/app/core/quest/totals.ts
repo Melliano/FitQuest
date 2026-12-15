@@ -145,7 +145,8 @@ export function milestones(data: QuestData, today: IsoDate): GoalSet {
 
 // ---------- Totals ----------
 
-function firstDay(data: QuestData): IsoDate | undefined {
+/** The first day anything was logged: the weigh-in from setting up, for a new install. */
+export function firstDay(data: QuestData): IsoDate | undefined {
   const dates = [
     ...data.workouts.map((w) => w.date),
     ...data.calories.map((c) => c.date),
