@@ -28,6 +28,7 @@ import {
 } from '@shared/util/units';
 import { activeExercises } from './exercises';
 import { liftLabel } from './labels';
+import { liftProgressDetail, liftProgressOn } from './lift-progress';
 import { planOn } from './plan';
 import { newBestsOn } from './strength';
 
@@ -175,7 +176,7 @@ function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
         points: POINTS.lift,
         have: Math.min(1, liftCount(done)),
         need: 1,
-        detail: liftDetail(data, done, planned),
+        detail: liftDetail(data, day, done, planned),
         tone: 'training',
         icon: 'lift',
       });
@@ -184,11 +185,23 @@ function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
   }
 }
 
-/** "12 sets logged" once done, "Log sets for 4 exercises" before, or "Lifting session". */
-function liftDetail(data: QuestData, done: readonly Workout[], session: LiftSession): string {
+/**
+ * "12 sets logged" once done, "In progress · 5 of 12 sets ticked" while it's being logged, "Log sets
+ * for 4 exercises" before, or "Lifting session".
+ */
+function liftDetail(
+  data: QuestData,
+  day: IsoDate,
+  done: readonly Workout[],
+  session: LiftSession,
+): string {
   const sets = sum(done.map((w) => (w.kind === 'lift' ? w.sets.length : 0)));
   if (liftCount(done) > 0) {
     return sets > 0 ? `${sets} ${sets === 1 ? 'set' : 'sets'} logged` : 'Lifting session';
+  }
+  const progress = liftProgressOn(data, day, session);
+  if (progress) {
+    return liftProgressDetail(progress);
   }
   const exercises = activeExercises(data, session).length;
   return exercises > 0
