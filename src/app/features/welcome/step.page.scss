@@ -60,3 +60,10 @@ p {
   flex-direction: column;
   gap: var(--space-1);
 }
+
+.restore {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  text-align: center;
+}

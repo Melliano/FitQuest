@@ -49,5 +49,15 @@
     </p>
 
     <ion-button class="next" type="submit" expand="block" [disabled]="!$weights()">Next</ion-button>
+
+    <div class="restore">
+      <p class="text-caption muted">Used FitQuest before? Pick up where you left off.</p>
+      <app-file-pick-button
+        label="Restore a backup"
+        accept="application/json,.json"
+        expand="block"
+        (picked)="restore($event)"
+      />
+    </div>
   </form>
 </ion-content>

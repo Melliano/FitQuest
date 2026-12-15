@@ -5,7 +5,11 @@
   </p>
   <div class="actions">
     <ion-button fill="outline" (click)="backup.emit()">Back up</ion-button>
-    <ion-button fill="clear" (click)="picker.click()">Restore</ion-button>
+    <app-file-pick-button
+      label="Restore"
+      accept="application/json,.json"
+      (picked)="restore.emit($event)"
+    />
   </div>
   <div class="start-again">
     <p class="text-caption muted">
@@ -13,12 +17,4 @@
     </p>
     <ion-button fill="outline" color="danger" (click)="startAgain.emit()">Start again</ion-button>
   </div>
-  <input
-    #picker
-    class="picker"
-    type="file"
-    accept="application/json,.json"
-    aria-label="Backup file"
-    (change)="picked(picker)"
-  />
 </section>
