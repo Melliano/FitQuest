@@ -7,9 +7,20 @@ import {
   provideFeedbackServiceMock,
 } from '@core/feedback/feedback.service.mock';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
-import { aQuest, aRunWeek } from '../../../testing/builders/quest';
-import { getButton, getByText } from '../../../testing/dom';
+import { aLiftInProgress, aQuest, aRunWeek } from '../../../testing/builders/quest';
+import { toEntryId } from '@core/quest/defaults';
+import { addExercise as addToList } from '@core/quest/exercises';
+import { getButton, getByText, typeInto } from '../../../testing/dom';
 import { LogPage } from './log.page';
+
+/** The exercise picker sheet, which opens outside the page. */
+function openPicker(): HTMLElement {
+  const picker = [...document.querySelectorAll<HTMLElement>('app-exercise-picker')].at(-1);
+  if (!picker) {
+    throw new Error('The exercise picker is not open.');
+  }
+  return picker;
+}
 
 describe('LogPage', () => {
   async function setup(activity?: string, day?: string, data = aQuest()) {
@@ -101,6 +112,59 @@ describe('LogPage', () => {
       h.textContent.trim(),
     );
     expect(names).toEqual(['Deadlift', 'Lat pulldown', 'Barbell row', 'Bicep curl']);
+  });
+
+  it('adds a common exercise for the day’s muscles to the list and the log', async () => {
+    const { fixture, element, store } = await setup();
+    store.addExercise.mockImplementation((draft) => {
+      const id = toEntryId('new-face-pull');
+      store.$data.update((data) => addToList(data, draft, id));
+      return id;
+    });
+    getButton(element, 'Back & biceps').click();
+    await fixture.whenStable();
+
+    getButton(element, '+ Add an exercise').click();
+    await fixture.whenStable();
+    const picker = openPicker();
+    expect(picker.textContent).not.toContain('Incline bench press');
+    getByText(picker, 'Face pull').click();
+    await fixture.whenStable();
+
+    expect(store.addExercise).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ name: 'Face pull', sessions: ['back-biceps'] }),
+    );
+    expect(getByText(element, 'Face pull').closest('app-exercise-card')).toBeTruthy();
+  });
+
+  it('creates a new exercise for the day’s muscles and logs it', async () => {
+    const { fixture, element, store } = await setup();
+    store.addExercise.mockImplementation((draft) => {
+      const id = toEntryId('new-hip-thrust');
+      store.$data.update((data) => addToList(data, draft, id));
+      return id;
+    });
+    getButton(element, 'Shoulders & legs').click();
+    await fixture.whenStable();
+
+    getButton(element, '+ Add an exercise').click();
+    await fixture.whenStable();
+    const picker = openPicker();
+    getButton(picker, '+ Create new').click();
+    await fixture.whenStable();
+    typeInto(picker, 'Hip thrust');
+    await fixture.whenStable();
+    getButton(picker, 'Add').click();
+    await fixture.whenStable();
+
+    expect(store.addExercise).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        name: 'Hip thrust',
+        sessions: ['shoulders-legs'],
+        equipment: 'barbell',
+      }),
+    );
+    expect(getByText(element, 'Hip thrust').closest('app-exercise-card')).toBeTruthy();
   });
 
   it('clicks as a set is ticked and drops a note when it is unticked', async () => {
@@ -208,6 +272,42 @@ describe('LogPage', () => {
     const { element } = await setup('chest-triceps', '2026-11-30');
 
     expect(getButton(element, 'Complete mission')).toBeTruthy();
+  });
+
+  it('keeps each set as it is ticked, so leaving before completing loses nothing', async () => {
+    const { fixture, element, store } = await setup('chest-triceps');
+    const bench = element.querySelector<HTMLElement>('[aria-label="Bench press"]');
+    if (!bench) {
+      throw new Error('No bench press card');
+    }
+
+    getButton(bench, '✓').click();
+    await fixture.whenStable();
+
+    const kept = store.saveLiftProgress.mock.lastCall?.[0];
+    expect(kept).toMatchObject({ date: '2026-12-12', session: 'chest-triceps', effort: 'steady' });
+    expect(kept?.exercises.find((e) => e.exerciseId === 'exercise-bench-press')?.sets).toEqual([
+      { reps: 8, isDone: true },
+      { reps: 8, isDone: false },
+      { reps: 8, isDone: false },
+    ]);
+  });
+
+  it('carries on a lift day where it was left, from a mission or the tab', async () => {
+    const data = aQuest({
+      liftsInProgress: [{ ...aLiftInProgress('2026-12-12', 2), effort: 'easy' }],
+    });
+
+    for (const activity of ['chest-triceps', undefined]) {
+      TestBed.resetTestingModule();
+      const { element } = await setup(activity, undefined, data);
+      const bench = element.querySelector<HTMLElement>('[aria-label="Bench press"]');
+
+      expect(getButton(element, 'Chest & triceps').getAttribute('aria-pressed')).toBe('true');
+      expect(getButton(element, 'Easy').getAttribute('aria-pressed')).toBe('true');
+      expect(element.querySelectorAll('app-exercise-card')).toHaveLength(1);
+      expect(bench?.textContent).toContain('2 of 3 sets');
+    }
   });
 
   it("fills in a run with the run plan's distance for the day", async () => {
