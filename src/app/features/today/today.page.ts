@@ -107,7 +107,7 @@ export class TodayPage {
   /** Marks today's rest day as rested, or takes the mark off if it was tapped by mistake. */
   protected toggleRest(): void {
     const wasRested = this.store.$data().restDays.includes(this.store.$today());
-    this.store.toggleRestToday();
+    this.store.toggleRest();
     this.feedback.give(wasRested ? 'untick' : 'tick');
   }
 

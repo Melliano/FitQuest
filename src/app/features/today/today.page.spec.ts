@@ -65,7 +65,7 @@ describe('TodayPage', () => {
 
     getButtonByLabel(element, 'Rest day, Tap once you’ve taken it easy').click();
 
-    expect(store.toggleRestToday).toHaveBeenCalledOnce();
+    expect(store.toggleRest).toHaveBeenCalledOnce();
   });
 
   it('celebrates reaching a new level with the chord', async () => {
