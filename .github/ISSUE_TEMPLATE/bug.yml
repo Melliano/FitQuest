@@ -1,0 +1,43 @@
+# Opened from FitQuest: Settings › Help us improve › Report a problem. The app fills in `device`.
+# New reports get `triage` so Claude's daily check picks them up.
+name: Report a problem
+description: Something in FitQuest is broken or wrong.
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! This page is public, so please don't include your weight, calories or anything personal.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: I dragged Tuesday onto Thursday but nothing moved…
+    validations:
+      required: true
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Which screen?
+      options:
+        - Today
+        - Calories
+        - Log
+        - Goals
+        - Rewards
+        - Settings
+        - Setting up (first launch)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot (optional)
+      description: Take one with your phone's buttons, then drag or paste it here. Crop out any personal numbers.
+  - type: textarea
+    id: device
+    attributes:
+      label: Phone details
+      description: Filled in by the app. You can delete anything you'd rather not share.
+      render: text

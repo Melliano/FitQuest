@@ -1,5 +1,6 @@
 import {
   aLift,
+  aLiftInProgress,
   aQuest,
   aRun,
   aSet,
@@ -62,6 +63,18 @@ describe('points rules', () => {
 
       expect(before.detail).toBe('Log sets for 4 exercises');
       expect(after.detail).toBe('2 sets logged');
+    });
+
+    it('says a lift day is in progress, with the sets ticked so far, until it is logged', () => {
+      const monday = day('2026-12-07');
+      const data = aQuest({ liftsInProgress: [aLiftInProgress('2026-12-07', 2)] });
+      const session = goal(dailyGoals(data, monday, TODAY), 'session');
+
+      expect(session).toMatchObject({
+        detail: 'In progress · 2 of 3 sets ticked',
+        isDone: false,
+        points: 60,
+      });
     });
 
     it('asks for a daily weigh-in that earns nothing and isn’t needed for the bonus', () => {

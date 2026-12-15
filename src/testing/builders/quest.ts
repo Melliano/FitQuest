@@ -2,6 +2,7 @@
 import type {
   CalorieDay,
   EntryId,
+  LiftInProgress,
   LiftSession,
   LiftSet,
   QuestData,
@@ -73,4 +74,26 @@ export function calories(date: string, kcal = 1600): CalorieDay {
 
 export function weighIn(date: string, kg: number): WeighIn {
   return { date: day(date), kg };
+}
+
+/**
+ * A lift day being logged on `date`: bench press with `ticked` of its 3 sets ticked at 70 kg × 8,
+ * and the rest typed but not ticked.
+ */
+export function aLiftInProgress(
+  date: string,
+  ticked = 1,
+  session: LiftSession = 'chest-triceps',
+): LiftInProgress {
+  return {
+    date: day(date),
+    session,
+    effort: 'steady',
+    exercises: [
+      {
+        exerciseId: toEntryId('exercise-bench-press'),
+        sets: [0, 1, 2].map((i) => ({ kg: 70, reps: 8, isDone: i < ticked })),
+      },
+    ],
+  };
 }

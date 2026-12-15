@@ -1,4 +1,11 @@
-import { aLift, aQuest, aSet, calories, day } from '../../../testing/builders/quest';
+import {
+  aLift,
+  aLiftInProgress,
+  aQuest,
+  aSet,
+  calories,
+  day,
+} from '../../../testing/builders/quest';
 import { clockTime } from '@shared/util/clock-time';
 import { DEFAULT_EXERCISES, DEFAULT_SETTINGS } from './defaults';
 import { parseStoredQuest, toStoredQuest } from './quest.schema';
@@ -95,6 +102,29 @@ describe('quest storage schema', () => {
     });
   });
 
+  it('moves version 6 data on with nothing in progress', () => {
+    const { liftsInProgress, ...version6 } = aQuest();
+    const stored: unknown = JSON.parse(JSON.stringify({ version: 6, data: version6 }));
+
+    expect(liftsInProgress).toEqual([]);
+    expect(parseStoredQuest(stored)).toEqual(aQuest());
+  });
+
+  it('reads back a lift day in progress, with a set not typed yet', () => {
+    const progress = aLiftInProgress('2026-12-12');
+    const [bench] = progress.exercises;
+    const data = aQuest({
+      liftsInProgress: [
+        {
+          ...progress,
+          exercises: bench ? [{ ...bench, sets: [...bench.sets, { isDone: false }] }] : [],
+        },
+      ],
+    });
+
+    expect(parseStoredQuest(JSON.parse(JSON.stringify(toStoredQuest(data))))).toEqual(data);
+  });
+
   it('reads back reminder times', () => {
     const data = aQuest();
     const reminders = {
@@ -163,12 +193,12 @@ describe('quest storage schema', () => {
     { name: 'another version', value: { version: 99, data: aQuest() } },
     {
       name: 'a bad date',
-      value: { version: 6, data: { ...aQuest(), calories: [{ date: '2026-13-07', kcal: 1600 }] } },
+      value: { version: 7, data: { ...aQuest(), calories: [{ date: '2026-13-07', kcal: 1600 }] } },
     },
     {
       name: 'a bad reminder time',
       value: {
-        version: 6,
+        version: 7,
         data: {
           ...aQuest(),
           settings: {

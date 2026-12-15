@@ -16,8 +16,9 @@ import { planOn } from './plan';
  * - 4: adds `restDays`: a planned rest day only counts once it's marked as rested.
  * - 5: adds `settings.feedback`: sounds and vibration on or off.
  * - 6: each reminder has a time of day as well as on/off.
+ * - 7: adds `liftsInProgress`: lift days being logged, kept set by set until they're completed.
  */
-export const STORAGE_VERSION = 6;
+export const STORAGE_VERSION = 7;
 
 const isoDate = z.string().transform((value, ctx) => {
   const day = parseIsoDate(value);
@@ -44,6 +45,21 @@ const plannedSession = z.enum(['chest-triceps', 'back-biceps', 'shoulders-legs',
 const positive = z.number().nonnegative();
 
 const liftSet = z.object({ exerciseId: entryId, kg: positive, reps: z.number().int().positive() });
+
+// JSON has no undefined, so a set's empty kg or reps is left out when saved.
+const liftInProgress = z.object({
+  date: isoDate,
+  session: liftSession,
+  effort,
+  exercises: z.array(
+    z.object({
+      exerciseId: entryId,
+      sets: z.array(
+        z.object({ kg: positive.optional(), reps: positive.optional(), isDone: z.boolean() }),
+      ),
+    }),
+  ),
+});
 
 const exercise = z.object({
   id: entryId,
@@ -143,7 +159,8 @@ const questDataV3 = z.object({
 
 const questDataV4 = questDataV3.extend({ restDays: z.array(isoDate) });
 const questDataV5 = questDataV4.extend({ settings: settingsV5 });
-const questData = questDataV4.extend({ settings });
+const questDataV6 = questDataV4.extend({ settings });
+const questData = questDataV6.extend({ liftsInProgress: z.array(liftInProgress) });
 
 const questDataV2 = questDataV3
   .omit({ exercises: true })
@@ -158,7 +175,7 @@ interface OnOffReminders {
   readonly liftDay: boolean;
 }
 /** Version 5's data: reminders with no times. */
-type QuestDataV5 = Omit<QuestData, 'settings'> & {
+type QuestDataV5 = Omit<QuestDataV6, 'settings'> & {
   readonly settings: Omit<QuestSettings, 'reminders'> & { readonly reminders: OnOffReminders };
 };
 /** Version 4's data: also no sounds and vibration settings. */
@@ -166,8 +183,16 @@ type QuestDataV4 = Omit<QuestDataV5, 'settings'> & {
   readonly settings: Omit<QuestDataV5['settings'], 'feedback'>;
 };
 
+/** Version 6's data: no lift days in progress. */
+type QuestDataV6 = Omit<QuestData, 'liftsInProgress'>;
+
+/** Version 6 → 7: nothing was in progress. */
+function fromV6(data: QuestDataV6): QuestData {
+  return { ...data, liftsInProgress: [] };
+}
+
 /** Version 5 → 6: reminders keep on/off and get the default times. */
-function fromV5(data: QuestDataV5): QuestData {
+function fromV5(data: QuestDataV5): QuestDataV6 {
   const times = DEFAULT_SETTINGS.reminders;
   const { weighIn, calories, liftDay } = data.settings.reminders;
   return {
@@ -213,27 +238,31 @@ function fromV2(data: QuestDataV2): Omit<QuestDataV4, 'restDays'> {
 
 const storedQuest = z.union([
   z.object({ version: z.literal(STORAGE_VERSION), data: questData }),
+  z.object({ version: z.literal(6), data: questDataV6 }).transform(({ data }) => ({
+    version: STORAGE_VERSION,
+    data: fromV6(data),
+  })),
   z.object({ version: z.literal(5), data: questDataV5 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV5(data),
+    data: fromV6(fromV5(data)),
   })),
   z.object({ version: z.literal(4), data: questDataV4 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV5(fromV4(data)),
+    data: fromV6(fromV5(fromV4(data))),
   })),
   z.object({ version: z.literal(3), data: questDataV3 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV5(fromV4(fromV3(data))),
+    data: fromV6(fromV5(fromV4(fromV3(data)))),
   })),
   z.object({ version: z.literal(2), data: questDataV2 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV5(fromV4(fromV3(fromV2(data)))),
+    data: fromV6(fromV5(fromV4(fromV3(fromV2(data))))),
   })),
   // Version 1 had no plan history: everything so far used the current plan.
   z.object({ version: z.literal(1), data: questDataV1 }).transform(({ data }) => ({
     version: STORAGE_VERSION,
-    data: fromV5(
-      fromV4(fromV3(fromV2({ ...data, settings: { ...data.settings, pastPlans: [] } }))),
+    data: fromV6(
+      fromV5(fromV4(fromV3(fromV2({ ...data, settings: { ...data.settings, pastPlans: [] } })))),
     ),
   })),
 ]);

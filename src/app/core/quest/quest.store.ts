@@ -4,6 +4,7 @@ import type {
   EntryId,
   Exercise,
   ExerciseDraft,
+  LiftInProgress,
   QuestData,
   QuestEntryDraft,
   QuestSetup,
@@ -18,6 +19,7 @@ import { emptyQuest, toEntryId } from './defaults';
 import { parseBackup, toBackup, type QuestBackup } from './backup';
 import { applyEntry, redeemTreat, type RedeemResult } from './entries';
 import { addExercise, archiveExercise, changeSettings, updateExercise } from './exercises';
+import { dropLiftProgress, keepLiftProgress } from './lift-progress';
 import { changePlan } from './plan';
 import { removeTreat, restoreTreat, updateTreat, type TreatDraft } from './treats';
 import { previewPoints } from './preview';
@@ -68,8 +70,24 @@ export class QuestStore {
     const before = this.$data();
     const after = applyEntry(before, draft, day, this.newId());
     const earned = previewPoints(before, after, day, today);
-    this.commit(after);
+    // A completed lift day is no longer in progress.
+    this.commit(draft.kind === 'lift' ? dropLiftProgress(after, day) : after);
     return earned;
+  }
+
+  /**
+   * Keeps a lift day as it's being logged, set by set, so leaving Log doesn't lose it. It earns
+   * nothing until `log()` completes it.
+   */
+  saveLiftProgress(progress: LiftInProgress): void {
+    if (canLogOn(progress.date, this.$today())) {
+      this.commit(keepLiftProgress(this.$data(), progress, this.$today()));
+    }
+  }
+
+  /** Forgets the lift day in progress on `day`. */
+  clearLiftProgress(day: IsoDate): void {
+    this.commit(dropLiftProgress(this.$data(), day));
   }
 
   /** Whether saving `draft` for `day` would take the balance below zero (fixing an old day down). */
