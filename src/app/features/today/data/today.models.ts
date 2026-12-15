@@ -1,5 +1,7 @@
 import type { WeightSummary } from '@core/models/weight.models';
 import type { GoalRowVm } from '@shared/ui/goal-row.models';
+import type { IsoDate } from '@shared/models/iso-date.models';
+import type { MissionDayVm } from '../ui/mission-days.models';
 import type { WeekPlanDayVm } from '../ui/week-plan.models';
 
 /** A small card at the top of Today: how much of a period's goals are done. */
@@ -27,8 +29,28 @@ export interface MissionVm extends GoalRowVm {
   readonly isUntickable: boolean;
 }
 
+/** The nudge on Today when an earlier day still has something to log. */
+export interface CatchUpVm {
+  /** The most recent day with something open: tapping the card shows it. */
+  readonly day: IsoDate;
+  /** "Forgot to tick yesterday?" */
+  readonly title: string;
+  /** "Run and calories are still open. 1 more day has some too." */
+  readonly detail: string;
+}
+
 export interface TodayVm {
+  /** The day whose missions are shown: today, or an earlier day being caught up. */
+  readonly day: IsoDate;
+  readonly isToday: boolean;
+  /** "Today's missions", or "Tuesday's missions". */
+  readonly title: string;
+  /** "Wed 16 Dec", or "Tue 15 Dec · yesterday". */
   readonly date: string;
+  /** Today and the 7 days before it, whose missions can still be ticked. */
+  readonly days: readonly MissionDayVm[];
+  /** Shown on today only, when an earlier day has something open. */
+  readonly catchUp: CatchUpVm | undefined;
   readonly points: string;
   /** The balance as a number, for the counter that counts to it. */
   readonly balance: number;
