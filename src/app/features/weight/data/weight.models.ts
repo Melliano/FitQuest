@@ -1,3 +1,4 @@
+import type { IsoDate } from '@shared/models/iso-date.models';
 import type { LineChartVm } from '@shared/ui/line-chart.models';
 
 /** How far back the weight chart goes. */
@@ -33,7 +34,7 @@ export interface WeightVm {
 }
 
 /** What the weight history is grouped by. */
-export type HistoryView = 'week' | 'month';
+export type HistoryView = 'day' | 'week' | 'month';
 
 export interface PeriodBarVm {
   readonly key: string;
@@ -47,6 +48,10 @@ export interface PeriodBarVm {
 
 export interface PeriodRowVm {
   readonly key: string;
+  /** The 1st of the month to show in the Day view when the row is tapped. */
+  readonly month: IsoDate;
+  /** "See each day in the week of 7 Dec". */
+  readonly openLabel: string;
   /** "7 Dec" for a week, "December" for a month. */
   readonly label: string;
   /** "5 weigh-ins". */
@@ -82,6 +87,51 @@ export interface WeightPeriodsVm {
   readonly rows: readonly PeriodRowVm[];
   /** Shown when there are no rows. */
   readonly empty: string;
+}
+
+/** One day on History's Day view. */
+export interface DayRowVm {
+  readonly key: IsoDate;
+  /** "Today" or "Mon". */
+  readonly weekday: string;
+  /** "14 Dec". */
+  readonly date: string;
+  /** "84.5", or undefined on a day without a weigh-in. */
+  readonly weight: string | undefined;
+  /** "−0.4" since the weigh-in before, or "–" for the first. */
+  readonly change: string;
+  readonly isGain: boolean;
+  /** "trend 84.8", or "" before the first weigh-in. */
+  readonly trend: string;
+  /** Lighter than each of the 10 weigh-ins before it. */
+  readonly isLow: boolean;
+  /** Read out for the whole row: "Monday 14 December, 84.5 kg, down 0.4". */
+  readonly label: string;
+}
+
+/** A Monday–Sunday week on the Day view, newest first. */
+export interface DayWeekVm {
+  readonly key: IsoDate;
+  /** "This week" or "Week of 7 Dec". */
+  readonly title: string;
+  /** "5 of 7 days · avg 84.7". */
+  readonly meta: string;
+  readonly days: readonly DayRowVm[];
+}
+
+/** History's Day view: one month of weigh-ins. */
+export interface WeightDaysVm {
+  /** "December 2026". */
+  readonly title: string;
+  /** The months before and after, or undefined at either end. */
+  readonly previous: IsoDate | undefined;
+  readonly next: IsoDate | undefined;
+  readonly chart: LineChartVm | undefined;
+  /** Weighed in, Average, Lightest, Heaviest. */
+  readonly stats: readonly WeightStatVm[];
+  readonly weeks: readonly DayWeekVm[];
+  /** "kg" or "lb". */
+  readonly unit: string;
 }
 
 /** How the goal is aimed at, as typed. */

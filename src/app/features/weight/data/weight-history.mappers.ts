@@ -3,7 +3,7 @@ import type { WeightPeriod } from '@core/models/weight.models';
 import { weightMonths, weightWeeks } from '@core/quest/weight';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { WeightUnit } from '@shared/models/units.models';
-import { formatDayMonth, formatMonth } from '@shared/util/dates';
+import { addDays, formatDayMonth, formatMonth, startOfMonth } from '@shared/util/dates';
 import { formatNumber, formatOneDecimal } from '@shared/util/format';
 import { bodyWeightInputUnit, bodyWeightToInput } from '@shared/util/units';
 import type { HistoryView, PeriodBarVm, PeriodRowVm, WeightPeriodsVm } from './weight.models';
@@ -14,6 +14,7 @@ export const WEEKS_SHOWN = 12;
 const GOOD_WEEK_DAYS = 5;
 const FULL = 100;
 const TENTHS = 10;
+const DAYS_PER_WEEK = 7;
 
 /** "−0.4" or "+0.2" in the change unit, with a real minus sign. */
 function signed(kg: number, unit: WeightUnit): string {
@@ -46,6 +47,7 @@ function insight(
 
 /** The switch at the top of History. */
 export const HISTORY_VIEWS: readonly { readonly id: HistoryView; readonly label: string }[] = [
+  { id: 'day', label: 'Day' },
   { id: 'week', label: 'Week' },
   { id: 'month', label: 'Month' },
 ];
@@ -54,11 +56,17 @@ export function parseHistoryView(id: string): HistoryView | undefined {
   return HISTORY_VIEWS.find((v) => v.id === id)?.id;
 }
 
+/** The month a week or month row opens on the Day view: the week's last day, or today. */
+function monthOf(start: IsoDate, isWeek: boolean, today: IsoDate): IsoDate {
+  const end = addDays(start, DAYS_PER_WEEK - 1);
+  return isWeek ? startOfMonth(end < today ? end : today) : start;
+}
+
 /** History by week (the last 12) or by month (all of them): averages next to calories. */
 export function toWeightPeriodsVm(
   data: QuestData,
   today: IsoDate,
-  view: HistoryView,
+  view: Exclude<HistoryView, 'day'>,
 ): WeightPeriodsVm {
   const unit = data.settings.units.bodyWeight;
   const isWeek = view === 'week';
@@ -88,6 +96,10 @@ export function toWeightPeriodsVm(
     insight: isWeek ? insight(data, periods, unit) : undefined,
     rows: periods.map((p): PeriodRowVm => ({
       key: p.start,
+      month: monthOf(p.start, isWeek, today),
+      openLabel: isWeek
+        ? `See each day in the week of ${formatDayMonth(p.start)}`
+        : `See each day in ${formatMonth(p.start)}`,
       label: isWeek ? formatDayMonth(p.start) : formatMonth(p.start),
       weighIns: `${p.weighIns} ${p.weighIns === 1 ? 'weigh-in' : 'weigh-ins'}`,
       average: formatOneDecimal(bodyWeightToInput(p.averageKg, unit)),

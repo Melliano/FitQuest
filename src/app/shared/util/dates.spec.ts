@@ -3,7 +3,9 @@ import {
   dayRange,
   daysBetween,
   daysInMonth,
+  formatMonthYear,
   formatShortDate,
+  formatWeekday,
   parseIsoDate,
   startOfMonth,
   startOfWeek,
@@ -78,5 +80,10 @@ describe('dates', () => {
 
   it('formats a short date the British way', () => {
     expect(formatShortDate(day('2026-12-12'))).toBe('Sat 12 Dec');
+  });
+
+  it('formats a weekday and a month with its year', () => {
+    expect(formatWeekday(day('2026-12-12'))).toBe('Sat');
+    expect(formatMonthYear(day('2026-12-12'))).toBe('December 2026');
   });
 });
