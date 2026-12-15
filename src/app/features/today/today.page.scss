@@ -1,3 +1,5 @@
+@use 'theme/focus';
+
 .page {
   display: flex;
   flex-direction: column;
@@ -97,4 +99,37 @@
 
 .quest {
   color: var(--quest);
+}
+
+.catch-up {
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  background: var(--food-soft);
+  border: var(--border-edge) solid var(--over);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.looking-back {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+
+  app-notice {
+    align-self: stretch;
+  }
 }
