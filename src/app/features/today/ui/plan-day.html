@@ -1,0 +1,104 @@
+@let vm = day();
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="dismiss.emit()">Cancel</ion-button>
+    </ion-buttons>
+    <ion-title>{{ vm.title }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button [strong]="true" (click)="save.emit()">Save</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+<ion-content>
+  <div class="sheet">
+    @if ($adding()) {
+      <div class="spread">
+        <h3 class="text-caption strong muted">Add a session</h3>
+        <button type="button" class="link text-small strong" (click)="stopAdding()">Back</button>
+      </div>
+      <app-activity-grid [groups]="groups()" (pick)="pick($event)" />
+      <app-add-item
+        label="Create your own"
+        nameLabel="Activity name"
+        choiceLabel="Points at"
+        [choices]="ownMinutes()"
+        (added)="created($event)"
+      />
+    } @else {
+      @if (vm.isRest) {
+        <p class="card text-body muted rest">Rest day. Add a session to train.</p>
+      }
+      <ul class="rows">
+        @for (row of vm.rows; track row.index) {
+          <li class="card row">
+            <ion-icon class="kind" [icon]="row.icon" aria-hidden="true" />
+            <span class="what">
+              <span class="text-body strong block">{{ row.name }}</span>
+              @if (row.amount; as amount) {
+                <span class="text-small muted">{{ amount }}</span>
+              }
+            </span>
+            @if (row.canStep) {
+              <button
+                type="button"
+                class="step"
+                [attr.aria-label]="'Less ' + row.name"
+                [disabled]="!row.canStepDown"
+                (click)="step.emit({ index: row.index, direction: -1 })"
+              >
+                <ion-icon [icon]="icons.shorter" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                class="step"
+                [attr.aria-label]="'More ' + row.name"
+                (click)="step.emit({ index: row.index, direction: 1 })"
+              >
+                <ion-icon [icon]="icons.longer" aria-hidden="true" />
+              </button>
+            }
+            <button
+              type="button"
+              class="step"
+              [attr.aria-label]="'Remove ' + row.name"
+              (click)="remove.emit(row.index)"
+            >
+              <ion-icon [icon]="icons.remove" aria-hidden="true" />
+            </button>
+          </li>
+        }
+      </ul>
+      @if (vm.warning; as warning) {
+        <p class="text-small strong warning">{{ warning }}</p>
+      }
+      <button type="button" class="add" (click)="startAdding()">
+        <ion-icon [icon]="icons.longer" aria-hidden="true" />
+        <span class="text-body strong">Add a session</span>
+      </button>
+      @if (!vm.isRest) {
+        <button type="button" class="link text-small strong" (click)="rest.emit()">
+          Make it a rest day
+        </button>
+      }
+
+      @if (vm.swapWith.length > 0) {
+        <section aria-labelledby="swap-title">
+          <h3 class="text-caption strong muted" id="swap-title">Swap with another day</h3>
+          <div class="swaps">
+            @for (other of vm.swapWith; track other.weekday) {
+              <button type="button" class="swap text-small" (click)="swapWith.emit(other.weekday)">
+                {{ other.label }}
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      <p class="text-small muted">
+        Changes count from today on; days gone by keep their plan. Up to 2 sessions a day earn
+        points.
+      </p>
+    }
+  </div>
+</ion-content>

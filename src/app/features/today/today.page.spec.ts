@@ -138,14 +138,14 @@ describe('TodayPage', () => {
     return button;
   }
 
-  it('swaps two days when one is picked up and dropped on another, with Undo', async () => {
+  it('swaps a day tapped with another from its sheet, with Undo', async () => {
     const { fixture, element, store, toasts } = await setup(aQuest());
     toasts.showUndo.mockResolvedValue('undo');
     const before = store.$data().settings.plan;
 
     day(element, 'Saturday, run, today').click();
-    fixture.detectChanges();
-    day(element, 'Sunday, rest').click();
+    await fixture.whenStable();
+    getButton(sheet('app-plan-day'), 'Sun · Rest').click();
     await fixture.whenStable();
 
     expect(store.changePlan).toHaveBeenNthCalledWith(1, {
@@ -161,7 +161,9 @@ describe('TodayPage', () => {
     const { element } = await setup();
 
     expect(element.querySelector('app-week-plan button[aria-label^="Saturday"]')).toBeNull();
-    expect(getByText(element, 'Hold a day and drag it onto another to swap them.')).toBeTruthy();
+    expect(
+      getByText(element, 'Tap a day to change it, or hold and drag it onto another to swap them.'),
+    ).toBeTruthy();
   });
 
   it('nudges about a missed day and shows its missions to catch up, then goes back to today', async () => {
@@ -220,10 +222,17 @@ describe('TodayPage', () => {
     expect(toasts.show).toHaveBeenCalledWith('Run distances saved', 'success');
   });
 
-  function pickActivity(name: string): void {
-    // The sheet open now: one from an earlier test can still be leaving the page.
-    const sheet = [...document.querySelectorAll<HTMLElement>('app-activity-sheet')].at(-1);
-    const choice = sheet ? getByText(sheet, name).closest('button') : null;
+  /** The sheet open now: one from an earlier test can still be leaving the page. */
+  function sheet(selector: string): HTMLElement {
+    const found = [...document.querySelectorAll<HTMLElement>(selector)].at(-1);
+    if (!found) {
+      throw new Error(`No ${selector} open.`);
+    }
+    return found;
+  }
+
+  function pickActivity(name: string, selector = 'app-activity-sheet'): void {
+    const choice = getByText(sheet(selector), name).closest('button');
     if (!choice) {
       throw new Error(`No activity "${name}".`);
     }
@@ -265,5 +274,41 @@ describe('TodayPage', () => {
     const { element } = await setup(aQuest());
 
     expect(element.textContent).not.toContain('Add a session');
+  });
+
+  it('adds a session to a day of the plan, sets its time and saves it', async () => {
+    const { fixture, element, store } = await setup(aQuest());
+    const before = store.$data().settings.plan;
+
+    day(element, 'Saturday, run, today').click();
+    await fixture.whenStable();
+    getButton(sheet('app-plan-day'), 'Add a session').click();
+    await fixture.whenStable();
+    pickActivity('Yoga', 'app-plan-day');
+    await fixture.whenStable();
+    getButtonByLabel(sheet('app-plan-day'), 'More Yoga').click();
+    await fixture.whenStable();
+    expect(getByText(sheet('app-plan-day'), '35 min')).toBeTruthy();
+    getButton(sheet('app-plan-day'), 'Save').click();
+    await fixture.whenStable();
+
+    expect(store.changePlan).toHaveBeenCalledExactlyOnceWith({
+      ...before,
+      sat: [{ activity: 'run' }, { activity: 'yoga', amount: 35 }],
+    });
+  });
+
+  it('makes a day a rest day, and drops the change on Cancel', async () => {
+    const { fixture, element, store } = await setup(aQuest());
+
+    day(element, 'Saturday, run, today').click();
+    await fixture.whenStable();
+    getButton(sheet('app-plan-day'), 'Make it a rest day').click();
+    await fixture.whenStable();
+    expect(getByText(sheet('app-plan-day'), 'Rest day. Add a session to train.')).toBeTruthy();
+    getButton(sheet('app-plan-day'), 'Cancel').click();
+    await fixture.whenStable();
+
+    expect(store.changePlan).not.toHaveBeenCalled();
   });
 });

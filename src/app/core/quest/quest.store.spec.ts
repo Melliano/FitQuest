@@ -350,6 +350,15 @@ describe('QuestStore', () => {
     expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
   });
 
+  it('saves an activity of their own and returns its id', async () => {
+    const store = await setup();
+
+    const id = store.addActivity({ name: ' Spin class ', targetMinutes: 45 });
+
+    expect(store.$data().activities).toEqual([{ id, name: 'Spin class', targetMinutes: 45 }]);
+    expect(repository.save).toHaveBeenCalledExactlyOnceWith(store.$data());
+  });
+
   it('saves changed settings', async () => {
     const store = await setup();
 

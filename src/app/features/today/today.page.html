@@ -109,7 +109,7 @@
             <app-pill-button label="Run distances" (pressed)="openRunSheet()" />
           }
         </div>
-        <app-week-plan [days]="vm.week" (swap)="swapDays($event)" />
+        <app-week-plan [days]="vm.week" (swap)="swapDays($event)" (open)="openPlanDay($event)" />
         <p class="text-small muted summary">{{ vm.weekSummary }}</p>
       </section>
 
@@ -179,5 +179,25 @@
       (pick)="logSession($event)"
       (dismiss)="closeSessionSheet()"
     />
+  </ng-template>
+</ion-modal>
+
+<ion-modal [isOpen]="$planDay() !== undefined" (didDismiss)="closePlanDay()">
+  <ng-template>
+    @if ($planDay(); as day) {
+      <app-plan-day
+        [day]="day"
+        [groups]="$activityGroups()"
+        [ownMinutes]="ownMinutes"
+        (step)="stepPlanAmount($event)"
+        (remove)="removePlanSession($event)"
+        (add)="addPlanSession($event)"
+        (create)="createActivity($event)"
+        (rest)="restPlanDay()"
+        (swapWith)="swapPlanDay($event)"
+        (save)="savePlanDay()"
+        (dismiss)="closePlanDay()"
+      />
+    }
   </ng-template>
 </ion-modal>

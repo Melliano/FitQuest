@@ -19,9 +19,8 @@ interface Hold {
 /**
  * The Mon–Sun strip on Today: each day's planned session, done days tinted, today solid.
  *
- * Hold a day and drag it onto another to swap their sessions. Tapping works too (and with a
- * keyboard): tap a day to pick it up, then another to drop it there. Days that can't move are
- * left out as drop targets.
+ * Tap a day (or press it with a keyboard) to open it and change its sessions. Hold a day and drag
+ * it onto another to swap them. Days that can't change are left out of both.
  *
  * Fingers use touch events, not pointer events: iPhone Safari takes a pointer over for scrolling
  * (pointercancel) as soon as it moves, while a touchmove can still be stopped once a day is lifted.
@@ -41,6 +40,8 @@ export class WeekPlan {
   readonly days = input.required<readonly WeekPlanDayVm[]>();
 
   readonly swap = output<PlanSwap>();
+  /** A day tapped, to change its sessions. */
+  readonly open = output<Weekday>();
 
   /** The day picked up, by a hold or a tap. */
   private readonly $pickedState = signal<Weekday | undefined>(undefined);
@@ -107,15 +108,8 @@ export class WeekPlan {
     if (performance.now() - this.dragEndedAt < clickAfterDragMs) {
       return;
     }
-    const picked = this.$pickedState();
-    if (picked === undefined) {
-      this.$pickedState.set(day.weekday);
-    } else if (picked === day.weekday) {
-      this.$pickedState.set(undefined);
-    } else {
-      this.$pickedState.set(undefined);
-      this.swap.emit({ from: picked, to: day.weekday });
-    }
+    this.$pickedState.set(undefined);
+    this.open.emit(day.weekday);
   }
 
   protected onPointerCancel(event: PointerEvent): void {
@@ -161,11 +155,10 @@ export class WeekPlan {
     this.$draggingState.set(false);
     this.$overState.set(undefined);
     this.dragEndedAt = performance.now();
+    this.$pickedState.set(undefined);
     if (from !== undefined && to !== undefined && to !== from) {
-      this.$pickedState.set(undefined);
       this.swap.emit({ from, to });
     }
-    // Dropped back where it started: it stays picked up, so a tap on another day moves it.
   }
 
   private cancel(): void {

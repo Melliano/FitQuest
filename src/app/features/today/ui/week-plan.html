@@ -16,7 +16,7 @@
           [class.picked]="$picked() === day.weekday"
           [class.over]="$dragging() && $over() === day.weekday && $picked() !== day.weekday"
           [attr.aria-label]="day.description"
-          [attr.aria-pressed]="$picked() === day.weekday"
+          aria-haspopup="dialog"
           (pointerdown)="onPointerDown(day, $event)"
           (touchstart)="onTouchStart(day, $event)"
           (click)="onClick(day)"
@@ -48,8 +48,8 @@
 </ol>
 <p class="text-small hint" [class.active]="$picked() !== undefined" aria-live="polite">
   @if ($pickedLabel(); as picked) {
-    Drop {{ picked }} on another day to swap them. Tap it again to put it back.
+    Drop {{ picked }} on another day to swap them.
   } @else {
-    Hold a day and drag it onto another to swap them.
+    Tap a day to change it, or hold and drag it onto another to swap them.
   }
 </p>

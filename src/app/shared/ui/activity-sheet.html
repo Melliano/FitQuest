@@ -11,24 +11,7 @@
     @if (note(); as note) {
       <p class="text-caption muted">{{ note }}</p>
     }
-    @for (group of groups(); track group.id) {
-      <section [attr.aria-labelledby]="'group-' + group.id">
-        <h3 class="text-small strong muted heading" [id]="'group-' + group.id">
-          {{ group.title }}
-        </h3>
-        <div class="grid">
-          @for (choice of group.choices; track choice.id) {
-            <button type="button" class="choice" (click)="pick.emit(choice.id)">
-              <ion-icon [icon]="choice.icon" aria-hidden="true" />
-              <span class="words">
-                <span class="text-body strong">{{ choice.label }}</span>
-                <span class="text-tiny muted">{{ choice.detail }}</span>
-              </span>
-            </button>
-          }
-        </div>
-      </section>
-    }
+    <app-activity-grid [groups]="groups()" (pick)="pick.emit($event)" />
     <ng-content />
   </div>
 </ion-content>

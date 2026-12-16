@@ -27,6 +27,7 @@ export function createQuestStoreMock(data: QuestData = emptyQuest(), today = '20
     toggleRest: vi.fn<QuestStore['toggleRest']>(),
     untickMission: vi.fn<QuestStore['untickMission']>(),
     restoreUnticked: vi.fn<QuestStore['restoreUnticked']>(),
+    addActivity: vi.fn<QuestStore['addActivity']>(),
     addExercise: vi.fn<QuestStore['addExercise']>(),
     updateExercise: vi.fn<QuestStore['updateExercise']>(),
     archiveExercise: vi.fn<QuestStore['archiveExercise']>(),

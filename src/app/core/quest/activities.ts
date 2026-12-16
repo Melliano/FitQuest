@@ -3,6 +3,7 @@ import type {
   BuiltInActivity,
   CardioActivity,
   CustomActivity,
+  EntryId,
   LiftSession,
   PlanDay,
   QuestData,
@@ -153,4 +154,21 @@ export function planSummary(
     }),
     `${rests} rest`,
   ].join(' · ');
+}
+
+/** What's typed to make an activity of one's own. */
+export type CustomActivityDraft = Omit<CustomActivity, 'id'>;
+
+/** Adds an activity of the person's own, logged by time like yoga. */
+export function addActivity(data: QuestData, draft: CustomActivityDraft, id: EntryId): QuestData {
+  const activity: CustomActivity = { ...draft, name: draft.name.trim(), id };
+  return { ...data, activities: [...data.activities, activity] };
+}
+
+/** The activity `value` names, built in or one of the person's own, or undefined if none. */
+export function findActivity(
+  data: Pick<QuestData, 'activities'>,
+  value: string,
+): ActivityId | undefined {
+  return isBuiltInActivity(value) ? value : data.activities.find((a) => a.id === value)?.id;
 }
