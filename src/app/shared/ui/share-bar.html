@@ -1,0 +1,7 @@
+<div class="bar" role="img" [attr.aria-label]="label()">
+  @for (part of parts(); track part.id) {
+    @if (part.share > 0) {
+      <span class="part" [class]="part.swatch" [style.flex-grow]="part.share"></span>
+    }
+  }
+</div>

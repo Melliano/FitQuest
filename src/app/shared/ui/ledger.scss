@@ -1,0 +1,88 @@
+@use 'theme/focus';
+
+.rows {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+li + li {
+  border-top: var(--border-edge) solid var(--edge);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-tap);
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink);
+  text-decoration: none;
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.swatch {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-bar);
+
+  &.quest {
+    background: var(--quest);
+  }
+
+  &.quest-line {
+    background: var(--quest-line);
+  }
+
+  &.food {
+    background: var(--food);
+  }
+
+  &.warning {
+    background: var(--warning);
+  }
+
+  &.muted {
+    background: var(--ink-muted);
+  }
+}
+
+.date {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: var(--size-icon-tile);
+  font-family: var(--font-display);
+}
+
+.points {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+
+  &.earned {
+    color: var(--quest);
+  }
+
+  &.spent {
+    color: var(--food);
+  }
+}
+
+.open {
+  flex: none;
+  color: var(--ink-muted);
+}
