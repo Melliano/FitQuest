@@ -10,7 +10,7 @@ import { plannedKmOn } from './run-plan';
  */
 
 /** Days from this one on use these rules; earlier days keep the old ones, so their points stay. */
-export const FLEXIBLE_DAYS_FROM = '2026-12-17';
+export const FLEXIBLE_DAYS_FROM = '2026-12-16';
 
 const LIFT_POINTS = 60;
 const TIMED_POINTS = 60;
