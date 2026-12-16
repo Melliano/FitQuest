@@ -233,6 +233,8 @@ describe('LogPage', () => {
   it.each([
     { activity: 'calories', label: 'Calories', field: 'kcal' },
     { activity: 'weigh-in', label: 'Weigh-in', field: 'weight' },
+    { activity: 'steps', label: 'Steps', field: 'steps' },
+    { activity: 'swim', label: 'Swim', field: 'distance' },
   ])('opens on $label when a mission sends ?activity=$activity', async (c) => {
     const { element } = await setup(c.activity);
 
@@ -248,6 +250,35 @@ describe('LogPage', () => {
       h.textContent.trim(),
     );
     expect(names).toEqual(['Deadlift', 'Lat pulldown', 'Barbell row', 'Bicep curl']);
+  });
+
+  it('logs yoga by its minutes, filled in with the target time', async () => {
+    const { fixture, element, store } = await setup('yoga');
+
+    expect(getButton(element, 'Yoga').getAttribute('aria-pressed')).toBe('true');
+    expect(getByText(element, 'Earns +60 at 30 min')).toBeTruthy();
+    getButton(element, 'Complete mission').click();
+    await fixture.whenStable();
+
+    expect(store.log).toHaveBeenCalledWith(
+      { kind: 'timed', activity: 'yoga', minutes: 30, effort: 'steady' },
+      '2026-12-12',
+    );
+  });
+
+  it("lists the person's own activities to log", async () => {
+    const spin = toEntryId('activity-spin');
+    const data = aQuest({ activities: [{ id: spin, name: 'Spin class', targetMinutes: 45 }] });
+    const { fixture, element, store } = await setup('activity-spin', undefined, data);
+
+    expect(getButton(element, 'Spin class').getAttribute('aria-pressed')).toBe('true');
+    getButton(element, 'Complete mission').click();
+    await fixture.whenStable();
+
+    expect(store.log).toHaveBeenCalledWith(
+      { kind: 'timed', activity: spin, minutes: 45, effort: 'steady' },
+      '2026-12-12',
+    );
   });
 
   it('opens on Run for an activity it does not know', async () => {

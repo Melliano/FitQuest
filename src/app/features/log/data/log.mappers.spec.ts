@@ -1,8 +1,18 @@
-import { aQuest, aRun, aRunWeek, inImperial, TODAY, day } from '../../../../testing/builders/quest';
+import {
+  aQuest,
+  aRun,
+  aRunWeek,
+  inImperial,
+  TODAY,
+  day,
+  withPlan,
+} from '../../../../testing/builders/quest';
+import { toEntryId } from '@core/quest/defaults';
 import {
   fieldsFor,
   parseLogOption,
   plannedDistanceInput,
+  plannedMinutesInput,
   toDayNote,
   toDraft,
   toLogDays,
@@ -21,6 +31,8 @@ function aForm(overrides: Partial<LogFormValue> = {}): LogFormValue {
     distance: 5.2,
     time: '31:40',
     effort: 'steady',
+    minutes: null,
+    steps: null,
     kcal: null,
     weight: null,
     ...overrides,
@@ -30,7 +42,11 @@ function aForm(overrides: Partial<LogFormValue> = {}): LogFormValue {
 describe('log mappers', () => {
   it.each([
     { option: 'cycle', fields: 'cardio' },
+    { option: 'swim', fields: 'cardio' },
     { option: 'back-biceps', fields: 'lift' },
+    { option: 'yoga', fields: 'timed' },
+    { option: toEntryId('activity-spin'), fields: 'timed' },
+    { option: 'steps', fields: 'steps' },
     { option: 'calories', fields: 'calories' },
     { option: 'weigh-in', fields: 'weigh-in' },
   ] as const)('shows $fields fields for $option', ({ option, fields }) => {
@@ -63,6 +79,23 @@ describe('log mappers', () => {
       session: 'shoulders-legs',
       effort: 'steady',
       sets: [],
+    });
+  });
+
+  it('turns yoga, or your own activity, into a timed session', () => {
+    expect(toDraft(aForm({ option: 'yoga', minutes: 32.4 }), METRIC)).toEqual({
+      kind: 'timed',
+      activity: 'yoga',
+      minutes: 32,
+      effort: 'steady',
+    });
+    expect(toDraft(aForm({ option: 'pilates', minutes: null }), METRIC)).toBeUndefined();
+  });
+
+  it('turns a step count into steps', () => {
+    expect(toDraft(aForm({ option: 'steps', steps: 10400 }), METRIC)).toEqual({
+      kind: 'steps',
+      steps: 10400,
     });
   });
 
@@ -100,10 +133,17 @@ describe('log mappers', () => {
 
 describe('parseLogOption', () => {
   it('picks a known activity and ignores anything else', () => {
-    expect(parseLogOption('calories')).toBe('calories');
-    expect(parseLogOption('shoulders-legs')).toBe('shoulders-legs');
-    expect(parseLogOption('rest')).toBeUndefined();
-    expect(parseLogOption(undefined)).toBeUndefined();
+    const spin = toEntryId('activity-spin');
+    const data = aQuest({ activities: [{ id: spin, name: 'Spin class', targetMinutes: 45 }] });
+
+    expect(parseLogOption(data, 'calories')).toBe('calories');
+    expect(parseLogOption(data, 'shoulders-legs')).toBe('shoulders-legs');
+    expect(parseLogOption(data, 'yoga')).toBe('yoga');
+    expect(parseLogOption(data, 'steps')).toBe('steps');
+    expect(parseLogOption(data, 'activity-spin')).toBe(spin);
+    expect(parseLogOption(data, 'activity-gone')).toBeUndefined();
+    expect(parseLogOption(data, 'rest')).toBeUndefined();
+    expect(parseLogOption(data, undefined)).toBeUndefined();
   });
 });
 
@@ -148,9 +188,22 @@ describe('toDayNote', () => {
     const planned = aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] });
 
     it("fills in the day's planned distance, in the units it's typed in", () => {
-      expect(plannedDistanceInput(planned, TODAY)).toBe(10);
-      expect(plannedDistanceInput(inImperial(planned), TODAY)).toBe(6.2);
-      expect(plannedDistanceInput(aQuest(), TODAY)).toBeNull();
+      expect(plannedDistanceInput(planned, TODAY, 'run')).toBe(10);
+      expect(plannedDistanceInput(inImperial(planned), TODAY, 'run')).toBe(6.2);
+      expect(plannedDistanceInput(aQuest(), TODAY, 'run')).toBeNull();
+    });
+
+    it("fills in another kind of cardio's distance, and a timed session's minutes", () => {
+      const data = withPlan(aQuest(), {
+        sat: [
+          { activity: 'walk', amount: 8 },
+          { activity: 'yoga', amount: 20 },
+        ],
+      });
+
+      expect(plannedDistanceInput(data, TODAY, 'walk')).toBe(8);
+      expect(plannedMinutesInput(data, TODAY, 'yoga')).toBe(20);
+      expect(plannedMinutesInput(data, TODAY, 'pilates')).toBe(30);
     });
 
     it('says the distance came from the run plan', () => {
