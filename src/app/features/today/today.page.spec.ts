@@ -112,7 +112,7 @@ describe('TodayPage', () => {
     run?.click();
     await fixture.whenStable();
 
-    expect(store.untickMission).toHaveBeenCalledExactlyOnceWith('session', '2026-12-12');
+    expect(store.untickMission).toHaveBeenCalledExactlyOnceWith('session-0', '2026-12-12');
     expect(toasts.showUndo).toHaveBeenCalledWith('Run day · 5.2 km unticked');
     expect(store.restoreUnticked).toHaveBeenCalledExactlyOnceWith(removed);
     expect(feedback.give.mock.calls).toEqual([['untick'], ['tick']]);

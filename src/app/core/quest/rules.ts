@@ -4,12 +4,17 @@
  * about points is ever stored and the rules can change without migrating data.
  */
 import type { GoalProgress, GoalSet } from '@core/models/points.models';
-import type { CalorieDay, LiftSession, QuestData, Workout } from '@core/models/quest.models';
-import { isLiftSession } from './activities';
+import type {
+  ActivityId,
+  CalorieDay,
+  LiftSession,
+  PlanSession,
+  QuestData,
+  Workout,
+} from '@core/models/quest.models';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { addDays, dayRange, daysInMonth, startOfMonth, startOfWeek } from '@shared/util/dates';
-import { formatDuration, formatNumber } from '@shared/util/format';
-import { assertNever } from '@shared/util/assert-never';
+import { formatDuration, formatNumber, formatPoints } from '@shared/util/format';
 import type { DistanceUnit } from '@shared/models/units.models';
 import {
   MILES_PER_KM,
@@ -20,11 +25,21 @@ import {
   formatWeightProgress,
   formatWeightTarget,
 } from '@shared/util/units';
+import { activityInfo, isCardioActivity, isLiftSession } from './activities';
 import { activeExercises } from './exercises';
-import { liftLabel } from './labels';
 import { liftProgressDetail, liftProgressOn } from './lift-progress';
 import { sessionsOn } from './plan';
 import { plannedKmOn } from './run-plan';
+import {
+  daySessions,
+  FLEXIBLE_DAYS_FROM,
+  paidSessionCount,
+  plannedKm,
+  SESSION_POINTS,
+  targetMinutes,
+  type DoneSession,
+  type SessionRow,
+} from './sessions';
 import { newBestsOn } from './strength';
 
 export const POINTS = {
@@ -34,9 +49,29 @@ export const POINTS = {
   runPerKm: 10,
   logCalories: 10,
   withinCalories: 30,
+  steps: 30,
   dailyBonus: 50,
-  weekly: { lifts: 100, runs: 100, within: 80, logged: 40, weighIns: 20, bonus: 150 },
-  monthly: { lifts: 300, runs: 300, within: 250, logged: 150, weightLoss: 200, bonus: 500 },
+  weekly: {
+    lifts: 100,
+    runs: 100,
+    sessions: 150,
+    runKm: 50,
+    steps: 40,
+    within: 80,
+    logged: 40,
+    weighIns: 20,
+    bonus: 150,
+  },
+  monthly: {
+    lifts: 300,
+    runs: 300,
+    sessions: 450,
+    runKm: 150,
+    within: 250,
+    logged: 150,
+    weightLoss: 200,
+    bonus: 500,
+  },
   milestone: {
     first5k: 250,
     first10k: 500,
@@ -49,7 +84,17 @@ export const POINTS = {
 } as const;
 
 export const TARGETS = {
-  weekly: { lifts: 3, runs: 3, runKm: 15, withinDays: 5, weighInDays: 5, weighInDaysBefore: 2 },
+  weekly: {
+    lifts: 3,
+    runs: 3,
+    runKm: 15,
+    withinDays: 5,
+    weighInDays: 5,
+    weighInDaysBefore: 2,
+    stepDays: 5,
+  },
+  /** A planned run with no distance counts as this many km towards the week's and month's km. */
+  defaultRunKm: 5,
   monthly: { lifts: 12, runs: 12, runKm: 60, withinDays: 20, lossKg: 2 },
   /** A checkpoint every `checkpointKg` lost, on the way to the goal weight. */
   milestone: { lossKg: 5, withinStreak: 7, checkpointKg: 2 },
@@ -58,19 +103,11 @@ export const TARGETS = {
 /** Weeks before this Monday keep the old "weigh in twice" goal, so past points don't change. */
 export const WEIGH_IN_DAYS_FROM = '2026-12-14';
 
-// ---------- Looking things up ----------
+/** Weeks from this Monday, and months from this 1st, count sessions from the plan (see sessions.ts). */
+export const FLEXIBLE_WEEKS_FROM = '2026-12-21';
+export const FLEXIBLE_MONTHS_FROM = '2027-01-01';
 
-/**
- * The day's session as these rules read it: its first planned session, as a lift day, a run (any
- * other activity) or rest. Days can hold more than one session, but only one is scored for now.
- */
-export function plannedSessionOn(data: QuestData, day: IsoDate): LiftSession | 'run' | 'rest' {
-  const first = sessionsOn(data.settings, day)[0];
-  if (first === undefined) {
-    return 'rest';
-  }
-  return isLiftSession(first.activity) ? first.activity : 'run';
-}
+// ---------- Looking things up ----------
 
 export function workoutsBetween(data: QuestData, from: IsoDate, to: IsoDate): readonly Workout[] {
   return data.workouts.filter((w) => w.date >= from && w.date <= to);
@@ -137,97 +174,40 @@ export function goalSet(
 // ---------- Daily ----------
 
 /** "+10 per km", or "+16 per mi" (points are worked out per km, so this is rounded). */
-function runRate(unit: DistanceUnit): string {
-  const perUnit = unit === 'km' ? POINTS.runPerKm : Math.round(POINTS.runPerKm / MILES_PER_KM);
+function cardioRate(activity: ActivityId, unit: DistanceUnit): string {
+  const perKm = isCardioActivity(activity) ? SESSION_POINTS.perKm[activity] : 0;
+  const perUnit = unit === 'km' ? perKm : Math.round(perKm / MILES_PER_KM);
   return `+${perUnit} per ${unit}`;
 }
 
-function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
-  const planned = plannedSessionOn(data, day);
-  const done = workoutsBetween(data, day, day);
-  switch (planned) {
-    case 'rest': {
-      const rested = data.restDays.includes(day);
-      return goal({
-        id: 'session',
-        title: 'Rest day',
-        points: 0,
-        have: rested ? 1 : 0,
-        need: 1,
-        detail: rested ? 'Recovery counts too' : 'Tap once you’ve taken it easy',
-        tone: 'training',
-        icon: 'rest',
-      });
-    }
-    case 'run':
-      return runDayGoal(data, day, done);
-    case 'chest-triceps':
-    case 'back-biceps':
-    case 'shoulders-legs':
-      return goal({
-        id: 'session',
-        title: liftLabel(planned),
-        points: POINTS.lift,
-        have: Math.min(1, liftCount(done)),
-        need: 1,
-        detail: liftDetail(data, day, done, planned),
-        tone: 'training',
-        icon: 'lift',
-      });
-    default:
-      return assertNever(planned);
+const UNPAID_NOTE = `no points: ${SESSION_POINTS.paidPerDay} sessions a day max`;
+
+/** "12 sets logged" for a lift day, "31:40" for cardio, "32 min" for a timed session. */
+function doneDetail(data: QuestData, done: DoneSession): string {
+  const kind = activityInfo(data, done.activity).kind;
+  if (kind === 'lift') {
+    return done.sets > 0
+      ? `${done.sets} ${done.sets === 1 ? 'set' : 'sets'} logged`
+      : 'Lifting session';
   }
+  return kind === 'cardio' ? formatDuration(done.seconds) : `${Math.round(done.seconds / 60)} min`;
 }
 
-/**
- * A run day: "Run day · 5.2 km" once run. Before, "Run 6 km" with the points it would earn when the
- * run plan has a distance for the day (only a run earns them), or "Run day" at so much per km.
- */
-function runDayGoal(data: QuestData, day: IsoDate, done: readonly Workout[]): GoalProgress {
+/** "Walk · 8 km", "Yoga · 32 min", "Back & biceps". */
+function doneTitle(data: QuestData, done: DoneSession): string {
+  const info = activityInfo(data, done.activity);
   const unit = data.settings.units.distance;
-  const runs = runsOf(done);
-  const km = round1(sum(runs.map((r) => r.km)));
-  const plannedKm = plannedKmOn(data, day);
-  const fields = { id: 'session', need: 1, tone: 'training', icon: 'run' } as const;
-  if (km > 0) {
-    const time = formatDuration(sum(runs.map((r) => r.seconds)));
-    return goal({
-      ...fields,
-      title: `Run day · ${formatDistance(km, unit)}`,
-      points: Math.round(km * POINTS.runPerKm),
-      have: 1,
-      detail:
-        plannedKm === undefined
-          ? time
-          : `${time} · planned ${formatDistanceTarget(plannedKm, unit)}`,
-    });
+  if (info.kind === 'cardio') {
+    return `${info.name} · ${formatDistance(done.km, unit)}`;
   }
-  if (plannedKm === undefined) {
-    return goal({ ...fields, title: 'Run day', points: 0, have: 0, detail: runRate(unit) });
-  }
-  return goal({
-    ...fields,
-    title: `Run ${formatDistanceTarget(plannedKm, unit)}`,
-    points: Math.round(plannedKm * POINTS.runPerKm),
-    have: 0,
-    detail: `From your run plan · ${runRate(unit)}`,
-  });
+  return info.kind === 'timed' ? `${info.name} · ${Math.round(done.seconds / 60)} min` : info.name;
 }
 
 /**
- * "12 sets logged" once done, "In progress · 5 of 12 sets ticked" while it's being logged, "Log sets
- * for 4 exercises" before, or "Lifting session".
+ * "In progress · 5 of 12 sets ticked" while a lift day is being logged, "Log sets for 4 exercises"
+ * before, or "Lifting session".
  */
-function liftDetail(
-  data: QuestData,
-  day: IsoDate,
-  done: readonly Workout[],
-  session: LiftSession,
-): string {
-  const sets = sum(done.map((w) => (w.kind === 'lift' ? w.sets.length : 0)));
-  if (liftCount(done) > 0) {
-    return sets > 0 ? `${sets} ${sets === 1 ? 'set' : 'sets'} logged` : 'Lifting session';
-  }
+function liftToDoDetail(data: QuestData, day: IsoDate, session: LiftSession): string {
   const progress = liftProgressOn(data, day, session);
   if (progress) {
     return liftProgressDetail(progress);
@@ -236,6 +216,161 @@ function liftDetail(
   return exercises > 0
     ? `Log sets for ${exercises} ${exercises === 1 ? 'exercise' : 'exercises'}`
     : 'Lifting session';
+}
+
+/** A planned session not done yet: what it asks for and what it would earn. */
+function toDoGoal(
+  data: QuestData,
+  day: IsoDate,
+  row: SessionRow,
+  planned: PlanSession,
+): GoalProgress {
+  const info = activityInfo(data, planned.activity);
+  const unit = data.settings.units.distance;
+  const fields = {
+    id: `session-${row.index}`,
+    points: row.points,
+    have: 0,
+    need: 1,
+    tone: 'training',
+    icon: info.icon,
+  } as const;
+  if (isLiftSession(planned.activity)) {
+    return goal({
+      ...fields,
+      title: info.name,
+      detail: liftToDoDetail(data, day, planned.activity),
+    });
+  }
+  if (info.kind === 'timed') {
+    const minutes = targetMinutes(data, planned, planned.activity);
+    return goal({
+      ...fields,
+      title: `${info.name} · ${minutes} min`,
+      detail: `${formatPoints(SESSION_POINTS.timed)} at ${minutes} min`,
+    });
+  }
+  const km = plannedKm(data, day, planned);
+  const rate = cardioRate(planned.activity, unit);
+  const isRun = planned.activity === 'run';
+  if (km === undefined) {
+    return goal({ ...fields, title: isRun ? 'Run day' : info.name, detail: rate });
+  }
+  return goal({
+    ...fields,
+    title: `${info.name} ${formatDistanceTarget(km, unit)}`,
+    detail: isRun && plannedKmOn(data, day) !== undefined ? `From your run plan · ${rate}` : rate,
+  });
+}
+
+/** A planned session once done: as planned ("Run day · 5.2 km"), or swapped ("Yoga instead of run"). */
+function doneGoal(
+  data: QuestData,
+  day: IsoDate,
+  row: SessionRow,
+  planned: PlanSession,
+  done: DoneSession,
+): GoalProgress {
+  const info = activityInfo(data, planned.activity);
+  const unit = data.settings.units.distance;
+  const isSwap = day >= FLEXIBLE_DAYS_FROM && done.activity !== planned.activity;
+  let title = doneTitle(data, done);
+  let detail = doneDetail(data, done);
+  if (isSwap) {
+    title = `${activityInfo(data, done.activity).name} instead of ${info.name.toLowerCase()}`;
+    detail = doneTitle(data, done).split(' · ')[1] ?? detail;
+  } else if (planned.activity === 'run') {
+    const km = plannedKm(data, day, planned);
+    title = `Run day · ${formatDistance(done.km, unit)}`;
+    detail = km === undefined ? detail : `${detail} · planned ${formatDistanceTarget(km, unit)}`;
+  } else if (info.kind === 'lift') {
+    title = info.name;
+  }
+  return goal({
+    id: `session-${row.index}`,
+    title,
+    points: row.points,
+    have: 1,
+    need: 1,
+    detail: row.isUnpaid ? `${detail} · ${UNPAID_NOTE}` : detail,
+    tone: 'training',
+    icon: activityInfo(data, done.activity).icon,
+  });
+}
+
+/** A session done beyond the plan: it earns its points too, but the daily bonus doesn't need it. */
+function extraGoal(data: QuestData, row: SessionRow, done: DoneSession): GoalProgress {
+  return goal({
+    id: `extra-${row.index}`,
+    title: doneTitle(data, done),
+    points: row.points,
+    have: 1,
+    need: 1,
+    detail: row.isUnpaid ? `Extra session · ${UNPAID_NOTE}` : 'Extra session',
+    tone: 'training',
+    icon: activityInfo(data, done.activity).icon,
+    isExtra: true,
+  });
+}
+
+/** A day with nothing planned: marked rested, or any session done counts. */
+function restGoal(data: QuestData, day: IsoDate, hasSession: boolean): GoalProgress {
+  const rested = data.restDays.includes(day) || (hasSession && day >= FLEXIBLE_DAYS_FROM);
+  return goal({
+    id: 'rest',
+    title: 'Rest day',
+    points: 0,
+    have: rested ? 1 : 0,
+    need: 1,
+    detail: rested ? 'Recovery counts too' : 'Tap once you’ve taken it easy',
+    tone: 'training',
+    icon: 'rest',
+  });
+}
+
+/** The day's session missions: one per planned session (or rest), then any extras. */
+export function sessionGoals(data: QuestData, day: IsoDate): readonly GoalProgress[] {
+  const { planned, extras } = daySessions(data, day);
+  const rows = planned.flatMap((row) => {
+    if (row.planned === undefined) {
+      return [];
+    }
+    return [
+      row.done
+        ? doneGoal(data, day, row, row.planned, row.done)
+        : toDoGoal(data, day, row, row.planned),
+    ];
+  });
+  const extraRows = extras.flatMap((row) => (row.done ? [extraGoal(data, row, row.done)] : []));
+  return [...(rows.length > 0 ? rows : [restGoal(data, day, extras.length > 0)]), ...extraRows];
+}
+
+/** The daily steps mission, from the day the flexible rules start, while it's on. */
+function stepsGoal(data: QuestData, day: IsoDate): readonly GoalProgress[] {
+  const { on, target } = data.settings.steps;
+  if (!on || day < FLEXIBLE_DAYS_FROM) {
+    return [];
+  }
+  const steps = data.steps.find((s) => s.date === day)?.steps;
+  let detail = 'Type in your step count';
+  if (steps !== undefined) {
+    detail =
+      steps >= target
+        ? `${formatNumber(steps)} steps`
+        : `${formatNumber(steps)} so far · ${formatNumber(target - steps)} to go`;
+  }
+  return [
+    goal({
+      id: 'steps',
+      title: `Walk ${formatNumber(target)} steps`,
+      points: POINTS.steps,
+      have: steps !== undefined && steps >= target ? 1 : 0,
+      need: 1,
+      detail,
+      tone: 'training',
+      icon: 'steps',
+    }),
+  ];
 }
 
 /**
@@ -266,9 +401,11 @@ function weighInGoal(data: QuestData, day: IsoDate): GoalProgress {
 
 /** On a lifting day: +20 for beating any lift's best (see strength.ts), once however many do. */
 function newBestGoal(data: QuestData, day: IsoDate): readonly GoalProgress[] {
-  const planned = plannedSessionOn(data, day);
   const bests = newBestsOn(data, day);
-  if (planned === 'run' || planned === 'rest') {
+  const isLiftDay =
+    sessionsOn(data.settings, day).some((s) => isLiftSession(s.activity)) ||
+    (day >= FLEXIBLE_DAYS_FROM && data.workouts.some((w) => w.date === day && w.kind === 'lift'));
+  if (!isLiftDay) {
     return [];
   }
   const names = data.exercises.filter((e) => bests.includes(e.id)).map((e) => e.name);
@@ -305,7 +442,7 @@ export function dailyGoals(data: QuestData, day: IsoDate, today: IsoDate): GoalS
   return goalSet(
     'daily',
     [
-      sessionGoal(data, day),
+      ...sessionGoals(data, day),
       goal({
         id: 'log-calories',
         title: isToday ? "Log today's calories" : 'Log calories',
@@ -328,6 +465,7 @@ export function dailyGoals(data: QuestData, day: IsoDate, today: IsoDate): GoalS
         tone: 'food',
         icon: 'calories',
       }),
+      ...stepsGoal(data, day),
       ...newBestGoal(data, day),
       weighInGoal(data, day),
     ],
@@ -365,6 +503,91 @@ function runGoal(
   });
 }
 
+/** Sessions a day can be paid for, planned in `days`: the target for "N sessions". */
+function plannedSessionCount(data: QuestData, days: readonly IsoDate[]): number {
+  return sum(
+    days.map((d) => Math.min(sessionsOn(data.settings, d).length, SESSION_POINTS.paidPerDay)),
+  );
+}
+
+/** The km planned for runs in `days`: the run plan's, the plan's amount, or a default each. */
+function plannedRunKm(data: QuestData, days: readonly IsoDate[]): number {
+  return round1(
+    sum(
+      days.flatMap((d) =>
+        sessionsOn(data.settings, d)
+          .filter((s) => s.activity === 'run')
+          .map((s) => plannedKm(data, d, s) ?? TARGETS.defaultRunKm),
+      ),
+    ),
+  );
+}
+
+/**
+ * The training goals from the plan: "N sessions" (paid ones, at most 2 a day) and, when the plan
+ * has runs, "Run 15 km". Nothing planned still asks for one session.
+ */
+function planGoals(
+  data: QuestData,
+  days: readonly IsoDate[],
+  workouts: readonly Workout[],
+  points: { readonly sessions: number; readonly runKm: number },
+): readonly GoalProgress[] {
+  const need = Math.max(1, plannedSessionCount(data, days));
+  const have = sum(days.map((d) => paidSessionCount(data, d)));
+  const runKm = plannedRunKm(data, days);
+  const ran = round1(sum(runsOf(workouts).map((r) => r.km)));
+  const unit = data.settings.units.distance;
+  return [
+    goal({
+      id: 'sessions',
+      title: `${need} ${need === 1 ? 'session' : 'sessions'}`,
+      points: points.sessions,
+      have: Math.min(have, need),
+      need,
+      detail: `${have} of ${need} · any activity counts`,
+      tone: 'training',
+      icon: 'lift',
+    }),
+    ...(runKm > 0
+      ? [
+          goal({
+            id: 'run-km',
+            title: `Run ${formatDistanceTarget(runKm, unit)}`,
+            points: points.runKm,
+            have: Math.min(ran, runKm),
+            need: runKm,
+            detail: formatDistanceProgress(ran, runKm, unit),
+            tone: 'training',
+            icon: 'run',
+          }),
+        ]
+      : []),
+  ];
+}
+
+/** "Hit 10,000 steps on 5 days", while the steps mission is on. */
+function stepDaysGoal(data: QuestData, from: IsoDate, to: IsoDate): readonly GoalProgress[] {
+  const { on, target } = data.settings.steps;
+  if (!on) {
+    return [];
+  }
+  const need = TARGETS.weekly.stepDays;
+  const days = data.steps.filter((s) => s.date >= from && s.date <= to && s.steps >= target).length;
+  return [
+    goal({
+      id: 'step-days',
+      title: `Hit ${formatNumber(target)} steps on ${need} days`,
+      points: POINTS.weekly.steps,
+      have: days,
+      need,
+      detail: `${days} of ${need} days`,
+      tone: 'training',
+      icon: 'steps',
+    }),
+  ];
+}
+
 export function weeklyGoals(data: QuestData, day: IsoDate, today: IsoDate): GoalSet {
   const from = startOfWeek(day);
   const to = addDays(from, 6);
@@ -378,20 +601,26 @@ export function weeklyGoals(data: QuestData, day: IsoDate, today: IsoDate): Goal
     from < WEIGH_IN_DAYS_FROM ? TARGETS.weekly.weighInDaysBefore : TARGETS.weekly.weighInDays;
   const t = TARGETS.weekly;
   const p = POINTS.weekly;
+  const isFlexible = from >= FLEXIBLE_WEEKS_FROM;
+  const training = isFlexible
+    ? [...planGoals(data, days, workouts, p), ...stepDaysGoal(data, from, to)]
+    : [
+        goal({
+          id: 'lifts',
+          title: `${t.lifts} lifting sessions`,
+          points: p.lifts,
+          have: lifts,
+          need: t.lifts,
+          detail: `${lifts} of ${t.lifts}`,
+          tone: 'training',
+          icon: 'lift',
+        }),
+        runGoal(data, workouts, t.runs, t.runKm, p.runs),
+      ];
   return goalSet(
     'weekly',
     [
-      goal({
-        id: 'lifts',
-        title: `${t.lifts} lifting sessions`,
-        points: p.lifts,
-        have: lifts,
-        need: t.lifts,
-        detail: `${lifts} of ${t.lifts}`,
-        tone: 'training',
-        icon: 'lift',
-      }),
-      runGoal(data, workouts, t.runs, t.runKm, p.runs),
+      ...training,
       goal({
         id: 'logged',
         title: 'Log calories all 7 days',
@@ -452,23 +681,29 @@ export function monthlyGoals(data: QuestData, day: IsoDate, today: IsoDate): Goa
   const lost = lossInMonth(data, from, to);
   const t = TARGETS.monthly;
   const p = POINTS.monthly;
+  const training =
+    from >= FLEXIBLE_MONTHS_FROM
+      ? planGoals(data, days, workouts, p)
+      : [
+          goal({
+            id: 'lifts',
+            title: `Lift ${t.lifts} times`,
+            points: p.lifts,
+            have: lifts,
+            need: t.lifts,
+            detail: `${lifts} of ${t.lifts}`,
+            tone: 'training',
+            icon: 'lift',
+          }),
+          {
+            ...runGoal(data, workouts, t.runs, t.runKm, p.runs),
+            title: `Run ${t.runs} times, ${formatDistanceTarget(t.runKm, data.settings.units.distance)}`,
+          },
+        ];
   return goalSet(
     'monthly',
     [
-      goal({
-        id: 'lifts',
-        title: `Lift ${t.lifts} times`,
-        points: p.lifts,
-        have: lifts,
-        need: t.lifts,
-        detail: `${lifts} of ${t.lifts}`,
-        tone: 'training',
-        icon: 'lift',
-      }),
-      {
-        ...runGoal(data, workouts, t.runs, t.runKm, p.runs),
-        title: `Run ${t.runs} times, ${formatDistanceTarget(t.runKm, data.settings.units.distance)}`,
-      },
+      ...training,
       goal({
         id: 'logged',
         title: 'Log calories every day',
