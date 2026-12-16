@@ -104,8 +104,8 @@ export const TARGETS = {
 export const WEIGH_IN_DAYS_FROM = '2026-12-14';
 
 /** Weeks from this Monday, and months from this 1st, count sessions from the plan (see sessions.ts). */
-export const FLEXIBLE_WEEKS_FROM = '2026-12-21';
-export const FLEXIBLE_MONTHS_FROM = '2027-01-01';
+export const FLEXIBLE_WEEKS_FROM = '2026-12-14';
+export const FLEXIBLE_MONTHS_FROM = '2026-12-01';
 
 // ---------- Looking things up ----------
 

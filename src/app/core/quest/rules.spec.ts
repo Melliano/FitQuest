@@ -306,7 +306,7 @@ describe('points rules', () => {
         title: '3 runs, 9.3 mi in total',
         detail: '1 of 3 runs · 3.2 of 9.3 mi',
       });
-      expect(goal(monthlyGoals(data, TODAY, TODAY), 'runs').title).toBe('Run 12 times, 37.3 mi');
+      expect(goal(monthlyGoals(data, TODAY, TODAY), 'run-km').title).toBe('Run 43.5 mi');
       expect(goal(monthlyGoals(data, TODAY, TODAY), 'weight-loss')).toMatchObject({
         title: 'Lose 4.4 lb this month',
         detail: '3.1 of 4.4 lb',
@@ -396,7 +396,7 @@ describe('flexible days', () => {
     });
     const off = aQuest({ settings: { ...aQuest().settings, steps: { on: false, target: 10000 } } });
     expect(dailyGoals(off, thursday, later).goals.map((g) => g.id)).not.toContain('steps');
-    expect(dailyGoals(data, day('2026-12-16'), later).goals.map((g) => g.id)).not.toContain(
+    expect(dailyGoals(data, day('2026-12-15'), later).goals.map((g) => g.id)).not.toContain(
       'steps',
     );
   });
@@ -420,12 +420,12 @@ describe('flexible days', () => {
   });
 
   it('keeps the old weekly goals for the week before', () => {
-    const ids = weeklyGoals(aQuest(), day('2026-12-14'), later).goals.map((g) => g.id);
+    const ids = weeklyGoals(aQuest(), day('2026-12-07'), later).goals.map((g) => g.id);
 
     expect(ids.slice(0, 2)).toEqual(['lifts', 'runs']);
   });
 
-  it('sets the month’s session goal from the plan from January', () => {
+  it('sets the month’s session goal from the plan', () => {
     const month = monthlyGoals(aQuest(), day('2027-01-04'), day('2027-01-04'));
 
     expect(month.goals.slice(0, 2).map((g) => [g.id, g.title, g.points])).toEqual([
