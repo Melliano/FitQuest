@@ -54,7 +54,7 @@ describe('PlanPage', () => {
     dayRow(element, 'Sat, Run').click();
 
     expect(onboarding.update).toHaveBeenCalledExactlyOnceWith({
-      plan: { ...onboarding.$draft().plan, sat: 'rest' },
+      plan: { ...onboarding.$draft().plan, sat: [] },
     });
   });
 

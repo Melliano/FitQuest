@@ -1,6 +1,8 @@
 // Test data builders for FitQuest's domain (docs/testing.md §5).
 import type {
+  ActivityId,
   CalorieDay,
+  PlanDay,
   EntryId,
   LiftInProgress,
   LiftSession,
@@ -9,6 +11,7 @@ import type {
   QuestData,
   WeighIn,
   Workout,
+  WeekPlan,
 } from '@core/models/quest.models';
 import { emptyQuest, toEntryId } from '@core/quest/defaults';
 import type { IsoDate } from '@shared/models/iso-date.models';
@@ -101,5 +104,41 @@ export function aLiftInProgress(
         sets: [0, 1, 2].map((i) => ({ kg: 70, reps: 8, isDone: i < ticked })),
       },
     ],
+  };
+}
+
+/** A plan day of these sessions: `planDay('run', 'yoga')`; `planDay()` is a rest day. */
+export function planDay(...activities: readonly ActivityId[]): PlanDay {
+  return activities.map((activity) => ({ activity }));
+}
+
+/** The default plan with some days changed: `withPlan(data, { sat: planDay() })`. */
+export function withPlan(data: QuestData, days: Partial<WeekPlan>): QuestData {
+  return { ...data, settings: { ...data.settings, plan: { ...data.settings.plan, ...days } } };
+}
+
+/** A timed session (yoga by default) of `minutes` on `date`. */
+export function aTimed(
+  date: string,
+  activity: Extract<Workout, { kind: 'timed' }>['activity'] = 'yoga',
+  minutes = 30,
+): Workout {
+  return { id: id(), kind: 'timed', date: day(date), activity, minutes, effort: 'steady' };
+}
+
+/** Cardio other than a run: a walk of `distanceKm` by default. */
+export function aCardio(
+  date: string,
+  activity: Extract<Workout, { kind: 'cardio' }>['activity'] = 'walk',
+  distanceKm = 5,
+): Workout {
+  return {
+    id: id(),
+    kind: 'cardio',
+    activity,
+    date: day(date),
+    distanceKm,
+    durationSeconds: 3000,
+    effort: 'steady',
   };
 }

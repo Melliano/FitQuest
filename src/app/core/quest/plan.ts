@@ -1,6 +1,6 @@
-import type { QuestData, QuestSettings, WeekPlan } from '@core/models/quest.models';
+import type { PlanDay, QuestData, QuestSettings, WeekPlan } from '@core/models/quest.models';
 import type { IsoDate, Weekday } from '@shared/models/iso-date.models';
-import { weekdays } from '@shared/util/dates';
+import { weekdayOf, weekdays } from '@shared/util/dates';
 
 /** The plan that applied on `day`: an earlier one for days before a change, else the current one. */
 export function planOn(
@@ -10,8 +10,28 @@ export function planOn(
   return settings.pastPlans.find((past) => day < past.until)?.plan ?? settings.plan;
 }
 
-function samePlan(a: WeekPlan, b: WeekPlan): boolean {
-  return weekdays().every((day) => a[day] === b[day]);
+/** The sessions planned for `day`, by the plan in force then. None on a rest day. */
+export function sessionsOn(
+  settings: Pick<QuestSettings, 'plan' | 'pastPlans'>,
+  day: IsoDate,
+): PlanDay {
+  return planOn(settings, day)[weekdayOf(day)];
+}
+
+export function samePlanDay(a: PlanDay, b: PlanDay): boolean {
+  return (
+    a.length === b.length &&
+    a.every((s, i) => s.activity === b.at(i)?.activity && s.amount === b.at(i)?.amount)
+  );
+}
+
+export function samePlan(a: WeekPlan, b: WeekPlan): boolean {
+  return weekdays().every((day) => samePlanDay(a[day], b[day]));
+}
+
+/** Changes one weekday's sessions, as the day sheet does. */
+export function setPlanDay(plan: WeekPlan, weekday: Weekday, day: PlanDay): WeekPlan {
+  return { ...plan, [weekday]: day };
 }
 
 /**

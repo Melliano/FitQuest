@@ -138,10 +138,10 @@ describe('toDayNote', () => {
     });
   });
 
-  it('warns that a second session that day adds no session points', () => {
+  it('says a second session that day counts too, up to 2 a day', () => {
     const note = toDayNote(aQuest({ workouts: [aRun('2026-12-10')] }), day('2026-12-10'), TODAY);
 
-    expect(note?.detail).toContain('a day earns its session points once');
+    expect(note?.detail).toContain('this one counts too, up to 2 sessions a day');
   });
 
   describe('run plan', () => {

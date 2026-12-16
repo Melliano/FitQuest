@@ -9,6 +9,7 @@ import {
   day,
   TODAY,
   weighIn,
+  planDay,
 } from '../../../../testing/builders/quest';
 import { catchUp, missionDays, toSwapMessage, toTodayVm } from './today.mappers';
 
@@ -52,7 +53,10 @@ describe('toTodayVm', () => {
   it("opens Log on the day's lift session, for the session and for a new best", () => {
     const data = aQuest();
     const lift = aQuest({
-      settings: { ...data.settings, plan: { ...data.settings.plan, sat: 'chest-triceps' } },
+      settings: {
+        ...data.settings,
+        plan: { ...data.settings.plan, sat: planDay('chest-triceps') },
+      },
     });
     const links = vm(lift)
       .missions.filter((m) => m.id === 'session' || m.id === 'new-best')
@@ -67,7 +71,10 @@ describe('toTodayVm', () => {
   it('shows a lift day left half logged as in progress, still opening Log to carry on', () => {
     const data = aQuest();
     const lift = aQuest({
-      settings: { ...data.settings, plan: { ...data.settings.plan, sat: 'chest-triceps' } },
+      settings: {
+        ...data.settings,
+        plan: { ...data.settings.plan, sat: planDay('chest-triceps') },
+      },
       liftsInProgress: [aLiftInProgress('2026-12-12', 2)],
     });
 
@@ -85,7 +92,7 @@ describe('toTodayVm', () => {
   it('makes a rest day a tap to mark rather than a link', () => {
     const data = aQuest();
     const rest = aQuest({
-      settings: { ...data.settings, plan: { ...data.settings.plan, sat: 'rest' } },
+      settings: { ...data.settings, plan: { ...data.settings.plan, sat: planDay() } },
     });
 
     const [session] = vm(rest).missions;
@@ -154,7 +161,7 @@ describe('toTodayVm', () => {
       'today',
       'rest',
     ]);
-    expect(today.week[0]?.description).toBe('Monday, chest tris, done');
+    expect(today.week[0]?.description).toBe('Monday, chest & triceps, done');
     // Today is Saturday: only it and Sunday can still be moved.
     expect(today.week.map((d) => d.canMove)).toEqual([
       false,
@@ -187,7 +194,7 @@ describe('toSwapMessage', () => {
   it('says what each day holds now', () => {
     const plan = aQuest().settings.plan;
 
-    expect(toSwapMessage(plan, { from: 'fri', to: 'sat' })).toBe(
+    expect(toSwapMessage(aQuest(), plan, { from: 'fri', to: 'sat' })).toBe(
       'Fri is now Run, Sat is Shoulders & legs',
     );
   });

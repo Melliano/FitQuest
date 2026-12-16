@@ -1,3 +1,4 @@
+import { planSummary } from '@core/quest/activities';
 import type { QuestData, UnitSettings } from '@core/models/quest.models';
 import type { WeightUnit } from '@shared/models/units.models';
 import { formatDayMonth } from '@shared/util/dates';
@@ -43,9 +44,6 @@ function formatPace(kgPerWeek: number, unit: WeightUnit): string {
 
 export function toSettingsVm(data: QuestData): SettingsVm {
   const { units, goalWeightKg, weightGoalAim: aim, plan } = data.settings;
-  const sessions = Object.values(plan);
-  const runs = sessions.filter((s) => s === 'run').length;
-  const rests = sessions.filter((s) => s === 'rest').length;
   const exercises = data.exercises.filter((e) => !e.archived).length;
   const goal = formatBodyWeight(goalWeightKg, units.bodyWeight);
   return {
@@ -67,7 +65,7 @@ export function toSettingsVm(data: QuestData): SettingsVm {
       },
       {
         label: 'Weekly plan',
-        value: `${sessions.length - runs - rests} lifts · ${runs} runs · ${rests} rest`,
+        value: planSummary(data, plan),
         link: '/today',
       },
       {

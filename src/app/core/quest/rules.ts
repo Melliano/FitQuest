@@ -5,15 +5,9 @@
  */
 import type { GoalProgress, GoalSet } from '@core/models/points.models';
 import type { CalorieDay, LiftSession, QuestData, Workout } from '@core/models/quest.models';
+import { isLiftSession } from './activities';
 import type { IsoDate } from '@shared/models/iso-date.models';
-import {
-  addDays,
-  dayRange,
-  daysInMonth,
-  startOfMonth,
-  startOfWeek,
-  weekdayOf,
-} from '@shared/util/dates';
+import { addDays, dayRange, daysInMonth, startOfMonth, startOfWeek } from '@shared/util/dates';
 import { formatDuration, formatNumber } from '@shared/util/format';
 import { assertNever } from '@shared/util/assert-never';
 import type { DistanceUnit } from '@shared/models/units.models';
@@ -29,7 +23,7 @@ import {
 import { activeExercises } from './exercises';
 import { liftLabel } from './labels';
 import { liftProgressDetail, liftProgressOn } from './lift-progress';
-import { planOn } from './plan';
+import { sessionsOn } from './plan';
 import { plannedKmOn } from './run-plan';
 import { newBestsOn } from './strength';
 
@@ -65,6 +59,18 @@ export const TARGETS = {
 export const WEIGH_IN_DAYS_FROM = '2026-12-14';
 
 // ---------- Looking things up ----------
+
+/**
+ * The day's session as these rules read it: its first planned session, as a lift day, a run (any
+ * other activity) or rest. Days can hold more than one session, but only one is scored for now.
+ */
+export function plannedSessionOn(data: QuestData, day: IsoDate): LiftSession | 'run' | 'rest' {
+  const first = sessionsOn(data.settings, day)[0];
+  if (first === undefined) {
+    return 'rest';
+  }
+  return isLiftSession(first.activity) ? first.activity : 'run';
+}
 
 export function workoutsBetween(data: QuestData, from: IsoDate, to: IsoDate): readonly Workout[] {
   return data.workouts.filter((w) => w.date >= from && w.date <= to);
@@ -137,7 +143,7 @@ function runRate(unit: DistanceUnit): string {
 }
 
 function sessionGoal(data: QuestData, day: IsoDate): GoalProgress {
-  const planned = planOn(data.settings, day)[weekdayOf(day)];
+  const planned = plannedSessionOn(data, day);
   const done = workoutsBetween(data, day, day);
   switch (planned) {
     case 'rest': {
@@ -260,7 +266,7 @@ function weighInGoal(data: QuestData, day: IsoDate): GoalProgress {
 
 /** On a lifting day: +20 for beating any lift's best (see strength.ts), once however many do. */
 function newBestGoal(data: QuestData, day: IsoDate): readonly GoalProgress[] {
-  const planned = planOn(data.settings, day)[weekdayOf(day)];
+  const planned = plannedSessionOn(data, day);
   const bests = newBestsOn(data, day);
   if (planned === 'run' || planned === 'rest') {
     return [];

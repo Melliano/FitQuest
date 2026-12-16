@@ -2,7 +2,17 @@ import type { QuestEntryDraft } from '@core/models/quest.models';
 import { assertNever } from '@shared/util/assert-never';
 
 /** What was just done, for the short line that cheers it. */
-type CheerKind = 'lift' | 'run' | 'walk' | 'cycle' | 'calories' | 'weigh-in' | 'day-won';
+type CheerKind =
+  | 'lift'
+  | 'run'
+  | 'walk'
+  | 'cycle'
+  | 'swim'
+  | 'timed'
+  | 'steps'
+  | 'calories'
+  | 'weigh-in'
+  | 'day-won';
 
 /** A few lines each, so the same one doesn't come up every time. */
 const CHEERS: Readonly<Record<CheerKind, readonly string[]>> = {
@@ -10,6 +20,9 @@ const CHEERS: Readonly<Record<CheerKind, readonly string[]>> = {
   run: ['Nice run.', 'Legs earned that.', 'Another run in the bank.'],
   walk: ['Good walk.', 'Every step counts.'],
   cycle: ['Nice ride.', 'Wheels turned, points earned.'],
+  swim: ['Nice swim.', 'Lengths in the bank.'],
+  timed: ['Session done.', 'Time well spent.', 'That one counts.'],
+  steps: ['Steps logged.', 'Every step counts.'],
   calories: ['Calories in. Easy points.', 'Logged. Nicely done.'],
   'weigh-in': ['Weighed in.', 'On the scales and on track.'],
   'day-won': ['Clean sweep. Day won.', 'All done today. Brilliant.'],
@@ -32,6 +45,8 @@ function cheerKind(draft: QuestEntryDraft | 'day-won'): CheerKind {
     case 'cardio':
       return draft.activity;
     case 'lift':
+    case 'timed':
+    case 'steps':
     case 'calories':
     case 'weigh-in':
       return draft.kind;

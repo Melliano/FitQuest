@@ -1,3 +1,4 @@
+import { isLiftSession } from '@core/quest/activities';
 import type { Exercise, Treat, WeekPlan } from '@core/models/quest.models';
 import { paceText } from '@core/quest/pace';
 import type { ValueRow } from '@shared/ui/value-list.models';
@@ -27,8 +28,10 @@ function weightText(draft: OnboardingDraft): string {
 
 /** "10 exercises on 3 days": the kept exercises for lift days in the plan. */
 function liftsText(plan: WeekPlan, exercises: readonly Exercise[], draft: OnboardingDraft): string {
-  const sessions = weekdays().map((d) => plan[d]);
-  const liftDays = sessions.filter((s) => s !== 'run' && s !== 'rest');
+  const liftDays = weekdays()
+    .flatMap((d) => plan[d])
+    .map((s) => s.activity)
+    .filter(isLiftSession);
   if (liftDays.length === 0) {
     return 'No lift days';
   }

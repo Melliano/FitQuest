@@ -9,6 +9,7 @@ import {
   aRunWeek,
   day,
   TODAY,
+  planDay,
 } from '../../../testing/builders/quest';
 import { toBackup } from './backup';
 import { emptyQuest, toEntryId } from './defaults';
@@ -169,10 +170,10 @@ describe('QuestStore', () => {
     const before = store.$summary().earned;
     const plan = store.$data().settings.plan;
 
-    store.changePlan({ ...plan, mon: 'run', tue: plan.mon });
+    store.changePlan({ ...plan, mon: planDay('run'), tue: plan.mon });
 
     expect(store.$summary().earned).toBe(before);
-    expect(store.$data().settings.plan.mon).toBe('run');
+    expect(store.$data().settings.plan.mon).toEqual(planDay('run'));
     expect(repository.save).toHaveBeenCalledOnce();
   });
 
@@ -247,9 +248,9 @@ describe('QuestStore', () => {
     };
     const runsOnly = {
       ...emptyQuest().settings.plan,
-      mon: 'run',
-      wed: 'rest',
-      fri: 'rest',
+      mon: planDay('run'),
+      wed: planDay(),
+      fri: planDay(),
     } as const;
 
     store.setUp({
@@ -286,7 +287,7 @@ describe('QuestStore', () => {
   it('marks today as rested when the plan makes it a rest day', async () => {
     const data = aQuest();
     const store = await setup(
-      aQuest({ settings: { ...data.settings, plan: { ...data.settings.plan, sat: 'rest' } } }),
+      aQuest({ settings: { ...data.settings, plan: { ...data.settings.plan, sat: planDay() } } }),
     );
 
     store.toggleRest();

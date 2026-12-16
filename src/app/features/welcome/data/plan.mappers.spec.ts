@@ -1,4 +1,5 @@
 import { emptyQuest, toEntryId } from '@core/quest/defaults';
+import { planDay } from '../../../../testing/builders/quest';
 import {
   cycleDay,
   planSummary,
@@ -15,15 +16,15 @@ describe('plan mappers', () => {
 
   it('knows which preset a plan matches until a day is changed', () => {
     expect(presetOf(plan)).toBe('3-lifts-3-runs');
-    expect(presetOf({ ...plan, sun: 'run' })).toBe('');
-    expect(presetPlan('runs-only')?.mon).toBe('run');
+    expect(presetOf({ ...plan, sun: planDay('run') })).toBe('');
+    expect(presetPlan('runs-only')?.mon).toEqual(planDay('run'));
     expect(presetPlan('nope')).toBeUndefined();
   });
 
   it('moves a tapped day on to its next session', () => {
-    expect(cycleDay(plan, 'mon').mon).toBe('back-biceps');
-    expect(cycleDay(plan, 'sat').sat).toBe('rest');
-    expect(cycleDay(plan, 'sun').sun).toBe('chest-triceps');
+    expect(cycleDay(plan, 'mon').mon).toEqual(planDay('back-biceps'));
+    expect(cycleDay(plan, 'sat').sat).toEqual(planDay());
+    expect(cycleDay(plan, 'sun').sun).toEqual(planDay('chest-triceps'));
     expect(cycleDay(plan, 'someday')).toBe(plan);
   });
 
@@ -36,13 +37,13 @@ describe('plan mappers', () => {
 
   it('sums up the week', () => {
     expect(planSummary(plan)).toBe('3 lifts · 3 runs · 1 rest');
-    expect(planSummary({ ...plan, tue: 'rest', thu: 'rest', mon: 'run' })).toBe(
+    expect(planSummary({ ...plan, tue: planDay(), thu: planDay(), mon: planDay('run') })).toBe(
       '2 lifts · 2 runs · 3 rest',
     );
   });
 
   it('lists each lift day in the plan once, with its starter exercises', () => {
-    const twice = { ...plan, sun: 'chest-triceps' } as const;
+    const twice = { ...plan, sun: planDay('chest-triceps') } as const;
 
     const groups = toLiftGroups(twice, exercises, [bench]);
 

@@ -1,23 +1,23 @@
 import type { WeekPlan } from '@core/models/quest.models';
-import { aQuest, day } from '../../../testing/builders/quest';
+import { aQuest, day, planDay } from '../../../testing/builders/quest';
 import { changePlan, planOn, swapSessions } from './plan';
 
 const PLAN: WeekPlan = {
-  mon: 'chest-triceps',
-  tue: 'run',
-  wed: 'back-biceps',
-  thu: 'run',
-  fri: 'shoulders-legs',
-  sat: 'run',
-  sun: 'rest',
+  mon: planDay('chest-triceps'),
+  tue: planDay('run'),
+  wed: planDay('back-biceps'),
+  thu: planDay('run'),
+  fri: planDay('shoulders-legs'),
+  sat: planDay('run'),
+  sun: planDay(),
 };
 
 describe('swapSessions', () => {
   it("swaps two days' sessions and leaves the rest", () => {
     expect(swapSessions(PLAN, 'fri', 'sat')).toEqual({
       ...PLAN,
-      fri: 'run',
-      sat: 'shoulders-legs',
+      fri: planDay('run'),
+      sat: planDay('shoulders-legs'),
     });
   });
 
@@ -27,7 +27,7 @@ describe('swapSessions', () => {
 });
 
 describe('changePlan and planOn', () => {
-  const swapped: WeekPlan = { ...PLAN, mon: 'run', tue: 'chest-triceps' };
+  const swapped: WeekPlan = { ...PLAN, mon: planDay('run'), tue: planDay('chest-triceps') };
   const today = day('2026-12-10');
 
   it('uses the new plan from today and the old one before', () => {
@@ -44,10 +44,14 @@ describe('changePlan and planOn', () => {
 
   it('keeps the plan from before the first change when changed twice in a day', () => {
     const base = aQuest({ settings: { ...aQuest().settings, plan: PLAN } });
-    const twice = changePlan(changePlan(base, swapped, today), { ...PLAN, sun: 'run' }, today);
+    const twice = changePlan(
+      changePlan(base, swapped, today),
+      { ...PLAN, sun: planDay('run') },
+      today,
+    );
 
     expect(twice.settings.pastPlans).toEqual([{ until: today, plan: PLAN }]);
-    expect(twice.settings.plan.sun).toBe('run');
+    expect(twice.settings.plan.sun).toEqual(planDay('run'));
   });
 
   it('picks the right plan when there were several changes', () => {
