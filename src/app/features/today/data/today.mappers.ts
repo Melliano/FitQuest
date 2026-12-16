@@ -5,6 +5,7 @@ import { activityInfo, dayLabel, dayTag, isLiftSession, planSummary } from '@cor
 import { loggableDays } from '@core/quest/backfill';
 import { goalIconSvg } from '@core/quest/icons';
 import { liftProgressOn } from '@core/quest/lift-progress';
+import { FLEXIBLE_DAYS_FROM, SESSION_POINTS } from '@core/quest/sessions';
 import { sessionsOn } from '@core/quest/plan';
 import { plannedKmOn, runDaysIn } from '@core/quest/run-plan';
 import { weightSummary } from '@core/quest/weight-summary';
@@ -37,7 +38,14 @@ import { formatNumber, formatPoints, toPercent } from '@shared/util/format';
 import { formatDistanceTarget } from '@shared/util/units';
 import type { MissionDayVm } from '../ui/mission-days.models';
 import type { PlanSwap, WeekPlanDayVm } from '../ui/week-plan.models';
-import type { CatchUpVm, MissionLink, MissionVm, PeriodCardVm, TodayVm } from './today.models';
+import type {
+  CatchUpVm,
+  MissionLink,
+  MissionVm,
+  PeriodCardVm,
+  SessionActionsVm,
+  TodayVm,
+} from './today.models';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -317,6 +325,36 @@ export function catchUp(data: QuestData, today: IsoDate): CatchUpVm | undefined 
   };
 }
 
+/**
+ * Adding a session, or doing something else instead of a planned one, on days the rules score
+ * that way. Swapping needs a planned session that's still open.
+ */
+function sessionActions(
+  data: QuestData,
+  goals: readonly GoalProgress[],
+  plan: PlanDay,
+  day: IsoDate,
+): SessionActionsVm | undefined {
+  if (day < FLEXIBLE_DAYS_FROM) {
+    return undefined;
+  }
+  const open = goals.flatMap((g) => {
+    const planned = g.id.startsWith('session-') && !g.isDone ? plannedFor(g, plan) : undefined;
+    return planned ? [activityInfo(data, planned.activity).name.toLowerCase()] : [];
+  });
+  return {
+    addNote: `${formatShortDate(day)} · ${SESSION_POINTS.paidPerDay} sessions a day earn points`,
+    swapNote: open.length > 0 ? `Instead of your ${joinOr(open)}` : undefined,
+  };
+}
+
+/** "run or yoga". */
+function joinOr(items: readonly string[]): string {
+  return items.length > 1
+    ? `${items.slice(0, -1).join(', ')} or ${items.at(-1) ?? ''}`
+    : items.join('');
+}
+
 /** "Tue 15 Dec · yesterday", "Sun 13 Dec · 3 days ago". */
 function shownDate(day: IsoDate, today: IsoDate): string {
   const ago = daysBetween(day, today);
@@ -354,6 +392,7 @@ export function toTodayVm(
     streak: summary.streak > 0 ? `${summary.streak}-day streak` : undefined,
     periods: periodCards(data, today),
     missions: shown.goals.map((goal) => toTodayMission(data, goal, plan, day, dayParam)),
+    sessionActions: sessionActions(data, shown.goals, plan, day),
     bonus: {
       label: isToday
         ? `Clear all ${required} today`

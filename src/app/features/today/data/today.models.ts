@@ -39,6 +39,14 @@ export interface CatchUpVm {
   readonly detail: string;
 }
 
+/** "Add a session" and "Swap one" under the missions, on days that take more than the plan. */
+export interface SessionActionsVm {
+  /** "Thu 17 Dec · 2 sessions a day earn points". */
+  readonly addNote: string;
+  /** "Instead of your run", or undefined when nothing planned is still open to swap. */
+  readonly swapNote: string | undefined;
+}
+
 export interface TodayVm {
   /** The day whose missions are shown: today, or an earlier day being caught up. */
   readonly day: IsoDate;
@@ -58,6 +66,8 @@ export interface TodayVm {
   readonly streak: string | undefined;
   readonly periods: readonly PeriodCardVm[];
   readonly missions: readonly MissionVm[];
+  /** Undefined on days before sessions could be added or swapped. */
+  readonly sessionActions: SessionActionsVm | undefined;
   readonly bonus: { readonly label: string; readonly points: string; readonly isEarned: boolean };
   readonly week: readonly WeekPlanDayVm[];
   /** "3 lifts · 3 runs, 21 km · 1 rest". */

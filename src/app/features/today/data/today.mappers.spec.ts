@@ -289,3 +289,32 @@ describe('toTodayVm for an earlier day', () => {
     ]);
   });
 });
+
+describe('toTodayVm session actions', () => {
+  const friday = day('2026-12-18');
+
+  it('offers adding a session, and swapping the planned one while it is open', () => {
+    const data = aQuest();
+
+    expect(toTodayVm(data, pointsSummary(data, friday), friday).sessionActions).toEqual({
+      addNote: 'Fri 18 Dec · 2 sessions a day earn points',
+      swapNote: 'Instead of your shoulders & legs',
+    });
+  });
+
+  it('only offers adding once every planned session is done', () => {
+    const data = aQuest({ workouts: [aLift('2026-12-18', 'shoulders-legs')] });
+
+    expect(toTodayVm(data, pointsSummary(data, friday), friday).sessionActions?.swapNote).toBe(
+      undefined,
+    );
+  });
+
+  it('offers neither on days scored before sessions were flexible', () => {
+    expect(vm().sessionActions).toBe(undefined);
+  });
+
+  function vm(data = aQuest()) {
+    return toTodayVm(data, pointsSummary(data, TODAY), TODAY);
+  }
+});
