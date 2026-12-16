@@ -1,0 +1,32 @@
+.bar {
+  display: flex;
+  gap: var(--space-1);
+  height: var(--size-bar-lg);
+  overflow: hidden;
+  background: var(--track);
+  border-radius: var(--radius-bar);
+}
+
+.part {
+  flex-basis: 0;
+
+  &.quest {
+    background: var(--quest);
+  }
+
+  &.quest-line {
+    background: var(--quest-line);
+  }
+
+  &.food {
+    background: var(--food);
+  }
+
+  &.warning {
+    background: var(--warning);
+  }
+
+  &.muted {
+    background: var(--ink-muted);
+  }
+}

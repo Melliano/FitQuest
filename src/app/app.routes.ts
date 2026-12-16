@@ -8,6 +8,7 @@ const goals: LoadChildren = () => import('./features/goals/goals.routes');
 const weight: LoadChildren = () => import('./features/weight/weight.routes');
 const lifts: LoadChildren = () => import('./features/lifts/lifts.routes');
 const rewards: LoadChildren = () => import('./features/rewards/rewards.routes');
+const points: LoadChildren = () => import('./features/points/points.routes');
 
 /**
  * A screen pushed onto the current tab (or onto Settings), named after the screen that opens it so
@@ -47,6 +48,7 @@ export const routes: Routes = [
           pushed('calories', 'Today', calories),
           pushed('weight', 'Today', weight),
           pushed('rewards', 'Today', rewards),
+          pushed('points', 'Today', points),
           { path: 'goals', children: goalsTree('Today') },
         ],
       },
