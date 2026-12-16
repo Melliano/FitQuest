@@ -9,7 +9,14 @@ import {
   provideFeedbackServiceMock,
 } from '@core/feedback/feedback.service.mock';
 import type { QuestData } from '@core/models/quest.models';
-import { aQuest, aRun, aRunWeek, calories, weighIn } from '../../../testing/builders/quest';
+import {
+  aQuest,
+  aRun,
+  aRunWeek,
+  calories,
+  weighIn,
+  planDay,
+} from '../../../testing/builders/quest';
 import { getButton, getByText } from '../../../testing/dom';
 import { TodayPage } from './today.page';
 
@@ -60,7 +67,7 @@ describe('TodayPage', () => {
   it('marks a rest day as rested when it is tapped', async () => {
     const data = aQuest();
     const { element, store } = await setup(
-      aQuest({ settings: { ...data.settings, plan: { ...data.settings.plan, sat: 'rest' } } }),
+      aQuest({ settings: { ...data.settings, plan: { ...data.settings.plan, sat: planDay() } } }),
     );
 
     getButtonByLabel(element, 'Rest day, Tap once you’ve taken it easy').click();
@@ -97,7 +104,7 @@ describe('TodayPage', () => {
 
   it('unticks a done mission by taking back what was logged, and puts it back on Undo', async () => {
     const { fixture, element, store, toasts, feedback } = await setup();
-    const removed = { workouts: store.$data().workouts, calories: [], weighIns: [] };
+    const removed = { workouts: store.$data().workouts, calories: [], weighIns: [], steps: [] };
     store.untickMission.mockReturnValue(removed);
     toasts.showUndo.mockResolvedValue('undo');
 
@@ -137,7 +144,11 @@ describe('TodayPage', () => {
     day(element, 'Sunday, rest').click();
     await fixture.whenStable();
 
-    expect(store.changePlan).toHaveBeenNthCalledWith(1, { ...before, sat: 'rest', sun: 'run' });
+    expect(store.changePlan).toHaveBeenNthCalledWith(1, {
+      ...before,
+      sat: planDay(),
+      sun: planDay('run'),
+    });
     expect(toasts.showUndo).toHaveBeenCalledWith('Sat is now Rest, Sun is Run');
     expect(store.changePlan).toHaveBeenNthCalledWith(2, before);
   });

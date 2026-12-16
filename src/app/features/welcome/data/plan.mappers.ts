@@ -1,11 +1,14 @@
 import type {
+  BuiltInActivity,
   EntryId,
   Exercise,
   LiftSession,
-  PlannedSession,
+  PlanDay,
   WeekPlan,
 } from '@core/models/quest.models';
-import { exerciseDetail, liftLabel, planLabel } from '@core/quest/labels';
+import { dayLabel, isLiftSession, planSummary as summarise } from '@core/quest/activities';
+import { exerciseDetail, liftLabel } from '@core/quest/labels';
+import { samePlan } from '@core/quest/plan';
 import type { Weekday } from '@shared/models/iso-date.models';
 import type { SegmentOption } from '@shared/ui/segmented-switch.models';
 import type { ValueRow } from '@shared/ui/value-list.models';
@@ -17,49 +20,63 @@ interface PlanPreset extends SegmentOption {
 }
 
 /** Ready-made weeks to start from. Any day can still be changed after. */
+const REST: PlanDay = [];
+
+function one(activity: BuiltInActivity): PlanDay {
+  return [{ activity }];
+}
+
 export const PLAN_PRESETS: readonly PlanPreset[] = [
   {
     id: '3-lifts-3-runs',
     label: '3 lifts · 3 runs',
     plan: {
-      mon: 'chest-triceps',
-      tue: 'run',
-      wed: 'back-biceps',
-      thu: 'run',
-      fri: 'shoulders-legs',
-      sat: 'run',
-      sun: 'rest',
+      mon: one('chest-triceps'),
+      tue: one('run'),
+      wed: one('back-biceps'),
+      thu: one('run'),
+      fri: one('shoulders-legs'),
+      sat: one('run'),
+      sun: REST,
     },
   },
   {
     id: '4-lifts-2-runs',
     label: '4 lifts · 2 runs',
     plan: {
-      mon: 'chest-triceps',
-      tue: 'back-biceps',
-      wed: 'run',
-      thu: 'shoulders-legs',
-      fri: 'chest-triceps',
-      sat: 'run',
-      sun: 'rest',
+      mon: one('chest-triceps'),
+      tue: one('back-biceps'),
+      wed: one('run'),
+      thu: one('shoulders-legs'),
+      fri: one('chest-triceps'),
+      sat: one('run'),
+      sun: REST,
     },
   },
   {
     id: 'runs-only',
     label: 'Runs only',
-    plan: { mon: 'run', tue: 'rest', wed: 'run', thu: 'rest', fri: 'run', sat: 'run', sun: 'rest' },
+    plan: {
+      mon: one('run'),
+      tue: REST,
+      wed: one('run'),
+      thu: REST,
+      fri: one('run'),
+      sat: one('run'),
+      sun: REST,
+    },
   },
   {
     id: 'lifts-only',
     label: 'Lifts only',
     plan: {
-      mon: 'chest-triceps',
-      tue: 'rest',
-      wed: 'back-biceps',
-      thu: 'rest',
-      fri: 'shoulders-legs',
-      sat: 'rest',
-      sun: 'rest',
+      mon: one('chest-triceps'),
+      tue: REST,
+      wed: one('back-biceps'),
+      thu: REST,
+      fri: one('shoulders-legs'),
+      sat: REST,
+      sun: REST,
     },
   },
 ];
@@ -75,25 +92,26 @@ const DAY_NAMES: Readonly<Record<Weekday, string>> = {
 };
 
 /** Tapping a day moves it along this loop. */
-const NEXT_SESSION: Readonly<Record<PlannedSession, PlannedSession>> = {
-  'chest-triceps': 'back-biceps',
-  'back-biceps': 'shoulders-legs',
-  'shoulders-legs': 'run',
-  run: 'rest',
-  rest: 'chest-triceps',
-};
+const LOOP: readonly PlanDay[] = [
+  one('chest-triceps'),
+  one('back-biceps'),
+  one('shoulders-legs'),
+  one('run'),
+  REST,
+];
+
+function nextDay(day: PlanDay): PlanDay {
+  const at = LOOP.findIndex((d) => d[0]?.activity === day[0]?.activity);
+  return LOOP[(at + 1) % LOOP.length] ?? REST;
+}
 
 function isWeekday(id: string): id is Weekday {
   return weekdays().some((d) => d === id);
 }
 
-function isLift(session: PlannedSession): session is LiftSession {
-  return session !== 'run' && session !== 'rest';
-}
-
 /** The preset this plan matches, or '' once a day has been changed by hand. */
 export function presetOf(plan: WeekPlan): string {
-  const match = PLAN_PRESETS.find((p) => weekdays().every((d) => p.plan[d] === plan[d]));
+  const match = PLAN_PRESETS.find((p) => samePlan(p.plan, plan));
   return match?.id ?? '';
 }
 
@@ -103,7 +121,7 @@ export function presetPlan(id: string): WeekPlan | undefined {
 
 /** The plan with one day moved on to its next session, or as it was for an unknown day. */
 export function cycleDay(plan: WeekPlan, id: string): WeekPlan {
-  return isWeekday(id) ? { ...plan, [id]: NEXT_SESSION[plan[id]] } : plan;
+  return isWeekday(id) ? { ...plan, [id]: nextDay(plan[id]) } : plan;
 }
 
 /** One row per day: "Mon", "Chest & triceps". Rest days are muted. */
@@ -111,18 +129,14 @@ export function toPlanRows(plan: WeekPlan): readonly ValueRow[] {
   return weekdays().map((d) => ({
     id: d,
     label: DAY_NAMES[d],
-    value: planLabel(plan[d]),
-    tone: plan[d] === 'rest' ? 'muted' : 'quest',
+    value: dayLabel({ activities: [] }, plan[d]),
+    tone: plan[d].length === 0 ? 'muted' : 'quest',
   }));
 }
 
 /** "3 lifts · 3 runs · 1 rest". */
 export function planSummary(plan: WeekPlan): string {
-  const sessions = weekdays().map((d) => plan[d]);
-  const lifts = sessions.filter(isLift).length;
-  const runs = sessions.filter((s) => s === 'run').length;
-  const rests = sessions.length - lifts - runs;
-  return `${lifts} ${lifts === 1 ? 'lift' : 'lifts'} · ${runs} ${runs === 1 ? 'run' : 'runs'} · ${rests} rest`;
+  return summarise({ activities: [] }, plan);
 }
 
 /**
@@ -134,16 +148,17 @@ export function toLiftGroups(
   exercises: readonly Exercise[],
   picked: readonly EntryId[],
 ): readonly LiftGroupVm[] {
-  const sessions = [
+  const sessions: readonly LiftSession[] = [
     ...new Set(
       weekdays()
-        .map((d) => plan[d])
-        .filter(isLift),
+        .flatMap((d) => plan[d])
+        .map((s) => s.activity)
+        .filter(isLiftSession),
     ),
   ];
   return sessions.map((session) => {
     const days = weekdays()
-      .filter((d) => plan[d] === session)
+      .filter((d) => plan[d].some((s) => s.activity === session))
       .map((d) => DAY_NAMES[d])
       .join(', ');
     const items = exercises

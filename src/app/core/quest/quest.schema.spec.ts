@@ -4,12 +4,44 @@ import {
   aQuest,
   aRunWeek,
   aSet,
+  aCardio,
+  aTimed,
   calories,
   day,
+  planDay,
 } from '../../../testing/builders/quest';
+import type { QuestData } from '@core/models/quest.models';
 import { clockTime } from '@shared/util/clock-time';
-import { DEFAULT_EXERCISES, DEFAULT_SETTINGS } from './defaults';
+import { DEFAULT_EXERCISES, DEFAULT_SETTINGS, toEntryId } from './defaults';
 import { parseStoredQuest, toStoredQuest } from './quest.schema';
+
+/** The default plan as versions 1 to 8 saved it: one session or 'rest' a day. */
+const OLD_PLAN = {
+  mon: 'chest-triceps',
+  tue: 'run',
+  wed: 'back-biceps',
+  thu: 'run',
+  fri: 'shoulders-legs',
+  sat: 'run',
+  sun: 'rest',
+};
+
+/** The data as version 8 saved it: the old plan, and no activities, steps or steps setting. */
+function aQuestV8(overrides: Partial<QuestData> = {}) {
+  const data = aQuest(overrides);
+  const { exercises, workouts, calories, weighIns, treats, redemptions, restDays } = data;
+  const { liftsInProgress, runWeeks, settings } = data;
+  const { calorieGoal, startWeightKg, goalWeightKg, weightGoalAim, units, theme } = settings;
+  const { reminders, feedback } = settings;
+  return {
+    settings: {
+      ...{ calorieGoal, startWeightKg, goalWeightKg, weightGoalAim, units, theme, reminders },
+      ...{ feedback, plan: OLD_PLAN, pastPlans: [] },
+    },
+    ...{ exercises, workouts, calories, weighIns, treats, redemptions, restDays },
+    ...{ liftsInProgress, runWeeks },
+  };
+}
 
 describe('quest storage schema', () => {
   /** Reminders as versions 3 to 5 saved them: on or off, no times. */
@@ -25,7 +57,7 @@ describe('quest storage schema', () => {
 
   /** Version 2's shape: no exercise list, no sets, settings without units and the like. */
   function asVersion2(): unknown {
-    const { settings, workouts, calories, weighIns, treats, redemptions } = aQuest({
+    const { settings, workouts, calories, weighIns, treats, redemptions } = aQuestV8({
       workouts: [aLift('2026-12-07', 'back-biceps')],
     });
     const { calorieGoal, startWeightKg, goalWeightKg, plan, pastPlans } = settings;
@@ -66,7 +98,7 @@ describe('quest storage schema', () => {
   });
 
   it('moves version 1 data on with no past plans', () => {
-    const { calorieGoal, startWeightKg, goalWeightKg, plan } = aQuest().settings;
+    const { calorieGoal, startWeightKg, goalWeightKg, plan } = aQuestV8().settings;
     const settingsV1 = { calorieGoal, startWeightKg, goalWeightKg, plan };
     const { workouts, calories, weighIns, treats, redemptions } = aQuest();
     const stored: unknown = JSON.parse(
@@ -81,7 +113,7 @@ describe('quest storage schema', () => {
   });
 
   it('moves version 3 data on, marking rest days with calories logged so their points stay', () => {
-    const { restDays, ...data } = aQuest({
+    const { restDays, ...data } = aQuestV8({
       calories: [calories('2026-12-06'), calories('2026-12-07'), calories('2026-12-13')],
     });
     const version3 = { ...data, settings: { ...data.settings, reminders: onOffReminders } };
@@ -92,7 +124,7 @@ describe('quest storage schema', () => {
   });
 
   it('moves version 5 data on, keeping reminders on or off with default times', () => {
-    const data = aQuest();
+    const data = aQuestV8();
     const version5 = { ...data, settings: { ...data.settings, reminders: onOffReminders } };
     const stored: unknown = JSON.parse(JSON.stringify({ version: 5, data: version5 }));
 
@@ -104,7 +136,7 @@ describe('quest storage schema', () => {
   });
 
   it('moves version 6 data on with nothing in progress', () => {
-    const { liftsInProgress, ...version6 } = aQuest();
+    const { liftsInProgress, ...version6 } = aQuestV8();
     const stored: unknown = JSON.parse(JSON.stringify({ version: 6, data: version6 }));
 
     expect(liftsInProgress).toEqual([]);
@@ -112,11 +144,57 @@ describe('quest storage schema', () => {
   });
 
   it('moves version 7 data on with no run distances planned', () => {
-    const { runWeeks, ...version7 } = aQuest();
+    const { runWeeks, ...version7 } = aQuestV8();
     const stored: unknown = JSON.parse(JSON.stringify({ version: 7, data: version7 }));
 
     expect(runWeeks).toEqual([]);
     expect(parseStoredQuest(stored)).toEqual(aQuest());
+  });
+
+  it('moves version 8 data on: one session a day becomes a list, rest none, steps on', () => {
+    const version8 = {
+      ...aQuestV8(),
+      settings: {
+        ...aQuestV8().settings,
+        pastPlans: [{ until: '2026-12-09', plan: { ...OLD_PLAN, mon: 'run', tue: 'rest' } }],
+      },
+    };
+    const stored: unknown = JSON.parse(JSON.stringify({ version: 8, data: version8 }));
+    const parsed = parseStoredQuest(stored);
+
+    expect(parsed?.settings.plan).toEqual(aQuest().settings.plan);
+    expect(parsed?.settings.plan.sun).toEqual([]);
+    expect(parsed?.settings.pastPlans).toEqual([
+      {
+        until: day('2026-12-09'),
+        plan: { ...aQuest().settings.plan, mon: planDay('run'), tue: planDay() },
+      },
+    ]);
+    expect(parsed?.settings.steps).toEqual({ on: true, target: 10000 });
+    expect(parsed?.activities).toEqual([]);
+    expect(parsed?.steps).toEqual([]);
+  });
+
+  it('reads back sessions of any kind, two in a day, your own activities and steps', () => {
+    const data = aQuest({
+      settings: {
+        ...aQuest().settings,
+        plan: {
+          ...aQuest().settings.plan,
+          tue: [{ activity: 'run', amount: 5 }, { activity: 'yoga' }],
+          sun: [{ activity: toEntryId('activity-spin'), amount: 45 }],
+        },
+      },
+      workouts: [
+        aLift('2026-12-07'),
+        aTimed('2026-12-08', 'pilates', 40),
+        aCardio('2026-12-09', 'swim', 1.5),
+      ],
+      activities: [{ id: toEntryId('activity-spin'), name: 'Spin class', targetMinutes: 45 }],
+      steps: [{ date: day('2026-12-08'), steps: 10400 }],
+    });
+
+    expect(parseStoredQuest(JSON.parse(JSON.stringify(toStoredQuest(data))))).toEqual(data);
   });
 
   it('reads back planned run distances', () => {
@@ -152,7 +230,7 @@ describe('quest storage schema', () => {
   });
 
   it('moves version 4 data on with sounds and vibration on', () => {
-    const data = aQuest({ restDays: [day('2026-12-13')] });
+    const data = aQuestV8({ restDays: [day('2026-12-13')] });
     const { feedback, ...rest } = data.settings;
     const settingsV4 = { ...rest, reminders: { weighIn: true, calories: true, liftDay: false } };
     const stored: unknown = JSON.parse(
@@ -160,7 +238,7 @@ describe('quest storage schema', () => {
     );
 
     expect(feedback).toEqual({ sounds: true, vibration: true });
-    expect(parseStoredQuest(stored)).toEqual(data);
+    expect(parseStoredQuest(stored)).toEqual(aQuest({ restDays: [day('2026-12-13')] }));
   });
 
   it('reads back sounds and vibration turned off', () => {
@@ -196,7 +274,9 @@ describe('quest storage schema', () => {
     const data = aQuest({
       settings: {
         ...aQuest().settings,
-        pastPlans: [{ until: day('2026-12-09'), plan: { ...aQuest().settings.plan, mon: 'run' } }],
+        pastPlans: [
+          { until: day('2026-12-09'), plan: { ...aQuest().settings.plan, mon: planDay('run') } },
+        ],
       },
     });
 
@@ -208,12 +288,12 @@ describe('quest storage schema', () => {
     { name: 'another version', value: { version: 99, data: aQuest() } },
     {
       name: 'a bad date',
-      value: { version: 8, data: { ...aQuest(), calories: [{ date: '2026-13-07', kcal: 1600 }] } },
+      value: { version: 9, data: { ...aQuest(), calories: [{ date: '2026-13-07', kcal: 1600 }] } },
     },
     {
       name: 'a bad reminder time',
       value: {
-        version: 8,
+        version: 9,
         data: {
           ...aQuest(),
           settings: {

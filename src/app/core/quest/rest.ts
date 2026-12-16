@@ -1,11 +1,10 @@
 import type { QuestData } from '@core/models/quest.models';
 import type { IsoDate } from '@shared/models/iso-date.models';
-import { weekdayOf } from '@shared/util/dates';
-import { planOn } from './plan';
+import { sessionsOn } from './plan';
 
 /** Whether the plan in force on `day` made it a rest day. */
 export function isPlannedRest(data: QuestData, day: IsoDate): boolean {
-  return planOn(data.settings, day)[weekdayOf(day)] === 'rest';
+  return sessionsOn(data.settings, day).length === 0;
 }
 
 /**

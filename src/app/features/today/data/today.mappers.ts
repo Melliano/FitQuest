@@ -1,16 +1,17 @@
 import type { GoalProgress, GoalSet, PointsSummary } from '@core/models/points.models';
 import { isUntickable } from '@core/quest/untick';
-import type { PlannedSession, QuestData, WeekPlan } from '@core/models/quest.models';
+import type { LiftSession, PlanDay, QuestData, WeekPlan } from '@core/models/quest.models';
+import { dayLabel, dayTag, planSummary } from '@core/quest/activities';
 import { loggableDays } from '@core/quest/backfill';
 import { goalIconSvg } from '@core/quest/icons';
 import { liftProgressOn } from '@core/quest/lift-progress';
-import { planLabel, planTag } from '@core/quest/labels';
-import { planOn } from '@core/quest/plan';
+import { sessionsOn } from '@core/quest/plan';
 import { plannedKmOn, runDaysIn } from '@core/quest/run-plan';
 import { weightSummary } from '@core/quest/weight-summary';
 import {
   dailyGoals,
   monthlyGoals,
+  plannedSessionOn,
   requiredGoals,
   round1,
   runsOf,
@@ -31,12 +32,16 @@ import {
   startOfMonth,
   startOfWeek,
   weekdayOf,
+  weekdays,
 } from '@shared/util/dates';
 import { formatNumber, formatPoints, toPercent } from '@shared/util/format';
 import { formatDistanceTarget } from '@shared/util/units';
 import type { MissionDayVm } from '../ui/mission-days.models';
 import type { PlanSwap, WeekPlanDayVm } from '../ui/week-plan.models';
 import type { CatchUpVm, MissionLink, MissionVm, PeriodCardVm, TodayVm } from './today.models';
+
+/** The day's one scored session, as the rules read it for now. */
+type PlannedSession = LiftSession | 'run' | 'rest';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -132,7 +137,7 @@ function periodCards(data: QuestData, today: IsoDate): readonly PeriodCardVm[] {
   const month = monthlyGoals(data, today, today);
   const monthEnd = addDays(startOfMonth(today), daysInMonth(today) - 1);
   const left = daysBetween(today, monthEnd);
-  const restDay = Object.entries(data.settings.plan).find(([, s]) => s === 'rest');
+  const restDay = weekdays().find((d) => data.settings.plan[d].length === 0);
   return [
     {
       id: 'daily',
@@ -145,7 +150,7 @@ function periodCards(data: QuestData, today: IsoDate): readonly PeriodCardVm[] {
       id: 'weekly',
       label: 'This week',
       count: `${doneCount(week)} of ${requiredGoals(week).length}`,
-      note: restDay ? `${capitalise(restDay[0])} is rest` : 'goals done',
+      note: restDay ? `${capitalise(restDay)} is rest` : 'goals done',
       percent: setPercent(week),
     },
     {
@@ -162,8 +167,8 @@ function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function describe(session: PlannedSession): string {
-  return planTag(session).replace('\n', ' ').toLowerCase();
+function describe(data: QuestData, plan: PlanDay): string {
+  return dayLabel(data, plan).toLowerCase();
 }
 
 /** "5.2 km" once run, else the planned "6 km"; undefined on other days or with no distance. */
@@ -177,7 +182,8 @@ function weekPlan(data: QuestData, today: IsoDate): readonly WeekPlanDayVm[] {
   const monday = startOfWeek(today);
   return DAY_NAMES.map((name, index) => {
     const date = addDays(monday, index);
-    const session = planOn(data.settings, date)[weekdayOf(date)];
+    const plan = sessionsOn(data.settings, date);
+    const session = plannedSessionOn(data, date);
     const isDone = session !== 'rest' && dailyGoals(data, date, today).goals[0]?.isDone === true;
     const distance = session === 'run' ? runDistance(data, date, isDone) : undefined;
     let state: WeekPlanDayVm['state'];
@@ -194,24 +200,21 @@ function weekPlan(data: QuestData, today: IsoDate): readonly WeekPlanDayVm[] {
       date,
       weekday: weekdayOf(date),
       letter: name.charAt(0),
-      tag: planTag(session),
+      tag: dayTag(data, plan),
       distance,
-      session: planLabel(session),
+      session: dayLabel(data, plan),
       state,
-      description: `${name}, ${describe(session)}${distance === undefined ? '' : `, ${distance}`}${state === 'done' ? ', done' : ''}${state === 'today' ? ', today' : ''}`,
+      description: `${name}, ${describe(data, plan)}${distance === undefined ? '' : `, ${distance}`}${state === 'done' ? ', done' : ''}${state === 'today' ? ', today' : ''}`,
       canMove: date > today || (date === today && state !== 'done'),
     };
   });
 }
 
+/** "3 lifts · 3 runs, 21 km · 1 rest", with this week's planned run distance. */
 function weekSummary(data: QuestData, today: IsoDate): string {
-  const sessions = Object.values(data.settings.plan);
-  const runs = sessions.filter((s) => s === 'run').length;
-  const rests = sessions.filter((s) => s === 'rest').length;
-  const lifts = sessions.length - runs - rests;
   const km = sum(runDaysIn(data, startOfWeek(today)).map((day) => plannedKmOn(data, day) ?? 0));
-  const distance = km > 0 ? `, ${formatDistanceTarget(km, data.settings.units.distance)}` : '';
-  return `${lifts} lifts · ${runs} runs${distance} · ${rests} rest`;
+  const distance = km > 0 ? formatDistanceTarget(km, data.settings.units.distance) : undefined;
+  return planSummary(data, data.settings.plan, distance);
 }
 
 function nextTreat(data: QuestData, balance: number): TodayVm['nextTreat'] {
@@ -239,10 +242,10 @@ function openOn(data: QuestData, day: IsoDate, today: IsoDate): readonly string[
   const goals = dailyGoals(data, day, today).goals;
   const session = goals.find((g) => g.id === 'session');
   const calories = goals.find((g) => g.id === 'log-calories');
-  const planned = planOn(data.settings, day)[weekdayOf(day)];
+  const plan = sessionsOn(data.settings, day);
   return [
     ...(session?.isDone === false
-      ? [planned === 'rest' ? 'your rest day' : planLabel(planned).toLowerCase()]
+      ? [plan.length === 0 ? 'your rest day' : dayLabel(data, plan).toLowerCase()]
       : []),
     ...(calories?.isDone === false ? ['calories'] : []),
   ];
@@ -254,7 +257,7 @@ export function missionDays(data: QuestData, today: IsoDate): readonly MissionDa
     const required = requiredGoals(dailyGoals(data, day, today));
     const done = required.filter((g) => g.isDone).length;
     const isToday = day === today;
-    const planned = planOn(data.settings, day)[weekdayOf(day)];
+    const plan = sessionsOn(data.settings, day);
     return {
       date: day,
       letter: weekdayName(day).charAt(0),
@@ -262,7 +265,7 @@ export function missionDays(data: QuestData, today: IsoDate): readonly MissionDa
       dots: required.map((g) => g.isDone),
       isOpen: openOn(data, day, today).length > 0,
       isToday,
-      description: `${isToday ? 'Today, ' : ''}${formatLongDate(day)}, ${planLabel(planned).toLowerCase()}, ${done} of ${required.length} done`,
+      description: `${isToday ? 'Today, ' : ''}${formatLongDate(day)}, ${dayLabel(data, plan).toLowerCase()}, ${done} of ${required.length} done`,
     };
   });
 }
@@ -319,7 +322,7 @@ export function toTodayVm(
 ): TodayVm {
   const isToday = day === today;
   const shown = dailyGoals(data, day, today);
-  const planned = planOn(data.settings, day)[weekdayOf(day)];
+  const planned = plannedSessionOn(data, day);
   const dayParam: DayParam = isToday ? {} : { day };
   const isLiftInProgress =
     planned !== 'run' && planned !== 'rest' && liftProgressOn(data, day, planned) !== undefined;
@@ -346,7 +349,7 @@ export function toTodayVm(
     },
     week: weekPlan(data, today),
     weekSummary: weekSummary(data, today),
-    hasRuns: Object.values(data.settings.plan).includes('run'),
+    hasRuns: weekdays().some((d) => data.settings.plan[d].some((s) => s.activity === 'run')),
     level: {
       label: `Level ${summary.level}`,
       toNext: `${formatNumber(toNext)} pts to level ${summary.level + 1}`,
@@ -368,8 +371,8 @@ const SHORT_DAYS = {
 };
 
 /** "Fri is now Run, Sat is Shoulders & legs", for the toast after a swap. */
-export function toSwapMessage(before: WeekPlan, swap: PlanSwap): string {
+export function toSwapMessage(data: QuestData, before: WeekPlan, swap: PlanSwap): string {
   const from = SHORT_DAYS[swap.from];
   const to = SHORT_DAYS[swap.to];
-  return `${from} is now ${planLabel(before[swap.to])}, ${to} is ${planLabel(before[swap.from])}`;
+  return `${from} is now ${dayLabel(data, before[swap.to])}, ${to} is ${dayLabel(data, before[swap.from])}`;
 }

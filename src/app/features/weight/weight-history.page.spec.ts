@@ -99,7 +99,12 @@ describe('WeightHistoryPage', () => {
 
   it('deletes a recent weigh-in, with Undo', async () => {
     const { fixture, element, store, toasts } = await setup();
-    const removed = { workouts: [], calories: [], weighIns: [weighIn('2026-12-12', 84.4)] };
+    const removed = {
+      workouts: [],
+      calories: [],
+      weighIns: [weighIn('2026-12-12', 84.4)],
+      steps: [],
+    };
     store.untickMission.mockReturnValue(removed);
     toasts.showUndo.mockResolvedValue('undo');
 

@@ -3,6 +3,10 @@ import { assertNever } from '@shared/util/assert-never';
 import {
   barbellOutline,
   bedOutline,
+  bicycleOutline,
+  bodyOutline,
+  footstepsOutline,
+  waterOutline,
   checkmarkOutline,
   flagOutline,
   flameOutline,
@@ -18,6 +22,15 @@ export function goalIconSvg(icon: GoalIcon, isDone = false): string {
   switch (icon) {
     case 'run':
       return walkOutline;
+    case 'walk':
+    case 'steps':
+      return footstepsOutline;
+    case 'cycle':
+      return bicycleOutline;
+    case 'swim':
+      return waterOutline;
+    case 'timed':
+      return bodyOutline;
     case 'lift':
       return barbellOutline;
     case 'rest':

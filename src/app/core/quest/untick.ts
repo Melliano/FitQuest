@@ -1,8 +1,7 @@
-import type { CalorieDay, QuestData, WeighIn, Workout } from '@core/models/quest.models';
+import type { CalorieDay, QuestData, StepDay, WeighIn, Workout } from '@core/models/quest.models';
 import type { IsoDate } from '@shared/models/iso-date.models';
-import { weekdayOf } from '@shared/util/dates';
 import { assertNever } from '@shared/util/assert-never';
-import { planOn } from './plan';
+import { plannedSessionOn } from './rules';
 
 /** The missions on Today that a tap can untick. The rest day has its own toggle. */
 export type UntickableMission = 'session' | 'log-calories' | 'weigh-in';
@@ -16,6 +15,7 @@ export interface Unticked {
   readonly workouts: readonly Workout[];
   readonly calories: readonly CalorieDay[];
   readonly weighIns: readonly WeighIn[];
+  readonly steps: readonly StepDay[];
 }
 
 /**
@@ -35,6 +35,7 @@ export function untickMission(
       workouts: data.workouts.filter((w) => !removed.workouts.includes(w)),
       calories: data.calories.filter((c) => !removed.calories.includes(c)),
       weighIns: data.weighIns.filter((w) => !removed.weighIns.includes(w)),
+      steps: data.steps.filter((s) => !removed.steps.includes(s)),
     },
     removed,
   };
@@ -55,17 +56,21 @@ export function restoreUnticked(data: QuestData, removed: Unticked): QuestData {
       ...data.weighIns.filter((w) => !days(removed.weighIns).includes(w.date)),
       ...removed.weighIns,
     ],
+    steps: [...data.steps.filter((s) => !days(removed.steps).includes(s.date)), ...removed.steps],
   };
 }
 
 export function isEmptyUntick(removed: Unticked): boolean {
   return (
-    removed.workouts.length === 0 && removed.calories.length === 0 && removed.weighIns.length === 0
+    removed.workouts.length === 0 &&
+    removed.calories.length === 0 &&
+    removed.weighIns.length === 0 &&
+    removed.steps.length === 0
   );
 }
 
 function removedBy(data: QuestData, mission: UntickableMission, day: IsoDate): Unticked {
-  const none: Unticked = { workouts: [], calories: [], weighIns: [] };
+  const none: Unticked = { workouts: [], calories: [], weighIns: [], steps: [] };
   switch (mission) {
     case 'session':
       return { ...none, workouts: data.workouts.filter((w) => countsForSession(data, w, day)) };
@@ -83,7 +88,7 @@ function countsForSession(data: QuestData, workout: Workout, day: IsoDate): bool
   if (workout.date !== day) {
     return false;
   }
-  const planned = planOn(data.settings, day)[weekdayOf(day)];
+  const planned = plannedSessionOn(data, day);
   if (planned === 'rest') {
     return false;
   }

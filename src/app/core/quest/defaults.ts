@@ -23,14 +23,15 @@ export const DEFAULT_SETTINGS: QuestSettings = {
     liftDay: { on: false, time: clockTime('07:00') },
   },
   feedback: { sounds: true, vibration: true },
+  steps: { on: true, target: 10000 },
   plan: {
-    mon: 'chest-triceps',
-    tue: 'run',
-    wed: 'back-biceps',
-    thu: 'run',
-    fri: 'shoulders-legs',
-    sat: 'run',
-    sun: 'rest',
+    mon: [{ activity: 'chest-triceps' }],
+    tue: [{ activity: 'run' }],
+    wed: [{ activity: 'back-biceps' }],
+    thu: [{ activity: 'run' }],
+    fri: [{ activity: 'shoulders-legs' }],
+    sat: [{ activity: 'run' }],
+    sun: [],
   },
   pastPlans: [],
 };
@@ -117,5 +118,7 @@ export function emptyQuest(): QuestData {
     restDays: [],
     liftsInProgress: [],
     runWeeks: [],
+    activities: [],
+    steps: [],
   };
 }

@@ -1,14 +1,14 @@
 import type { PlannedRunWeek, QuestData } from '@core/models/quest.models';
 import type { IsoDate } from '@shared/models/iso-date.models';
-import { addDays, startOfWeek, weekdayOf } from '@shared/util/dates';
-import { planOn } from './plan';
+import { addDays, startOfWeek } from '@shared/util/dates';
+import { sessionsOn } from './plan';
 
 const DAYS_IN_WEEK = 7;
 
 /** The run days in the week starting `weekOf`, in order, by the plan that applies on each day. */
 export function runDaysIn(data: QuestData, weekOf: IsoDate): readonly IsoDate[] {
-  return Array.from({ length: DAYS_IN_WEEK }, (_, i) => addDays(weekOf, i)).filter(
-    (day) => planOn(data.settings, day)[weekdayOf(day)] === 'run',
+  return Array.from({ length: DAYS_IN_WEEK }, (_, i) => addDays(weekOf, i)).filter((day) =>
+    sessionsOn(data.settings, day).some((s) => s.activity === 'run'),
   );
 }
 

@@ -4,7 +4,18 @@ export type GoalPeriod = 'daily' | 'weekly' | 'monthly' | 'milestone';
 /** Training goals are green in the design; calorie goals are orange. */
 export type GoalTone = 'training' | 'food';
 
-export type GoalIcon = 'run' | 'lift' | 'rest' | 'calories' | 'scale' | 'flag';
+export type GoalIcon =
+  | 'run'
+  | 'walk'
+  | 'cycle'
+  | 'swim'
+  | 'timed'
+  | 'steps'
+  | 'lift'
+  | 'rest'
+  | 'calories'
+  | 'scale'
+  | 'flag';
 
 /** One goal and how far along it is, before it's formatted for a screen. */
 export interface GoalProgress {

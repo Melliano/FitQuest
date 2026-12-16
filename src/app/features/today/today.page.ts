@@ -194,9 +194,10 @@ export class TodayPage {
 
   /** Swaps two days from today on. Past days keep their plan and points; Undo puts it back. */
   protected async swapDays(swap: PlanSwap): Promise<void> {
-    const before = this.store.$data().settings.plan;
+    const data = this.store.$data();
+    const before = data.settings.plan;
     this.store.changePlan(swapSessions(before, swap.from, swap.to));
-    if ((await this.toasts.showUndo(toSwapMessage(before, swap))) === 'undo') {
+    if ((await this.toasts.showUndo(toSwapMessage(data, before, swap))) === 'undo') {
       this.store.changePlan(before);
     }
   }

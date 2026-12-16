@@ -5,11 +5,37 @@ import type { DistanceUnit, LiftUnit, WeightUnit } from '@shared/models/units.mo
 /** The three lifting sessions in the weekly plan. */
 export type LiftSession = 'chest-triceps' | 'back-biceps' | 'shoulders-legs';
 
-/** Cardio you log with a distance and a time. Only runs earn points for now. */
-export type CardioActivity = 'run' | 'walk' | 'cycle';
+/** Cardio you log with a distance and a time. It earns points per km. */
+export type CardioActivity = 'run' | 'walk' | 'cycle' | 'swim';
 
-/** What the weekly plan asks for on one day. */
-export type PlannedSession = LiftSession | 'run' | 'rest';
+/** Built-in sessions you log by how long they took. They earn flat points at a target time. */
+export type TimedActivity = 'yoga' | 'pilates' | 'stretching';
+
+/** An activity the app knows about: a lift day, cardio or a timed session. */
+export type BuiltInActivity = LiftSession | CardioActivity | TimedActivity;
+
+/** Any activity: a built-in one, or one the person made (`CustomActivity`), by its id. */
+export type ActivityId = BuiltInActivity | EntryId;
+
+/** An activity the person made themselves, logged by time like yoga: "Spin class", 45 min. */
+export interface CustomActivity {
+  readonly id: EntryId;
+  readonly name: string;
+  /** The minutes it takes to earn its points. */
+  readonly targetMinutes: number;
+}
+
+/**
+ * One session the plan asks for on a day. `amount` is the target: km for cardio, minutes for a
+ * timed session, none for a lift day (or to use the default). Runs also follow `runWeeks`.
+ */
+export interface PlanSession {
+  readonly activity: ActivityId;
+  readonly amount?: number | undefined;
+}
+
+/** What the plan asks for on one day: any number of sessions. None makes it a rest day. */
+export type PlanDay = readonly PlanSession[];
 
 export type Effort = 'easy' | 'steady' | 'all-out';
 
@@ -65,7 +91,27 @@ export type Workout =
       readonly distanceKm: number;
       readonly durationSeconds: number;
       readonly effort: Effort;
+    }
+  | {
+      readonly id: EntryId;
+      readonly kind: 'timed';
+      readonly date: IsoDate;
+      readonly activity: TimedActivity | EntryId;
+      readonly minutes: number;
+      readonly effort: Effort;
     };
+
+/** One day's step count, typed in. Updating it replaces the day's count. */
+export interface StepDay {
+  readonly date: IsoDate;
+  readonly steps: number;
+}
+
+/** The daily steps mission: whether it's on, and the steps a day that earn its points. */
+export interface StepSettings {
+  readonly on: boolean;
+  readonly target: number;
+}
 
 /** One day's calorie total, typed in from a food app. Updating it replaces the day's total. */
 export interface CalorieDay {
@@ -95,7 +141,7 @@ export interface Redemption {
 }
 
 /** What each day of the week asks for. */
-export type WeekPlan = Readonly<Record<Weekday, PlannedSession>>;
+export type WeekPlan = Readonly<Record<Weekday, PlanDay>>;
 
 /** A plan that was in use until the day before `until`, kept so past days keep their points. */
 export interface PastPlan {
@@ -155,6 +201,7 @@ export interface QuestSettings {
   readonly theme: Theme;
   readonly reminders: ReminderSettings;
   readonly feedback: FeedbackSettings;
+  readonly steps: StepSettings;
   /** The plan in use now. */
   readonly plan: WeekPlan;
   /** Earlier plans, oldest first. */
@@ -198,6 +245,10 @@ export interface QuestData {
   readonly liftsInProgress: readonly LiftInProgress[];
   /** Planned run distances, oldest week first. */
   readonly runWeeks: readonly PlannedRunWeek[];
+  /** Activities the person made themselves, in the order they were made. */
+  readonly activities: readonly CustomActivity[];
+  /** Step counts, one per day at most. */
+  readonly steps: readonly StepDay[];
 }
 
 /** What onboarding sets up, saved in one go when it finishes. */
@@ -234,5 +285,12 @@ export type QuestEntryDraft =
       readonly durationSeconds: number;
       readonly effort: Effort;
     }
+  | {
+      readonly kind: 'timed';
+      readonly activity: TimedActivity | EntryId;
+      readonly minutes: number;
+      readonly effort: Effort;
+    }
+  | { readonly kind: 'steps'; readonly steps: number }
   | { readonly kind: 'calories'; readonly kcal: number }
   | { readonly kind: 'weigh-in'; readonly kg: number };

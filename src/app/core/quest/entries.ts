@@ -14,6 +14,13 @@ export function applyEntry(
       return { ...data, workouts: [...data.workouts, { ...draft, id, date }] };
     case 'cardio':
       return { ...data, workouts: [...data.workouts, { ...draft, id, date }] };
+    case 'timed':
+      return { ...data, workouts: [...data.workouts, { ...draft, id, date }] };
+    case 'steps':
+      return {
+        ...data,
+        steps: [...data.steps.filter((s) => s.date !== date), { date, steps: draft.steps }],
+      };
     case 'calories':
       return {
         ...data,
