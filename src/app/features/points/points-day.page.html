@@ -1,0 +1,33 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="back?.href" [text]="back?.text" />
+    </ion-buttons>
+  </ion-toolbar>
+  @if ($vm(); as vm) {
+    <app-page-title [title]="vm.title" [eyebrow]="vm.eyebrow">
+      <span page-title-end class="text-stat total">{{ vm.total }}</span>
+    </app-page-title>
+  } @else {
+    <app-page-title title="Points" />
+  }
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    @if ($vm(); as vm) {
+      <h2 class="text-caption strong muted">Missions</h2>
+      @for (mission of vm.missions; track mission.id) {
+        <app-goal-row [goal]="mission" />
+      }
+      <h2 class="text-caption strong muted">Bonus</h2>
+      <app-ledger ariaLabel="Bonus" [rows]="[vm.bonus]" />
+      <p class="text-caption muted">
+        Points come from what you logged, so changing a log changes them here too. Weekly and
+        monthly goals pay out when they're met.
+      </p>
+    } @else {
+      <p class="text-body muted">There's nothing to show for that day.</p>
+    }
+  </div>
+</ion-content>

@@ -1,0 +1,59 @@
+@let vm = $vm();
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="back?.href" [text]="back?.text" />
+    </ion-buttons>
+  </ion-toolbar>
+  <app-page-title title="Your points" />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <section class="banner balance" aria-label="Balance">
+      <span class="text-caption strong on-muted">To spend on treats</span>
+      <span class="text-hero total">{{ vm.balance }}<span class="text-title"> pts</span></span>
+      <div class="sum">
+        <span class="part">
+          <span class="text-title figure">{{ vm.earned }}</span>
+          <span class="text-tiny on-muted">{{ vm.earnedLabel }}</span>
+        </span>
+        <span class="text-title on-muted" aria-label="minus">−</span>
+        <span class="part">
+          <span class="text-title figure">{{ vm.spent }}</span>
+          <span class="text-tiny on-muted">spent on treats</span>
+        </span>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="sources-title">
+      <h2 id="sources-title" class="text-title">{{ vm.sourcesTitle }}</h2>
+      <app-share-bar [parts]="vm.bar" [label]="vm.barLabel" />
+      <app-ledger ariaLabel="Points by kind" [rows]="vm.sources" />
+    </section>
+
+    <section class="section" aria-labelledby="days-title">
+      <div class="spread">
+        <h2 id="days-title" class="text-title">Day by day</h2>
+        <span class="text-caption muted">{{ vm.daysNote }}</span>
+      </div>
+      @if (vm.days.length > 0) {
+        <app-ledger ariaLabel="Points day by day" [rows]="vm.days" />
+      } @else {
+        <p class="text-caption muted">Nothing logged yet.</p>
+      }
+      @if (vm.hasEarlier) {
+        <button type="button" class="more text-body strong" (click)="showEarlier()">
+          Show the week before
+        </button>
+      }
+    </section>
+
+    @if (vm.treats.length > 0) {
+      <section class="section" aria-labelledby="spent-title">
+        <h2 id="spent-title" class="text-title">Spent</h2>
+        <app-ledger ariaLabel="Treats" [rows]="vm.treats" />
+      </section>
+    }
+  </div>
+</ion-content>
