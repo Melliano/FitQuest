@@ -81,6 +81,20 @@
           <app-goal-row [goal]="mission" />
         }
       }
+      @if (vm.sessionActions; as actions) {
+        <div class="session-actions">
+          <button type="button" class="session-action add" (click)="openSessionSheet('add')">
+            <ion-icon [icon]="icons.add" aria-hidden="true" />
+            <span class="text-body strong">Add a session</span>
+          </button>
+          @if (actions.swapNote) {
+            <button type="button" class="session-action" (click)="openSessionSheet('swap')">
+              <ion-icon [icon]="icons.swap" aria-hidden="true" />
+              <span class="text-body strong">Swap one</span>
+            </button>
+          }
+        </div>
+      }
       <div class="bonus banner spread">
         <span class="text-body strong">{{ vm.bonus.label }}</span>
         <span class="text-title accent">{{ vm.bonus.points }}</span>
@@ -151,6 +165,19 @@
       (next)="showRunWeek(1)"
       (save)="saveRuns()"
       (dismiss)="closeRunSheet()"
+    />
+  </ng-template>
+</ion-modal>
+
+<ion-modal [isOpen]="$sessionSheet() !== undefined" (didDismiss)="closeSessionSheet()">
+  <ng-template>
+    @let actions = vm.sessionActions;
+    <app-activity-sheet
+      [title]="$sessionSheet() === 'swap' ? 'Do something else' : 'Add a session'"
+      [note]="$sessionSheet() === 'swap' ? actions?.swapNote : actions?.addNote"
+      [groups]="$activityGroups()"
+      (pick)="logSession($event)"
+      (dismiss)="closeSessionSheet()"
     />
   </ng-template>
 </ion-modal>

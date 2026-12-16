@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { createToastServiceMock, provideToastServiceMock } from '@core/error/toast.service.mock';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
@@ -13,6 +13,7 @@ import {
   aQuest,
   aRun,
   aRunWeek,
+  day as isoDay,
   calories,
   weighIn,
   planDay,
@@ -21,9 +22,12 @@ import { getButton, getByText } from '../../../testing/dom';
 import { TodayPage } from './today.page';
 
 describe('TodayPage', () => {
-  async function setup(data: QuestData = aQuest({ workouts: [aRun('2026-12-12', 5.2)] })) {
-    const clock = createClockServiceMock();
-    const store = createQuestStoreMock(data);
+  async function setup(
+    data: QuestData = aQuest({ workouts: [aRun('2026-12-12', 5.2)] }),
+    today = '2026-12-12',
+  ) {
+    const clock = createClockServiceMock(isoDay(today));
+    const store = createQuestStoreMock(data, today);
     const toasts = createToastServiceMock();
     const feedback = createFeedbackServiceMock();
     TestBed.configureTestingModule({
@@ -214,5 +218,52 @@ describe('TodayPage', () => {
       ['2026-12-14', [4.5, 6, 10.5]],
     ]);
     expect(toasts.show).toHaveBeenCalledWith('Run distances saved', 'success');
+  });
+
+  function pickActivity(name: string): void {
+    // The sheet open now: one from an earlier test can still be leaving the page.
+    const sheet = [...document.querySelectorAll<HTMLElement>('app-activity-sheet')].at(-1);
+    const choice = sheet ? getByText(sheet, name).closest('button') : null;
+    if (!choice) {
+      throw new Error(`No activity "${name}".`);
+    }
+    choice.click();
+  }
+
+  it('adds a session by picking an activity, which opens Log on it', async () => {
+    const { fixture, element } = await setup(aQuest(), '2026-12-18');
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    getButton(element, 'Add a session').click();
+    await fixture.whenStable();
+    expect(getByText(document.body, 'Fri 18 Dec · 2 sessions a day earn points')).toBeTruthy();
+    pickActivity('Yoga');
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/today/log'], {
+      queryParams: { activity: 'yoga' },
+    });
+  });
+
+  it('swaps a planned session still open for something else', async () => {
+    const { fixture, element } = await setup(aQuest(), '2026-12-18');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    getButton(element, 'Swap one').click();
+    await fixture.whenStable();
+    expect(getByText(document.body, 'Instead of your shoulders & legs')).toBeTruthy();
+    pickActivity('Swim');
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/today/log'], {
+      queryParams: { activity: 'swim' },
+    });
+  });
+
+  it('keeps adding and swapping off days scored before sessions were flexible', async () => {
+    const { element } = await setup(aQuest());
+
+    expect(element.textContent).not.toContain('Add a session');
   });
 });

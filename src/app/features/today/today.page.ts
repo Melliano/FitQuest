@@ -7,9 +7,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { IonContent, IonHeader, IonIcon, IonModal } from '@ionic/angular';
-import { flameOutline } from 'ionicons/icons';
+import { addOutline, flameOutline, swapHorizontalOutline } from 'ionicons/icons';
 import { ToastService } from '@core/error/toast.service';
 import { FeedbackService } from '@core/feedback/feedback.service';
 import { ClockService } from '@core/platform/clock.service';
@@ -19,6 +19,7 @@ import { isUntickable } from '@core/quest/untick';
 import { QuestStore } from '@core/quest/quest.store';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { addDays, startOfWeek } from '@shared/util/dates';
+import { ActivitySheet } from '@shared/ui/activity-sheet';
 import { Confetti } from '@shared/ui/confetti';
 import { GoalRow } from '@shared/ui/goal-row';
 import { Notice } from '@shared/ui/notice';
@@ -33,6 +34,7 @@ import {
   toTodayProgress,
   withCelebration,
 } from './data/celebration';
+import { activityGroups } from './data/activity-choices.mappers';
 import {
   RUN_WEEKS_AHEAD,
   steppedDistance,
@@ -73,6 +75,7 @@ const DAYS_IN_WEEK = 7;
     Confetti,
     IonModal,
     RunDistances,
+    ActivitySheet,
   ],
   templateUrl: './today.page.html',
   styleUrl: './today.page.scss',
@@ -82,8 +85,13 @@ export class TodayPage {
   private readonly clock = inject(ClockService);
   private readonly toasts = inject(ToastService);
   private readonly feedback = inject(FeedbackService);
+  private readonly router = inject(Router);
 
-  protected readonly icons = { streak: flameOutline } as const;
+  protected readonly icons = {
+    streak: flameOutline,
+    add: addOutline,
+    swap: swapHorizontalOutline,
+  } as const;
 
   /** An earlier day picked to catch up, or undefined for today (so it follows the date). */
   private readonly $shownState = signal<IsoDate | undefined>(undefined);
@@ -155,6 +163,10 @@ export class TodayPage {
     ),
   );
 
+  /** Which activity sheet is open: adding a session, swapping a planned one, or none. */
+  protected readonly $sessionSheet = signal<'add' | 'swap' | undefined>(undefined);
+  protected readonly $activityGroups = computed(() => activityGroups(this.store.$data()));
+
   ionViewWillEnter(): void {
     this.clock.refresh();
   }
@@ -200,6 +212,25 @@ export class TodayPage {
     if ((await this.toasts.showUndo(toSwapMessage(data, before, swap))) === 'undo') {
       this.store.changePlan(before);
     }
+  }
+
+  protected openSessionSheet(mode: 'add' | 'swap'): void {
+    this.$sessionSheet.set(mode);
+  }
+
+  protected closeSessionSheet(): void {
+    this.$sessionSheet.set(undefined);
+  }
+
+  /**
+   * Opens Log on the activity picked, for the day shown. Once logged it counts on that day: in
+   * place of a planned session still open, or as an extra one.
+   */
+  protected async logSession(activity: string): Promise<void> {
+    this.closeSessionSheet();
+    const day = this.$day();
+    const dayParam = day === this.store.$today() ? {} : { day };
+    await this.router.navigate(['/today/log'], { queryParams: { activity, ...dayParam } });
   }
 
   protected openRunSheet(): void {
