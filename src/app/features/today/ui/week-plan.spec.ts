@@ -35,7 +35,9 @@ describe('WeekPlan', () => {
     vi.useFakeTimers();
     const root = fixture.nativeElement as HTMLElement;
     const swaps = vi.fn<(swap: PlanSwap) => void>();
+    const opens = vi.fn<(weekday: Weekday) => void>();
     fixture.componentInstance.swap.subscribe(swaps);
+    fixture.componentInstance.open.subscribe(opens);
     const button = (weekday: Weekday): HTMLElement => {
       const found = root.querySelector<HTMLElement>(`button[data-weekday="${weekday}"]`);
       if (!found) {
@@ -43,7 +45,7 @@ describe('WeekPlan', () => {
       }
       return found;
     };
-    return { fixture, root, swaps, button };
+    return { fixture, root, swaps, opens, button };
   }
 
   /** jsdom has no layout, so say which element is under the finger. */
@@ -92,7 +94,7 @@ describe('WeekPlan', () => {
   });
 
   it('ignores the click a drag ends with, but not the next tap', async () => {
-    const { fixture, swaps, button } = await setup();
+    const { swaps, opens, button } = await setup();
     pointAt(button('wed'));
     vi.spyOn(performance, 'now').mockReturnValue(1000);
 
@@ -101,15 +103,21 @@ describe('WeekPlan', () => {
     button('tue').dispatchEvent(touch('touchmove', button('tue')));
     button('tue').dispatchEvent(touch('touchend', button('tue')));
     button('wed').click();
-    fixture.detectChanges();
-    expect(button('wed').classList.contains('picked')).toBe(false);
+    expect(opens).not.toHaveBeenCalled();
 
     vi.spyOn(performance, 'now').mockReturnValue(2000);
     button('wed').click();
-    fixture.detectChanges();
 
     expect(swaps).toHaveBeenCalledOnce();
-    expect(button('wed').classList.contains('picked')).toBe(true);
+    expect(opens).toHaveBeenCalledExactlyOnceWith('wed');
+  });
+
+  it('opens a day tapped, to change it', async () => {
+    const { opens, button } = await setup();
+
+    button('tue').click();
+
+    expect(opens).toHaveBeenCalledExactlyOnceWith('tue');
   });
 
   it('doesn’t lift a day that can’t move', async () => {

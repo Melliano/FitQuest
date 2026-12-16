@@ -1,13 +1,6 @@
 import { Component, input, output } from '@angular/core';
-import {
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonIcon,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
+import { ActivityGrid } from './activity-grid';
 import type { ActivityGroupVm } from './activity-sheet.models';
 
 /**
@@ -21,7 +14,7 @@ import type { ActivityGroupVm } from './activity-sheet.models';
   selector: 'app-activity-sheet',
   // Ionic lays out a modal's header and content only inside an .ion-page element.
   host: { class: 'ion-page' },
-  imports: [IonHeader, IonToolbar, IonButtons, IonButton, IonTitle, IonContent, IonIcon],
+  imports: [IonHeader, IonToolbar, IonButtons, IonButton, IonTitle, IonContent, ActivityGrid],
   templateUrl: './activity-sheet.html',
   styleUrl: './activity-sheet.scss',
 })

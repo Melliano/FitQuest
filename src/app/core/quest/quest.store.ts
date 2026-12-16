@@ -21,6 +21,7 @@ import { parseBackup, toBackup, type QuestBackup } from './backup';
 import { applyEntry, redeemTreat, type RedeemResult } from './entries';
 import { addExercise, archiveExercise, changeSettings, updateExercise } from './exercises';
 import { dropLiftProgress, keepLiftProgress } from './lift-progress';
+import { addActivity, type CustomActivityDraft } from './activities';
 import { changePlan } from './plan';
 import { removeTreat, restoreTreat, updateTreat, type TreatDraft } from './treats';
 import { previewPoints } from './preview';
@@ -186,6 +187,13 @@ export class QuestStore {
     if (weekOf >= startOfWeek(this.$today())) {
       this.commit(setRunWeek(this.$data(), weekOf, km));
     }
+  }
+
+  /** An activity of the person's own, logged by time: "Spin class", 45 min. */
+  addActivity(draft: CustomActivityDraft): EntryId {
+    const id = this.newId();
+    this.commit(addActivity(this.$data(), draft, id));
+    return id;
   }
 
   addExercise(draft: ExerciseDraft): Exercise['id'] {

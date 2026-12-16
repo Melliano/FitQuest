@@ -13,11 +13,14 @@ import { addOutline, flameOutline, swapHorizontalOutline } from 'ionicons/icons'
 import { ToastService } from '@core/error/toast.service';
 import { FeedbackService } from '@core/feedback/feedback.service';
 import { ClockService } from '@core/platform/clock.service';
+import { findActivity } from '@core/quest/activities';
 import { canLogOn } from '@core/quest/backfill';
-import { swapSessions } from '@core/quest/plan';
+import { setPlanDay, swapSessions } from '@core/quest/plan';
 import { isUntickable } from '@core/quest/untick';
 import { QuestStore } from '@core/quest/quest.store';
-import type { IsoDate } from '@shared/models/iso-date.models';
+import type { IsoDate, Weekday } from '@shared/models/iso-date.models';
+import type { PlanDay, WeekPlan as WeekPlanData } from '@core/models/quest.models';
+import type { AddedItem } from '@shared/ui/add-item.models';
 import { addDays, startOfWeek } from '@shared/util/dates';
 import { ActivitySheet } from '@shared/ui/activity-sheet';
 import { Confetti } from '@shared/ui/confetti';
@@ -36,6 +39,13 @@ import {
 } from './data/celebration';
 import { activityGroups } from './data/activity-choices.mappers';
 import {
+  OWN_ACTIVITY_MINUTES,
+  steppedAmount,
+  toPlanDayVm,
+  withoutSession,
+  withSession,
+} from './data/plan-day.mappers';
+import {
   RUN_WEEKS_AHEAD,
   steppedDistance,
   toRunWeekVm,
@@ -46,6 +56,8 @@ import {
 } from './data/run-distances.mappers';
 import { toSwapMessage, toTodayVm } from './data/today.mappers';
 import { MissionDays } from './ui/mission-days';
+import { PlanDaySheet } from './ui/plan-day';
+import type { PlanAmountStep } from './ui/plan-day.models';
 import { RunDistances, type RunDistanceStep } from './ui/run-distances';
 import type { RunDistanceChange } from './ui/run-distances.models';
 import { WeekPlan } from './ui/week-plan';
@@ -76,6 +88,7 @@ const DAYS_IN_WEEK = 7;
     IonModal,
     RunDistances,
     ActivitySheet,
+    PlanDaySheet,
   ],
   templateUrl: './today.page.html',
   styleUrl: './today.page.scss',
@@ -167,6 +180,14 @@ export class TodayPage {
   protected readonly $sessionSheet = signal<'add' | 'swap' | undefined>(undefined);
   protected readonly $activityGroups = computed(() => activityGroups(this.store.$data()));
 
+  protected readonly ownMinutes = OWN_ACTIVITY_MINUTES;
+  /** The weekday open in the plan day sheet and its sessions as edited, or undefined while shut. */
+  private readonly $planDraft = signal<{ weekday: Weekday; day: PlanDay } | undefined>(undefined);
+  protected readonly $planDay = computed(() => {
+    const draft = this.$planDraft();
+    return draft && toPlanDayVm(this.store.$data(), draft.weekday, draft.day, this.$vm().week);
+  });
+
   ionViewWillEnter(): void {
     this.clock.refresh();
   }
@@ -205,11 +226,12 @@ export class TodayPage {
   }
 
   /** Swaps two days from today on. Past days keep their plan and points; Undo puts it back. */
-  protected async swapDays(swap: PlanSwap): Promise<void> {
+  protected async swapDays(swap: PlanSwap, edited?: WeekPlanData): Promise<void> {
     const data = this.store.$data();
     const before = data.settings.plan;
-    this.store.changePlan(swapSessions(before, swap.from, swap.to));
-    if ((await this.toasts.showUndo(toSwapMessage(data, before, swap))) === 'undo') {
+    const from = edited ?? before;
+    this.store.changePlan(swapSessions(from, swap.from, swap.to));
+    if ((await this.toasts.showUndo(toSwapMessage(data, from, swap))) === 'undo') {
       this.store.changePlan(before);
     }
   }
@@ -231,6 +253,67 @@ export class TodayPage {
     const day = this.$day();
     const dayParam = day === this.store.$today() ? {} : { day };
     await this.router.navigate(['/today/log'], { queryParams: { activity, ...dayParam } });
+  }
+
+  protected openPlanDay(weekday: Weekday): void {
+    this.$planDraft.set({ weekday, day: this.store.$data().settings.plan[weekday] });
+  }
+
+  /** Shuts the sheet; anything not saved is dropped. */
+  protected closePlanDay(): void {
+    this.$planDraft.set(undefined);
+  }
+
+  private editPlanDay(edit: (day: PlanDay) => PlanDay): void {
+    this.$planDraft.update((draft) => draft && { ...draft, day: edit(draft.day) });
+  }
+
+  protected stepPlanAmount(step: PlanAmountStep): void {
+    const data = this.store.$data();
+    this.editPlanDay((day) => steppedAmount(data, day, step.index, step.direction));
+  }
+
+  protected removePlanSession(index: number): void {
+    this.editPlanDay((day) => withoutSession(day, index));
+  }
+
+  protected addPlanSession(activity: string): void {
+    const id = findActivity(this.store.$data(), activity);
+    if (id !== undefined) {
+      this.editPlanDay((day) => withSession(day, id));
+    }
+  }
+
+  /** Makes an activity of one's own and adds it to the day. */
+  protected createActivity(item: AddedItem): void {
+    const id = this.store.addActivity({ name: item.name, targetMinutes: Number(item.choice) });
+    this.editPlanDay((day) => withSession(day, id));
+  }
+
+  protected restPlanDay(): void {
+    this.editPlanDay(() => []);
+  }
+
+  /** Swaps this day, as edited, with another. Undo puts both back. */
+  protected async swapPlanDay(other: Weekday): Promise<void> {
+    const draft = this.$planDraft();
+    if (!draft) {
+      return;
+    }
+    this.closePlanDay();
+    const edited = setPlanDay(this.store.$data().settings.plan, draft.weekday, draft.day);
+    await this.swapDays({ from: draft.weekday, to: other }, edited);
+  }
+
+  protected savePlanDay(): void {
+    const draft = this.$planDraft();
+    this.closePlanDay();
+    if (!draft) {
+      return;
+    }
+    const plan = this.store.$data().settings.plan;
+    this.store.changePlan(setPlanDay(plan, draft.weekday, draft.day));
+    this.feedback.give('tick');
   }
 
   protected openRunSheet(): void {

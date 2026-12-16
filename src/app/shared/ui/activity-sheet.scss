@@ -1,5 +1,3 @@
-@use 'theme/focus';
-
 .sheet {
   display: flex;
   flex-direction: column;
@@ -7,47 +5,6 @@
   padding: var(--space-4);
 }
 
-p,
-h3 {
+p {
   margin: 0;
-}
-
-.heading {
-  margin-bottom: var(--space-2);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.choice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--size-input);
-  padding: var(--space-2) var(--space-3);
-  color: var(--ink);
-  text-align: start;
-  background: var(--card);
-  border: var(--border-edge) solid var(--edge);
-  border-radius: var(--radius-control);
-  cursor: pointer;
-
-  ion-icon {
-    flex: none;
-    color: var(--quest);
-    font-size: var(--size-icon);
-  }
-
-  &:focus-visible {
-    @include focus.focus-ring;
-  }
-}
-
-.words {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
 }
