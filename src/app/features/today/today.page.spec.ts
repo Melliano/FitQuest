@@ -5,6 +5,10 @@ import { createToastServiceMock, provideToastServiceMock } from '@core/error/toa
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
 import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.store.mock';
 import {
+  createStorageServiceMock,
+  provideStorageServiceMock,
+} from '@core/platform/storage.service.mock';
+import {
   createFeedbackServiceMock,
   provideFeedbackServiceMock,
 } from '@core/feedback/feedback.service.mock';
@@ -29,8 +33,10 @@ describe('TodayPage', () => {
     const store = createQuestStoreMock(data, today);
     const toasts = createToastServiceMock();
     const feedback = createFeedbackServiceMock();
+    const storage = createStorageServiceMock();
     TestBed.configureTestingModule({
       providers: [
+        provideStorageServiceMock(storage),
         provideIonicAngular(),
         provideRouter([]),
         provideClockServiceMock(clock),
@@ -48,6 +54,7 @@ describe('TodayPage', () => {
       store,
       toasts,
       feedback,
+      storage,
     };
   }
 
@@ -169,7 +176,7 @@ describe('TodayPage', () => {
     const { fixture, element } = await setup(aQuest({ weighIns: [weighIn('2026-12-11', 85)] }));
 
     expect(getByText(element, 'Forgot to tick yesterday?')).toBeTruthy();
-    element.querySelector<HTMLElement>('button.catch-up')?.click();
+    element.querySelector<HTMLElement>('button.catch-up-open')?.click();
     await fixture.whenStable();
 
     expect(getByText(element, "Friday's missions")).toBeTruthy();
@@ -284,5 +291,19 @@ describe('TodayPage', () => {
     await fixture.whenStable();
 
     expect(store.changePlan).not.toHaveBeenCalled();
+  });
+
+  it('hides the catch-up card until tomorrow when it is closed', async () => {
+    const { fixture, element, storage } = await setup(
+      aQuest({ weighIns: [weighIn('2026-12-11', 85)] }),
+    );
+
+    getButtonByLabel(element, 'Hide until tomorrow').click();
+    await fixture.whenStable();
+
+    expect(element.textContent).not.toContain('Forgot to tick');
+    expect(storage.write).toHaveBeenCalledWith('fitquest-catch-up-dismissed', {
+      day: '2026-12-12',
+    });
   });
 });

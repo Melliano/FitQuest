@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonContent, IonHeader, IonIcon, IonModal } from '@ionic/angular';
-import { addOutline, flameOutline, swapHorizontalOutline } from 'ionicons/icons';
+import { addOutline, closeOutline, flameOutline, swapHorizontalOutline } from 'ionicons/icons';
 import { ToastService } from '@core/error/toast.service';
 import { FeedbackService } from '@core/feedback/feedback.service';
 import { ClockService } from '@core/platform/clock.service';
@@ -25,6 +25,7 @@ import { ActivitySheet } from '@shared/ui/activity-sheet';
 import { Confetti } from '@shared/ui/confetti';
 import { GoalRow } from '@shared/ui/goal-row';
 import { Notice } from '@shared/ui/notice';
+import { SwipeAway } from '@shared/ui/swipe-away';
 import { PageTitle } from '@shared/ui/page-title';
 import { PillButton } from '@shared/ui/pill-button';
 import { PointsCounter } from '@shared/ui/points-counter';
@@ -37,6 +38,7 @@ import {
   withCelebration,
 } from './data/celebration';
 import { activityGroups } from './data/activity-choices.mappers';
+import { CatchUpDismissal } from './data/catch-up-dismissal';
 import {
   OWN_ACTIVITY_MINUTES,
   steppedAmount,
@@ -74,6 +76,7 @@ import type { PlanSwap } from './ui/week-plan.models';
     IonModal,
     ActivitySheet,
     PlanDaySheet,
+    SwipeAway,
   ],
   templateUrl: './today.page.html',
   styleUrl: './today.page.scss',
@@ -84,11 +87,13 @@ export class TodayPage {
   private readonly toasts = inject(ToastService);
   private readonly feedback = inject(FeedbackService);
   private readonly router = inject(Router);
+  private readonly catchUpDismissal = inject(CatchUpDismissal);
 
   protected readonly icons = {
     streak: flameOutline,
     add: addOutline,
     swap: swapHorizontalOutline,
+    close: closeOutline,
   } as const;
 
   /** An earlier day picked to catch up, or undefined for today (so it follows the date). */
@@ -116,6 +121,10 @@ export class TodayPage {
   });
 
   protected readonly $vm = computed(() => withCelebration(this.$base(), this.$celebration()));
+  /** The "Forgot to tick…" card, unless it was swiped away today. */
+  protected readonly $catchUp = computed(() =>
+    this.catchUpDismissal.$dismissedOn() === this.store.$today() ? undefined : this.$vm().catchUp,
+  );
   /** Goes up by one for each big win, which fires the confetti. */
   protected readonly $wins = signal(0);
 
@@ -161,6 +170,11 @@ export class TodayPage {
   /** Shows an earlier day's missions to tick what was missed, or today's again. */
   protected showDay(day: IsoDate): void {
     this.$shownState.set(day === this.store.$today() ? undefined : day);
+  }
+
+  /** Hides the "Forgot to tick…" card until tomorrow. The days stay open in the strip above. */
+  protected dismissCatchUp(): void {
+    this.catchUpDismissal.dismiss(this.store.$today());
   }
 
   protected showToday(): void {
