@@ -34,7 +34,7 @@ describe('toTodayVm', () => {
     const today = vm(aQuest({ weighIns: [weighIn('2026-12-12', 84.4)] }));
 
     expect(today.missions.map((m) => [m.id, m.link])).toEqual([
-      ['session', { path: '/today/log', queryParams: { activity: 'run' } }],
+      ['session-0', { path: '/today/log', queryParams: { activity: 'run' } }],
       ['log-calories', { path: '/today/log', queryParams: { activity: 'calories' } }],
       ['within-calories', { path: '/today/calories', queryParams: undefined }],
       ['weigh-in', undefined],
@@ -59,7 +59,7 @@ describe('toTodayVm', () => {
       },
     });
     const links = vm(lift)
-      .missions.filter((m) => m.id === 'session' || m.id === 'new-best')
+      .missions.filter((m) => m.id === 'session-0' || m.id === 'new-best')
       .map((m) => m.link);
 
     expect(links).toEqual([

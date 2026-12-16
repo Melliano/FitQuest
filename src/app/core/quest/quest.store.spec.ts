@@ -318,8 +318,8 @@ describe('QuestStore', () => {
       aQuest({ workouts: [aRun('2026-12-10', 5, 1800), aRun('2026-12-01', 5, 1800)] }),
     );
 
-    expect(store.untickMission('session', day('2026-12-01'))).toBeUndefined();
-    expect(store.untickMission('session', day('2026-12-10'))?.workouts).toHaveLength(1);
+    expect(store.untickMission('session-0', day('2026-12-01'))).toBeUndefined();
+    expect(store.untickMission('session-0', day('2026-12-10'))?.workouts).toHaveLength(1);
     expect(store.$data().workouts.map((w) => w.date)).toEqual(['2026-12-01']);
   });
 
