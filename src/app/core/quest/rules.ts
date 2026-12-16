@@ -29,12 +29,10 @@ import { activityInfo, isCardioActivity, isLiftSession } from './activities';
 import { activeExercises } from './exercises';
 import { liftProgressDetail, liftProgressOn } from './lift-progress';
 import { sessionsOn } from './plan';
-import { plannedKmOn } from './run-plan';
 import {
   daySessions,
   FLEXIBLE_DAYS_FROM,
   paidSessionCount,
-  plannedKm,
   SESSION_POINTS,
   targetMinutes,
   type DoneSession,
@@ -250,16 +248,11 @@ function toDoGoal(
       detail: `${formatPoints(SESSION_POINTS.timed)} at ${minutes} min`,
     });
   }
-  const km = plannedKm(data, day, planned);
   const rate = cardioRate(planned.activity, unit);
-  const isRun = planned.activity === 'run';
-  if (km === undefined) {
-    return goal({ ...fields, title: isRun ? 'Run day' : info.name, detail: rate });
-  }
   return goal({
     ...fields,
-    title: `${info.name} ${formatDistanceTarget(km, unit)}`,
-    detail: isRun && plannedKmOn(data, day) !== undefined ? `From your run plan · ${rate}` : rate,
+    title: planned.activity === 'run' ? 'Run day' : info.name,
+    detail: rate,
   });
 }
 
@@ -280,9 +273,7 @@ function doneGoal(
     title = `${activityInfo(data, done.activity).name} instead of ${info.name.toLowerCase()}`;
     detail = doneTitle(data, done).split(' · ')[1] ?? detail;
   } else if (planned.activity === 'run') {
-    const km = plannedKm(data, day, planned);
     title = `Run day · ${formatDistance(done.km, unit)}`;
-    detail = km === undefined ? detail : `${detail} · planned ${formatDistanceTarget(km, unit)}`;
   } else if (info.kind === 'lift') {
     title = info.name;
   }
@@ -510,17 +501,12 @@ function plannedSessionCount(data: QuestData, days: readonly IsoDate[]): number 
   );
 }
 
-/** The km planned for runs in `days`: the run plan's, the plan's amount, or a default each. */
+/** The km to run in `days`: a set distance for each planned run. */
 function plannedRunKm(data: QuestData, days: readonly IsoDate[]): number {
-  return round1(
-    sum(
-      days.flatMap((d) =>
-        sessionsOn(data.settings, d)
-          .filter((s) => s.activity === 'run')
-          .map((s) => plannedKm(data, d, s) ?? TARGETS.defaultRunKm),
-      ),
-    ),
-  );
+  const runs = days.flatMap((d) =>
+    sessionsOn(data.settings, d).filter((s) => s.activity === 'run'),
+  ).length;
+  return round1(runs * TARGETS.defaultRunKm);
 }
 
 /**

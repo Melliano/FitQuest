@@ -70,10 +70,8 @@ export interface TodayVm {
   readonly sessionActions: SessionActionsVm | undefined;
   readonly bonus: { readonly label: string; readonly points: string; readonly isEarned: boolean };
   readonly week: readonly WeekPlanDayVm[];
-  /** "3 lifts · 3 runs, 21 km · 1 rest". */
+  /** "3 lifts · 3 runs · 1 rest". */
   readonly weekSummary: string;
-  /** The plan has runs, so their distances can be set. */
-  readonly hasRuns: boolean;
   readonly level: { readonly label: string; readonly toNext: string; readonly percent: number };
   /** The weight card, once there's a weigh-in. */
   readonly weight: WeightSummary | undefined;

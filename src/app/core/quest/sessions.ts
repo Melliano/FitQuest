@@ -2,7 +2,6 @@ import type { ActivityId, PlanSession, QuestData, Workout } from '@core/models/q
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { activityInfo, isCardioActivity, type ActivityKind } from './activities';
 import { sessionsOn } from './plan';
-import { plannedKmOn } from './run-plan';
 
 /**
  * How a day's sessions are matched to its plan and scored (the "Flexible days" note on the design
@@ -96,14 +95,6 @@ export function doneSessions(data: QuestData, day: IsoDate): readonly DoneSessio
   });
 }
 
-/** The km a planned cardio session asks for: the run plan's for runs, else the plan's amount. */
-export function plannedKm(data: QuestData, day: IsoDate, planned: PlanSession): number | undefined {
-  if (planned.activity === 'run') {
-    return plannedKmOn(data, day) ?? planned.amount;
-  }
-  return planned.amount;
-}
-
 /** The minutes a timed session needs to earn its points: the plan's, or the activity's own. */
 export function targetMinutes(
   data: QuestData,
@@ -136,7 +127,8 @@ function donePoints(data: QuestData, done: DoneSession, planned: PlanSession | u
 function plannedPoints(data: QuestData, day: IsoDate, planned: PlanSession): number {
   const byKind: Readonly<Record<ActivityKind, () => number>> = {
     lift: () => SESSION_POINTS.lift,
-    cardio: () => Math.round((plannedKm(data, day, planned) ?? 0) * perKm(planned.activity)),
+    // Cardio has no planned distance: it earns per km of what's logged.
+    cardio: () => 0,
     timed: () => SESSION_POINTS.timed,
   };
   return byKind[activityInfo(data, planned.activity).kind]();

@@ -26,8 +26,8 @@ export interface CustomActivity {
 }
 
 /**
- * One session the plan asks for on a day. `amount` is the target: km for cardio, minutes for a
- * timed session, none for a lift day (or to use the default). Runs also follow `runWeeks`.
+ * One session the plan asks for on a day. `amount` is a timed session's minutes (none uses the
+ * activity's target). Cardio has no set distance: it earns per km of what's logged.
  */
 export interface PlanSession {
   readonly activity: ActivityId;
@@ -243,7 +243,7 @@ export interface QuestData {
   readonly restDays: readonly IsoDate[];
   /** Lift days started on Log and not completed yet, at most one a day. */
   readonly liftsInProgress: readonly LiftInProgress[];
-  /** Planned run distances, oldest week first. */
+  /** Run distances once planned on Today. No longer read; kept so saved data stays valid. */
   readonly runWeeks: readonly PlannedRunWeek[];
   /** Activities the person made themselves, in the order they were made. */
   readonly activities: readonly CustomActivity[];

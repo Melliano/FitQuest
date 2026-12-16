@@ -1,23 +1,13 @@
-import {
-  aQuest,
-  aRun,
-  aRunWeek,
-  inImperial,
-  TODAY,
-  day,
-  withPlan,
-} from '../../../../testing/builders/quest';
+import { aQuest, aRun, TODAY, day, withPlan } from '../../../../testing/builders/quest';
 import { toEntryId } from '@core/quest/defaults';
 import {
   fieldsFor,
   parseLogOption,
-  plannedDistanceInput,
   plannedMinutesInput,
   toDayNote,
   toDraft,
   toLogDays,
   toPointsPreviewVm,
-  toRunPlanNote,
 } from './log.mappers';
 import type { UnitSettings } from '@core/models/quest.models';
 import type { LogFormValue } from './log.models';
@@ -184,31 +174,10 @@ describe('toDayNote', () => {
     expect(note?.detail).toContain('this one counts too, up to 2 sessions a day');
   });
 
-  describe('run plan', () => {
-    const planned = aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] });
+  it("fills in a timed session's minutes from the plan", () => {
+    const data = withPlan(aQuest(), { sat: [{ activity: 'yoga', amount: 20 }] });
 
-    it("fills in the day's planned distance, in the units it's typed in", () => {
-      expect(plannedDistanceInput(planned, TODAY, 'run')).toBe(10);
-      expect(plannedDistanceInput(inImperial(planned), TODAY, 'run')).toBe(6.2);
-      expect(plannedDistanceInput(aQuest(), TODAY, 'run')).toBeNull();
-    });
-
-    it("fills in another kind of cardio's distance, and a timed session's minutes", () => {
-      const data = withPlan(aQuest(), {
-        sat: [
-          { activity: 'walk', amount: 8 },
-          { activity: 'yoga', amount: 20 },
-        ],
-      });
-
-      expect(plannedDistanceInput(data, TODAY, 'walk')).toBe(8);
-      expect(plannedMinutesInput(data, TODAY, 'yoga')).toBe(20);
-      expect(plannedMinutesInput(data, TODAY, 'pilates')).toBe(30);
-    });
-
-    it('says the distance came from the run plan', () => {
-      expect(toRunPlanNote(planned, day('2026-12-10'))?.title).toBe('Your run plan says 6 km');
-      expect(toRunPlanNote(planned, day('2026-12-09'))).toBeUndefined();
-    });
+    expect(plannedMinutesInput(data, TODAY, 'yoga')).toBe(20);
+    expect(plannedMinutesInput(data, TODAY, 'pilates')).toBe(30);
   });
 });

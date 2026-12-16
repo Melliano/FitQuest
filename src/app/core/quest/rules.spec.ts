@@ -38,40 +38,28 @@ describe('points rules', () => {
       });
     });
 
-    it('asks for the distance in the run plan, with what it would earn', () => {
+    it('leaves a run open, earning per km of what is logged', () => {
       const data = aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] });
 
-      const session = goal(dailyGoals(data, TODAY, TODAY), 'session-0');
-
-      expect(session).toMatchObject({
+      expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0')).toMatchObject({
         isDone: false,
-        points: 100,
-        title: 'Run 10 km',
-        detail: 'From your run plan · +10 per km',
+        points: 0,
+        title: 'Run day',
+        detail: '+10 per km',
       });
-      expect(earnedIn(dailyGoals(data, TODAY, TODAY))).toBe(0);
+      expect(goal(dailyGoals(inImperial(data), TODAY, TODAY), 'session-0').detail).toBe(
+        '+16 per mi',
+      );
     });
 
-    it('earns for the distance run, not the distance planned', () => {
-      const data = aQuest({
-        workouts: [aRun('2026-12-12', 8.4, 2900)],
-        runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)],
-      });
+    it('earns for the distance run', () => {
+      const data = aQuest({ workouts: [aRun('2026-12-12', 8.4, 2900)] });
 
       expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0')).toMatchObject({
         isDone: true,
         points: 84,
         title: 'Run day · 8.4 km',
-        detail: '48:20 · planned 10 km',
-      });
-    });
-
-    it('shows a planned run in miles', () => {
-      const data = inImperial(aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] }));
-
-      expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0')).toMatchObject({
-        title: 'Run 6.2 mi',
-        detail: 'From your run plan · +16 per mi',
+        detail: '48:20',
       });
     });
 
@@ -344,7 +332,7 @@ describe('flexible days', () => {
     const goals = dailyGoals(data, thursday, later).goals;
 
     expect(goals.slice(0, 2).map((g) => [g.id, g.title, g.detail, g.points])).toEqual([
-      ['session-0', 'Run 5 km', '+10 per km', 50],
+      ['session-0', 'Run day', '+10 per km', 0],
       ['session-1', 'Yoga · 30 min', '+60 at 30 min', 60],
     ]);
   });
@@ -406,7 +394,6 @@ describe('flexible days', () => {
     const data = withPlan(
       aQuest({
         workouts: [aLift('2026-12-21'), aTimed('2026-12-22'), aRun('2026-12-22', 6)],
-        runWeeks: [aRunWeek('2026-12-21', 6, 6, 8)],
       }),
       { tue: [{ activity: 'run' }, { activity: 'yoga' }] },
     );
@@ -414,7 +401,7 @@ describe('flexible days', () => {
 
     expect(week.goals.slice(0, 3).map((g) => [g.id, g.title, g.have, g.need, g.points])).toEqual([
       ['sessions', '7 sessions', 3, 7, 150],
-      ['run-km', 'Run 20 km', 6, 20, 50],
+      ['run-km', 'Run 15 km', 6, 15, 50],
       ['step-days', 'Hit 10,000 steps on 5 days', 0, 5, 40],
     ]);
   });

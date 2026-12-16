@@ -46,7 +46,7 @@ describe('daySessions', () => {
     expect(extras[0]?.points).toBe(60);
   });
 
-  it('holds two sessions planned on one day, each with its own target', () => {
+  it('holds two sessions planned on one day, cardio earning only once logged', () => {
     const data = withPlan(aQuest({ workouts: [aTimed('2026-12-17', 'yoga', 20)] }), {
       thu: [
         { activity: 'walk', amount: 8 },
@@ -56,7 +56,7 @@ describe('daySessions', () => {
     const { planned } = daySessions(data, thursday);
 
     expect(planned.map((r) => [r.planned?.activity, r.done?.activity, r.points])).toEqual([
-      ['walk', undefined, 48],
+      ['walk', undefined, 0],
       ['yoga', 'yoga', 60],
     ]);
   });

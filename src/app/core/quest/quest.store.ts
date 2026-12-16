@@ -14,7 +14,6 @@ import type {
 } from '@core/models/quest.models';
 import { ClockService } from '@core/platform/clock.service';
 import type { IsoDate } from '@shared/models/iso-date.models';
-import { startOfWeek } from '@shared/util/dates';
 import { canLogOn } from './backfill';
 import { emptyQuest, toEntryId } from './defaults';
 import { parseBackup, toBackup, type QuestBackup } from './backup';
@@ -26,7 +25,6 @@ import { changePlan } from './plan';
 import { removeTreat, restoreTreat, updateTreat, type TreatDraft } from './treats';
 import { previewPoints } from './preview';
 import { toggleRestDay } from './rest';
-import { setRunWeek } from './run-plan';
 import { pointsSummary } from './totals';
 import { QuestRepository } from './quest.repository';
 import {
@@ -176,16 +174,6 @@ export class QuestStore {
     const changed = changePlan(data, plan, this.$today());
     if (changed !== data) {
       this.commit(changed);
-    }
-  }
-
-  /**
-   * Plans the distances (km, in run order) for the week starting `weekOf`, and for the weeks after
-   * it that have none of their own. Weeks already over are left alone.
-   */
-  setRunWeek(weekOf: IsoDate, km: readonly number[]): void {
-    if (weekOf >= startOfWeek(this.$today())) {
-      this.commit(setRunWeek(this.$data(), weekOf, km));
     }
   }
 
