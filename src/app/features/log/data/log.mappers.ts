@@ -1,19 +1,26 @@
 import type { PointsPreview } from '@core/models/points.models';
 import type {
+  ActivityId,
   LiftSession,
   LiftSet,
+  PlanSession,
   QuestData,
   QuestEntryDraft,
   UnitSettings,
 } from '@core/models/quest.models';
 import { loggableDays } from '@core/quest/backfill';
-import { dayLabel } from '@core/quest/activities';
+import {
+  dayLabel,
+  isBuiltInActivity,
+  isCardioActivity,
+  isLiftSession,
+} from '@core/quest/activities';
+import { targetMinutes } from '@core/quest/sessions';
 import { sessionsOn } from '@core/quest/plan';
 import { plannedKmOn } from '@core/quest/run-plan';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { DayPickerDayVm } from '@shared/ui/day-picker.models';
 import { formatLongDate, formatShortDate } from '@shared/util/dates';
-import { assertNever } from '@shared/util/assert-never';
 import { formatPoints, parseDuration } from '@shared/util/format';
 import {
   bodyWeightFromInput,
@@ -24,61 +31,41 @@ import {
 import type { LogFields, LogFormValue, LogOption, PointsPreviewVm } from './log.models';
 
 export function fieldsFor(option: LogOption): LogFields {
-  switch (option) {
-    case 'run':
-    case 'walk':
-    case 'cycle':
-      return 'cardio';
-    case 'chest-triceps':
-    case 'back-biceps':
-    case 'shoulders-legs':
-      return 'lift';
-    case 'calories':
-      return 'calories';
-    case 'weigh-in':
-      return 'weigh-in';
-    default:
-      return assertNever(option);
+  const simple: readonly LogFields[] = ['steps', 'calories', 'weigh-in'];
+  const field = simple.find((f) => f === option);
+  if (field) {
+    return field;
   }
+  if (isLiftSession(option)) {
+    return 'lift';
+  }
+  return isCardioActivity(option) ? 'cardio' : 'timed';
 }
 
 /** The plan day an option logs, if it's a lift. */
 export function liftSessionOf(option: LogOption): LiftSession | undefined {
-  switch (option) {
-    case 'chest-triceps':
-    case 'back-biceps':
-    case 'shoulders-legs':
-      return option;
-    case 'run':
-    case 'walk':
-    case 'cycle':
-    case 'calories':
-    case 'weigh-in':
-      return undefined;
-    default:
-      return assertNever(option);
-  }
+  return isLiftSession(option) ? option : undefined;
 }
 
 /**
- * The `?activity=` a screen opens Log with (a mission on Today), as an option to pick; undefined
- * when there is none or it isn't one, so Log opens as it would from the tab.
+ * The `?activity=` a screen opens Log with (a mission on Today, or Add a session), as an option to
+ * pick: a built-in activity, one of the person's own, steps, calories or a weigh-in. Undefined when
+ * there is none or it isn't one, so Log opens as it would from the tab.
  */
-export function parseLogOption(value: string | undefined): LogOption | undefined {
-  switch (value) {
-    case 'run':
-    case 'chest-triceps':
-    case 'back-biceps':
-    case 'shoulders-legs':
-    case 'walk':
-    case 'cycle':
-    case 'calories':
-    case 'weigh-in':
-      return value;
-    case undefined:
-    default:
-      return undefined;
+export function parseLogOption(
+  data: Pick<QuestData, 'activities'>,
+  value: string | undefined,
+): LogOption | undefined {
+  if (value === undefined) {
+    return undefined;
   }
+  if (value === 'steps' || value === 'calories' || value === 'weigh-in') {
+    return value;
+  }
+  if (isBuiltInActivity(value)) {
+    return value;
+  }
+  return data.activities.find((a) => a.id === value)?.id;
 }
 
 function isPositive(value: number | null): value is number {
@@ -96,34 +83,45 @@ export function toDraft(
   sets: readonly LiftSet[] = [],
 ): QuestEntryDraft | undefined {
   const { option } = form;
-  switch (option) {
-    case 'run':
-    case 'walk':
-    case 'cycle': {
-      const seconds = parseDuration(form.time);
-      return isPositive(form.distance) && seconds !== undefined && seconds > 0
-        ? {
-            kind: 'cardio',
-            activity: option,
-            distanceKm: distanceFromUnit(form.distance, units.distance),
-            durationSeconds: seconds,
-            effort: form.effort,
-          }
-        : undefined;
-    }
-    case 'chest-triceps':
-    case 'back-biceps':
-    case 'shoulders-legs':
-      return { kind: 'lift', session: option, effort: form.effort, sets };
-    case 'calories':
-      return isPositive(form.kcal) ? { kind: 'calories', kcal: Math.round(form.kcal) } : undefined;
-    case 'weigh-in':
-      return isPositive(form.weight)
-        ? { kind: 'weigh-in', kg: bodyWeightFromInput(form.weight, units.bodyWeight) }
-        : undefined;
-    default:
-      return assertNever(option);
+  if (option === 'steps') {
+    return isPositive(form.steps) ? { kind: 'steps', steps: Math.round(form.steps) } : undefined;
   }
+  if (option === 'calories') {
+    return isPositive(form.kcal) ? { kind: 'calories', kcal: Math.round(form.kcal) } : undefined;
+  }
+  if (option === 'weigh-in') {
+    return isPositive(form.weight)
+      ? { kind: 'weigh-in', kg: bodyWeightFromInput(form.weight, units.bodyWeight) }
+      : undefined;
+  }
+  return activityDraft(form, option, units, sets);
+}
+
+/** A session of `activity`: a lift day with its sets, cardio with a distance and time, or minutes. */
+function activityDraft(
+  form: LogFormValue,
+  activity: ActivityId,
+  units: UnitSettings,
+  sets: readonly LiftSet[],
+): QuestEntryDraft | undefined {
+  if (isLiftSession(activity)) {
+    return { kind: 'lift', session: activity, effort: form.effort, sets };
+  }
+  if (isCardioActivity(activity)) {
+    const seconds = parseDuration(form.time);
+    return isPositive(form.distance) && seconds !== undefined && seconds > 0
+      ? {
+          kind: 'cardio',
+          activity,
+          distanceKm: distanceFromUnit(form.distance, units.distance),
+          durationSeconds: seconds,
+          effort: form.effort,
+        }
+      : undefined;
+  }
+  return isPositive(form.minutes) && !isBuiltInLiftOrCardio(activity)
+    ? { kind: 'timed', activity, minutes: Math.round(form.minutes), effort: form.effort }
+    : undefined;
 }
 
 export function toPointsPreviewVm(preview: PointsPreview): PointsPreviewVm {
@@ -182,10 +180,28 @@ export function toDayNote(
   };
 }
 
-/** The run plan's distance for `day`, in the units it's typed in, to fill in a run. */
-export function plannedDistanceInput(data: QuestData, day: IsoDate): number | null {
-  const km = plannedKmOn(data, day);
+/** The session of `activity` planned on `day`, if there is one. */
+function plannedOf(data: QuestData, day: IsoDate, activity: ActivityId): PlanSession | undefined {
+  return sessionsOn(data.settings, day).find((s) => s.activity === activity);
+}
+
+/**
+ * The distance planned for `day`'s session of `activity` (the run plan's, for a run), in the units
+ * it's typed in, to fill in cardio.
+ */
+export function plannedDistanceInput(
+  data: QuestData,
+  day: IsoDate,
+  activity: ActivityId,
+): number | null {
+  const planned = plannedOf(data, day, activity);
+  const km = activity === 'run' ? plannedKmOn(data, day) : planned?.amount;
   return km === undefined ? null : distanceToUnit(km, data.settings.units.distance);
+}
+
+/** The minutes a timed session earns its points at: the plan's for the day, or the activity's. */
+export function plannedMinutesInput(data: QuestData, day: IsoDate, activity: ActivityId): number {
+  return targetMinutes(data, plannedOf(data, day, activity), activity);
 }
 
 /** Shown over a run when the run plan has a distance for `day`, as that's what's filled in. */
@@ -200,4 +216,8 @@ export function toRunPlanNote(
         title: `Your run plan says ${formatDistanceTarget(km, data.settings.units.distance)}`,
         detail: 'It’s filled in: change it to what you actually ran.',
       };
+}
+
+function isBuiltInLiftOrCardio(activity: ActivityId): boolean {
+  return isLiftSession(activity) || isCardioActivity(activity);
 }

@@ -25,7 +25,11 @@
       <app-notice [title]="note.title" [detail]="note.detail" />
     }
 
-    <app-activity-picker [options]="options" [value]="$option()" (valueChange)="choose($event)" />
+    <app-activity-picker
+      [options]="$options()"
+      [value]="$option()"
+      (valueChange)="choose($event)"
+    />
 
     @switch ($fields()) {
       @case ('cardio') {
@@ -56,6 +60,34 @@
             helperText="Minutes:seconds"
           />
         </div>
+      }
+      @case ('timed') {
+        <ion-input
+          class="number"
+          label="How long (minutes)"
+          labelPlacement="stacked"
+          fill="outline"
+          mode="md"
+          type="number"
+          inputmode="numeric"
+          placeholder="30"
+          formControlName="minutes"
+          [helperText]="$minutesHelp()"
+        />
+      }
+      @case ('steps') {
+        <ion-input
+          class="number"
+          [label]="$dayName() + '\'s steps'"
+          labelPlacement="stacked"
+          fill="outline"
+          mode="md"
+          type="number"
+          inputmode="numeric"
+          placeholder="10000"
+          formControlName="steps"
+          helperText="From your phone or watch"
+        />
       }
       @case ('calories') {
         <ion-input
@@ -105,7 +137,7 @@
       }
     }
 
-    @if ($fields() === 'cardio' || $fields() === 'lift') {
+    @if ($hasEffort()) {
       <div class="field">
         <span class="text-small strong muted" id="effort-label">Effort</span>
         <app-segmented-switch

@@ -15,16 +15,17 @@ import {
   IonToolbar,
   NavController,
 } from '@ionic/angular';
-import {
-  barbellOutline,
-  bicycleOutline,
-  flameOutline,
-  footstepsOutline,
-  scaleOutline,
-  walkOutline,
-} from 'ionicons/icons';
+import { flameOutline, footstepsOutline, scaleOutline } from 'ionicons/icons';
 import { backLink } from '@core/layout/back-link';
-import type { Effort, ExerciseDraft, LiftSession } from '@core/models/quest.models';
+import type { Effort, ExerciseDraft, LiftSession, QuestData } from '@core/models/quest.models';
+import {
+  activityInfo,
+  CARDIO_ACTIVITIES,
+  LIFT_ACTIVITIES,
+  TIMED_ACTIVITIES,
+} from '@core/quest/activities';
+import { goalIconSvg } from '@core/quest/icons';
+import { SESSION_POINTS } from '@core/quest/sessions';
 import { ToastService } from '@core/error/toast.service';
 import { cheer } from '@core/feedback/cheers';
 import { FeedbackService } from '@core/feedback/feedback.service';
@@ -65,6 +66,7 @@ import {
   liftSessionOf,
   parseLogOption,
   plannedDistanceInput,
+  plannedMinutesInput,
   toDayNote,
   toRunPlanNote,
   toDraft,
@@ -77,16 +79,30 @@ import { ExerciseCard } from './ui/exercise-card';
 import { ExercisePicker } from './ui/exercise-picker';
 import type { ActivityOptionVm } from './ui/activity-picker.models';
 
-const OPTIONS: readonly (ActivityOptionVm & { readonly id: LogOption })[] = [
-  { id: 'run', label: 'Run', icon: walkOutline, isFood: false },
-  { id: 'chest-triceps', label: 'Chest & triceps', icon: barbellOutline, isFood: false },
-  { id: 'back-biceps', label: 'Back & biceps', icon: barbellOutline, isFood: false },
-  { id: 'shoulders-legs', label: 'Shoulders & legs', icon: barbellOutline, isFood: false },
-  { id: 'walk', label: 'Walk', icon: footstepsOutline, isFood: false },
-  { id: 'cycle', label: 'Cycle', icon: bicycleOutline, isFood: false },
-  { id: 'calories', label: 'Calories', icon: flameOutline, isFood: true },
-  { id: 'weigh-in', label: 'Weigh-in', icon: scaleOutline, isFood: false },
-];
+type LogOptionVm = ActivityOptionVm & { readonly id: LogOption };
+
+/**
+ * Everything Log can record: run first, the lift days, other cardio, yoga and the like, the
+ * person's own activities, then steps, calories and the weigh-in.
+ */
+function logOptions(data: QuestData): readonly LogOptionVm[] {
+  const activities = [
+    'run' as const,
+    ...LIFT_ACTIVITIES,
+    ...CARDIO_ACTIVITIES.filter((a) => a !== 'run'),
+    ...TIMED_ACTIVITIES,
+    ...data.activities.map((a) => a.id),
+  ].map((id): LogOptionVm => {
+    const info = activityInfo(data, id);
+    return { id, label: info.name, icon: goalIconSvg(info.icon), isFood: false };
+  });
+  return [
+    ...activities,
+    { id: 'steps', label: 'Steps', icon: footstepsOutline, isFood: false },
+    { id: 'calories', label: 'Calories', icon: flameOutline, isFood: true },
+    { id: 'weigh-in', label: 'Weigh-in', icon: scaleOutline, isFood: false },
+  ];
+}
 
 const EFFORTS: readonly (SegmentOption & { readonly id: Effort })[] = [
   { id: 'easy', label: 'Easy' },
@@ -141,7 +157,7 @@ export class LogPage implements OnInit {
   /** `?day=2026-12-15` to log for a missed day, as a mission on Today sends for an earlier day. */
   readonly day = input<string>();
 
-  protected readonly options = OPTIONS;
+  protected readonly $options = computed(() => logOptions(this.store.$data()));
   protected readonly efforts = EFFORTS;
 
   protected readonly form = new FormGroup({
@@ -149,6 +165,8 @@ export class LogPage implements OnInit {
     distance: new FormControl<number | null>(null),
     time: new FormControl('', { nonNullable: true }),
     effort: new FormControl<Effort>('steady', { nonNullable: true }),
+    minutes: new FormControl<number | null>(null),
+    steps: new FormControl<number | null>(null),
     kcal: new FormControl<number | null>(null),
     weight: new FormControl<number | null>(null),
   });
@@ -192,6 +210,23 @@ export class LogPage implements OnInit {
     this.$option() === 'run' ? toRunPlanNote(this.store.$data(), this.$day()) : undefined,
   );
   protected readonly $fields = computed(() => fieldsFor(this.$option()));
+  protected readonly $hasEffort = computed(() =>
+    ['cardio', 'lift', 'timed'].includes(this.$fields()),
+  );
+  /** "+60 at 30 min": what a timed session needs to earn its points. */
+  protected readonly $minutesHelp = computed(() => {
+    const option = this.$option();
+    if (
+      this.$fields() !== 'timed' ||
+      option === 'steps' ||
+      option === 'calories' ||
+      option === 'weigh-in'
+    ) {
+      return undefined;
+    }
+    const minutes = plannedMinutesInput(this.store.$data(), this.$day(), option);
+    return `Earns ${formatPoints(SESSION_POINTS.timed)} at ${minutes} min`;
+  });
   protected readonly $cards = computed(() =>
     this.$liftState()
       .map((state) => toExerciseCardVm(this.store.$data(), state, this.$liftUnit()))
@@ -226,11 +261,12 @@ export class LogPage implements OnInit {
     this.$pickedState.set(day === today ? undefined : day);
     // A mission sends what to log; otherwise a lift left half done that day carries on.
     const option =
-      parseLogOption(this.activity()) ?? liftProgressOn(this.store.$data(), this.$day())?.session;
+      parseLogOption(this.store.$data(), this.activity()) ??
+      liftProgressOn(this.store.$data(), this.$day())?.session;
     if (option) {
       this.choose(option);
     } else {
-      this.fillPlannedDistance();
+      this.fillPlanned();
     }
   }
 
@@ -238,23 +274,34 @@ export class LogPage implements OnInit {
     this.$pickedState.set(day === this.store.$today() ? undefined : day);
     // A lift picks up where that day was left, or starts afresh.
     this.startLift(liftSessionOf(this.$option()));
-    this.fillPlannedDistance();
+    this.fillPlanned();
   }
 
   protected choose(id: string): void {
-    const option = OPTIONS.find((o) => o.id === id);
+    const option = this.$options().find((o) => o.id === id);
     if (option) {
       this.form.controls.option.setValue(option.id);
       this.startLift(liftSessionOf(option.id));
-      this.fillPlannedDistance();
+      this.fillPlanned();
     }
   }
 
-  /** A run starts at the run plan's distance for the day, until a distance is typed. */
-  private fillPlannedDistance(): void {
-    const distance = this.form.controls.distance;
-    if (this.$option() === 'run' && !distance.dirty) {
-      distance.setValue(plannedDistanceInput(this.store.$data(), this.$day()));
+  /**
+   * Cardio starts at the distance planned for the day (the run plan's, for a run), and a timed
+   * session at its target minutes, until something is typed.
+   */
+  private fillPlanned(): void {
+    const { distance, minutes } = this.form.controls;
+    const option = this.$option();
+    const fields = fieldsFor(option);
+    if (option === 'steps' || option === 'calories' || option === 'weigh-in') {
+      return;
+    }
+    if (fields === 'cardio' && !distance.dirty) {
+      distance.setValue(plannedDistanceInput(this.store.$data(), this.$day(), option));
+    }
+    if (fields === 'timed' && !minutes.dirty) {
+      minutes.setValue(plannedMinutesInput(this.store.$data(), this.$day(), option));
     }
   }
 
