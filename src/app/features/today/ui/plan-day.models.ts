@@ -7,7 +7,7 @@ export interface PlanSessionRowVm {
   readonly name: string;
   /** An ionicons SVG. */
   readonly icon: string;
-  /** "30 min" for a timed session, "Any distance" for cardio. */
+  /** "30 min" for a timed session; none otherwise. */
   readonly amount: string | undefined;
   /** It has an amount − and + change (timed sessions, walks, rides and swims). */
   readonly canStep: boolean;

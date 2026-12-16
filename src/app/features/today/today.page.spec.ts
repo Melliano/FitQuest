@@ -61,7 +61,7 @@ describe('TodayPage', () => {
   it("shows today's missions and the points balance from the store", async () => {
     const { element } = await setup();
 
-    expect(getByText(element, 'Run day · 5.2 km')).toBeTruthy();
+    expect(getByText(element, 'Run · 5.2 km')).toBeTruthy();
     expect(getByText(element, "Log today's calories")).toBeTruthy();
     expect(getByText(element, '302')).toBeTruthy();
   });
@@ -118,12 +118,12 @@ describe('TodayPage', () => {
     store.untickMission.mockReturnValue(removed);
     toasts.showUndo.mockResolvedValue('undo');
 
-    const run = element.querySelector<HTMLElement>('button[aria-label^="Untick Run day"]');
+    const run = element.querySelector<HTMLElement>('button[aria-label^="Untick Run"]');
     run?.click();
     await fixture.whenStable();
 
     expect(store.untickMission).toHaveBeenCalledExactlyOnceWith('session-0', '2026-12-12');
-    expect(toasts.showUndo).toHaveBeenCalledWith('Run day · 5.2 km unticked');
+    expect(toasts.showUndo).toHaveBeenCalledWith('Run · 5.2 km unticked');
     expect(store.restoreUnticked).toHaveBeenCalledExactlyOnceWith(removed);
     expect(feedback.give.mock.calls).toEqual([['untick'], ['tick']]);
   });

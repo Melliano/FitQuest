@@ -36,8 +36,8 @@ function amountText(data: QuestData, session: PlanSession): string | undefined {
   if (info.kind === 'timed') {
     return `${session.amount ?? info.targetMinutes} min`;
   }
-  // Cardio has no set distance: it earns per km of what's logged.
-  return info.kind === 'cardio' ? 'Any distance' : undefined;
+  // Cardio has no set distance: what's logged shows on Today.
+  return undefined;
 }
 
 function toRow(data: QuestData, session: PlanSession, index: number): PlanSessionRowVm {
