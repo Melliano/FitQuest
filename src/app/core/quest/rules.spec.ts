@@ -33,7 +33,7 @@ describe('points rules', () => {
       expect(session).toMatchObject({
         isDone: true,
         points: 52,
-        title: 'Run day · 5.2 km',
+        title: 'Run · 5.2 km',
         detail: '31:40',
       });
     });
@@ -44,7 +44,7 @@ describe('points rules', () => {
       expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0')).toMatchObject({
         isDone: false,
         points: 0,
-        title: 'Run day',
+        title: 'Run',
         detail: '+10 per km',
       });
       expect(goal(dailyGoals(inImperial(data), TODAY, TODAY), 'session-0').detail).toBe(
@@ -58,7 +58,7 @@ describe('points rules', () => {
       expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0')).toMatchObject({
         isDone: true,
         points: 84,
-        title: 'Run day · 8.4 km',
+        title: 'Run · 8.4 km',
         detail: '48:20',
       });
     });
@@ -289,12 +289,15 @@ describe('points rules', () => {
         }),
       );
 
-      expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0').title).toBe('Run day · 3.2 mi');
+      expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0').title).toBe('Run · 3.2 mi');
       expect(goal(weeklyGoals(data, TODAY, TODAY), 'runs')).toMatchObject({
         title: '3 runs, 9.3 mi in total',
         detail: '1 of 3 runs · 3.2 of 9.3 mi',
       });
-      expect(goal(monthlyGoals(data, TODAY, TODAY), 'run-km').title).toBe('Run 43.5 mi');
+      expect(goal(monthlyGoals(data, TODAY, TODAY), 'run-count')).toMatchObject({
+        title: 'Run 14 times',
+        detail: '1 of 14 runs · any distance',
+      });
       expect(goal(monthlyGoals(data, TODAY, TODAY), 'weight-loss')).toMatchObject({
         title: 'Lose 4.4 lb this month',
         detail: '3.1 of 4.4 lb',
@@ -332,7 +335,7 @@ describe('flexible days', () => {
     const goals = dailyGoals(data, thursday, later).goals;
 
     expect(goals.slice(0, 2).map((g) => [g.id, g.title, g.detail, g.points])).toEqual([
-      ['session-0', 'Run day', '+10 per km', 0],
+      ['session-0', 'Run', '+10 per km', 0],
       ['session-1', 'Yoga · 30 min', '+60 at 30 min', 60],
     ]);
   });
@@ -401,7 +404,7 @@ describe('flexible days', () => {
 
     expect(week.goals.slice(0, 3).map((g) => [g.id, g.title, g.have, g.need, g.points])).toEqual([
       ['sessions', '7 sessions', 3, 7, 150],
-      ['run-km', 'Run 15 km', 6, 15, 50],
+      ['run-count', 'Run 3 times', 1, 3, 50],
       ['step-days', 'Hit 10,000 steps on 5 days', 0, 5, 40],
     ]);
   });
@@ -417,7 +420,7 @@ describe('flexible days', () => {
 
     expect(month.goals.slice(0, 2).map((g) => [g.id, g.title, g.points])).toEqual([
       ['sessions', '26 sessions', 450],
-      ['run-km', 'Run 65 km', 150],
+      ['run-count', 'Run 13 times', 150],
     ]);
   });
 });

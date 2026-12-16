@@ -53,7 +53,7 @@ export const POINTS = {
     lifts: 100,
     runs: 100,
     sessions: 150,
-    runKm: 50,
+    runCount: 50,
     steps: 40,
     within: 80,
     logged: 40,
@@ -64,7 +64,7 @@ export const POINTS = {
     lifts: 300,
     runs: 300,
     sessions: 450,
-    runKm: 150,
+    runCount: 150,
     within: 250,
     logged: 150,
     weightLoss: 200,
@@ -91,8 +91,6 @@ export const TARGETS = {
     weighInDaysBefore: 2,
     stepDays: 5,
   },
-  /** A planned run with no distance counts as this many km towards the week's and month's km. */
-  defaultRunKm: 5,
   monthly: { lifts: 12, runs: 12, runKm: 60, withinDays: 20, lossKg: 2 },
   /** A checkpoint every `checkpointKg` lost, on the way to the goal weight. */
   milestone: { lossKg: 5, withinStreak: 7, checkpointKg: 2 },
@@ -251,12 +249,12 @@ function toDoGoal(
   const rate = cardioRate(planned.activity, unit);
   return goal({
     ...fields,
-    title: planned.activity === 'run' ? 'Run day' : info.name,
+    title: info.name,
     detail: rate,
   });
 }
 
-/** A planned session once done: as planned ("Run day · 5.2 km"), or swapped ("Yoga instead of run"). */
+/** A planned session once done: as planned ("Run · 5.2 km"), or swapped ("Yoga instead of run"). */
 function doneGoal(
   data: QuestData,
   day: IsoDate,
@@ -273,7 +271,7 @@ function doneGoal(
     title = `${activityInfo(data, done.activity).name} instead of ${info.name.toLowerCase()}`;
     detail = doneTitle(data, done).split(' · ')[1] ?? detail;
   } else if (planned.activity === 'run') {
-    title = `Run day · ${formatDistance(done.km, unit)}`;
+    title = `Run · ${formatDistance(done.km, unit)}`;
   } else if (info.kind === 'lift') {
     title = info.name;
   }
@@ -501,29 +499,26 @@ function plannedSessionCount(data: QuestData, days: readonly IsoDate[]): number 
   );
 }
 
-/** The km to run in `days`: a set distance for each planned run. */
-function plannedRunKm(data: QuestData, days: readonly IsoDate[]): number {
-  const runs = days.flatMap((d) =>
-    sessionsOn(data.settings, d).filter((s) => s.activity === 'run'),
-  ).length;
-  return round1(runs * TARGETS.defaultRunKm);
+/** Runs planned in `days`: the target for "Run N times". */
+function plannedRunCount(data: QuestData, days: readonly IsoDate[]): number {
+  return days.flatMap((d) => sessionsOn(data.settings, d).filter((s) => s.activity === 'run'))
+    .length;
 }
 
 /**
- * The training goals from the plan: "N sessions" (paid ones, at most 2 a day) and, when the plan
- * has runs, "Run 15 km". Nothing planned still asks for one session.
+ * The training goals from the plan: "N sessions" (paid ones, at most 2 a day), any activity, and,
+ * when the plan has runs, "Run N times" (any distance). Nothing planned still asks for one session.
  */
 function planGoals(
   data: QuestData,
   days: readonly IsoDate[],
   workouts: readonly Workout[],
-  points: { readonly sessions: number; readonly runKm: number },
+  points: { readonly sessions: number; readonly runCount: number },
 ): readonly GoalProgress[] {
   const need = Math.max(1, plannedSessionCount(data, days));
   const have = sum(days.map((d) => paidSessionCount(data, d)));
-  const runKm = plannedRunKm(data, days);
-  const ran = round1(sum(runsOf(workouts).map((r) => r.km)));
-  const unit = data.settings.units.distance;
+  const runsNeeded = plannedRunCount(data, days);
+  const ran = runsOf(workouts).length;
   return [
     goal({
       id: 'sessions',
@@ -535,15 +530,15 @@ function planGoals(
       tone: 'training',
       icon: 'lift',
     }),
-    ...(runKm > 0
+    ...(runsNeeded > 0
       ? [
           goal({
-            id: 'run-km',
-            title: `Run ${formatDistanceTarget(runKm, unit)}`,
-            points: points.runKm,
-            have: Math.min(ran, runKm),
-            need: runKm,
-            detail: formatDistanceProgress(ran, runKm, unit),
+            id: 'run-count',
+            title: runsNeeded === 1 ? 'Run once' : `Run ${runsNeeded} times`,
+            points: points.runCount,
+            have: Math.min(ran, runsNeeded),
+            need: runsNeeded,
+            detail: `${ran} of ${runsNeeded} runs · any distance`,
             tone: 'training',
             icon: 'run',
           }),

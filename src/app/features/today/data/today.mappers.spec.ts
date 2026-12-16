@@ -23,7 +23,7 @@ describe('toTodayVm', () => {
 
     expect(today.date).toBe('Sat 12 Dec');
     expect(today.missions.map((m) => [m.title, m.points, m.isDone])).toEqual([
-      ['Run day · 5.2 km', '+52', true],
+      ['Run · 5.2 km', '+52', true],
       ["Log today's calories", '+10', false],
       ['Stay within 1,750 kcal', '+30', false],
       ['Weigh in', '0', false],
@@ -146,7 +146,7 @@ describe('toTodayVm', () => {
       undefined,
     ]);
     expect(today.week[5]?.description).toBe('Saturday, run, today');
-    expect(today.missions[0]?.title).toBe('Run day');
+    expect(today.missions[0]?.title).toBe('Run');
   });
 
   it('marks done, today and rest days in the week plan', () => {
@@ -271,7 +271,7 @@ describe('toTodayVm for an earlier day', () => {
     expect(earlier.title).toBe("Thursday's missions");
     expect(earlier.date).toBe('Thu 10 Dec · 2 days ago');
     expect(earlier.missions.map((m) => m.title)).toEqual([
-      'Run day',
+      'Run',
       'Log calories',
       'Stay within 1,750 kcal',
       'Weigh in',

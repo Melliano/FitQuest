@@ -31,9 +31,9 @@ describe('toPlanDayVm', () => {
 
     expect(vm.title).toBe('Saturday');
     expect(vm.rows.map((r) => [r.name, r.amount, r.canStep])).toEqual([
-      ['Run', 'Any distance', false],
+      ['Run', undefined, false],
       ['Yoga', '30 min', true],
-      ['Walk', 'Any distance', false],
+      ['Walk', undefined, false],
       ['Chest & triceps', undefined, false],
     ]);
     expect(vm.warning).toBe('Only 2 sessions a day earn points');
