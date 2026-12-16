@@ -64,6 +64,12 @@ export function toReadyRows(
       value: `${formatNumber(draft.calorieGoal)} kcal a day`,
       tone: 'quest',
     },
+    {
+      id: 'enjoy',
+      label: 'Steps',
+      value: draft.steps.on ? `${formatNumber(draft.steps.target)} a day` : 'Off',
+      tone: draft.steps.on ? 'quest' : 'muted',
+    },
     { id: 'plan', label: 'Week', value: planSummary(draft.plan), tone: 'quest' },
     { id: 'lifts', label: 'Lifts', value: liftsText(draft.plan, exercises, draft), tone: 'quest' },
     { id: 'treats', label: 'Treats', value: treatsText(treats, draft), tone: 'quest' },

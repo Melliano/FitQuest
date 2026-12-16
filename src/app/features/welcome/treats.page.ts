@@ -3,9 +3,10 @@ import { IonButton, IonContent, IonHeader, NavController } from '@ionic/angular'
 import { CheckList } from '@shared/ui/check-list';
 import { StepHeader } from '@shared/ui/step-header';
 import { OnboardingStore } from './data/onboarding.store';
+import { hasLifts } from './data/enjoy.mappers';
 import { ONBOARDING_STEPS, stepHref, togglePicked, toTreatItems } from './data/welcome.mappers';
 
-/** Onboarding step 6: the treats to spend points on. */
+/** Onboarding step 7: the treats to spend points on. */
 @Component({
   selector: 'app-treats-page',
   imports: [IonHeader, IonContent, IonButton, CheckList, StepHeader],
@@ -17,7 +18,10 @@ export class TreatsPage {
   private readonly nav = inject(NavController);
 
   protected readonly total = ONBOARDING_STEPS.length;
-  protected readonly back = stepHref('lifts');
+  /** Back to the lifts step, or past it to the week when there are no lift days. */
+  protected readonly $back = computed(() =>
+    stepHref(hasLifts(this.onboarding.$draft().plan) ? 'lifts' : 'plan'),
+  );
 
   protected readonly $items = computed(() =>
     toTreatItems(this.onboarding.$treats(), this.onboarding.$draft().treatIds),

@@ -10,7 +10,7 @@ import { OnboardingStore } from './data/onboarding.store';
 import { toLiftGroups } from './data/plan.mappers';
 import { ONBOARDING_STEPS, stepHref, togglePicked } from './data/welcome.mappers';
 
-/** Onboarding step 5: the exercises for each lift day in the plan, from a list or added. */
+/** Onboarding step 6 (only with lift days): the exercises for each lift day in the plan, from a list or added. */
 @Component({
   selector: 'app-lifts-page',
   imports: [IonHeader, IonContent, IonButton, AddItem, CheckList, StepHeader],

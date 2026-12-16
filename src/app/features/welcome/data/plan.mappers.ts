@@ -91,18 +91,10 @@ const DAY_NAMES: Readonly<Record<Weekday, string>> = {
   sun: 'Sun',
 };
 
-/** Tapping a day moves it along this loop. */
-const LOOP: readonly PlanDay[] = [
-  one('chest-triceps'),
-  one('back-biceps'),
-  one('shoulders-legs'),
-  one('run'),
-  REST,
-];
-
-function nextDay(day: PlanDay): PlanDay {
-  const at = LOOP.findIndex((d) => d[0]?.activity === day[0]?.activity);
-  return LOOP[(at + 1) % LOOP.length] ?? REST;
+/** Moves a day on to the next in `loop` (a day not in it goes to the first). */
+function nextDay(day: PlanDay, loop: readonly PlanDay[]): PlanDay {
+  const at = loop.findIndex((d) => d[0]?.activity === day[0]?.activity);
+  return loop[(at + 1) % loop.length] ?? REST;
 }
 
 function isWeekday(id: string): id is Weekday {
@@ -119,9 +111,12 @@ export function presetPlan(id: string): WeekPlan | undefined {
   return PLAN_PRESETS.find((p) => p.id === id)?.plan;
 }
 
-/** The plan with one day moved on to its next session, or as it was for an unknown day. */
-export function cycleDay(plan: WeekPlan, id: string): WeekPlan {
-  return isWeekday(id) ? { ...plan, [id]: nextDay(plan[id]) } : plan;
+/**
+ * The plan with one day moved on to its next session in `loop` (the lifts and what they enjoy,
+ * then rest), or as it was for an unknown day.
+ */
+export function cycleDay(plan: WeekPlan, id: string, loop: readonly PlanDay[]): WeekPlan {
+  return isWeekday(id) ? { ...plan, [id]: nextDay(plan[id], loop) } : plan;
 }
 
 /** One row per day: "Mon", "Chest & triceps". Rest days are muted. */

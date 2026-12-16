@@ -45,6 +45,7 @@ describe('OnboardingStore', () => {
       distanceUnit: 'km',
       theme: 'system',
       reminders: emptyQuest().settings.reminders,
+      steps: emptyQuest().settings.steps,
     });
   });
 

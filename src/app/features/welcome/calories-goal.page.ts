@@ -51,6 +51,6 @@ export class CaloriesGoalPage {
       return;
     }
     this.onboarding.update({ calorieGoal });
-    await this.nav.navigateForward(stepHref('plan'));
+    await this.nav.navigateForward(stepHref('enjoy'));
   }
 }

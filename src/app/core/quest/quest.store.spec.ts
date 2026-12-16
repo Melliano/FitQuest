@@ -266,6 +266,7 @@ describe('QuestStore', () => {
       distanceUnit: 'mi',
       theme: 'dark',
       reminders,
+      steps: { on: false, target: 8000 },
     });
 
     expect(store.$data().weighIns).toEqual([{ date: TODAY, kg: 92.4 }]);
@@ -278,6 +279,7 @@ describe('QuestStore', () => {
       theme: 'dark',
       reminders,
       plan: runsOnly,
+      steps: { on: false, target: 8000 },
     });
     expect(store.$data().exercises.map((e) => e.id)).toEqual([bench]);
     expect(store.$data().treats.map((t) => t.title)).toEqual(['Spa day']);

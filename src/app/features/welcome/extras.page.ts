@@ -16,7 +16,7 @@ import { OnboardingStore } from './data/onboarding.store';
 import { retimeReminder, switchReminder, toReminderRows } from './data/extras.mappers';
 import { ONBOARDING_STEPS, READY_HREF, stepHref } from './data/welcome.mappers';
 
-/** Onboarding step 7: lift and distance units, light or dark, and reminder times. Finish shows All set. */
+/** Onboarding step 8: lift and distance units, light or dark, and reminder times. Finish shows All set. */
 @Component({
   selector: 'app-extras-page',
   imports: [IonHeader, IonContent, IonButton, ReminderRow, SegmentedSwitch, StepHeader],

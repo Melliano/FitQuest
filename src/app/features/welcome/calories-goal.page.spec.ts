@@ -22,7 +22,7 @@ describe('CaloriesGoalPage', () => {
     return { fixture, element: fixture.nativeElement as HTMLElement, onboarding, navigate };
   }
 
-  it('keeps a picked goal and moves on to the week plan', async () => {
+  it('keeps a picked goal and moves on to what they enjoy', async () => {
     const { fixture, element, onboarding, navigate } = await setup();
 
     getButton(element, '2,000').click();
@@ -31,7 +31,7 @@ describe('CaloriesGoalPage', () => {
     await fixture.whenStable();
 
     expect(onboarding.update).toHaveBeenCalledExactlyOnceWith({ calorieGoal: 2000 });
-    expect(navigate).toHaveBeenCalledWith('/welcome/plan');
+    expect(navigate).toHaveBeenCalledWith('/welcome/enjoy');
   });
 
   it('takes a typed goal', async () => {

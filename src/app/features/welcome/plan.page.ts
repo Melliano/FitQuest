@@ -3,6 +3,7 @@ import { IonButton, IonContent, IonHeader, NavController } from '@ionic/angular'
 import { ChipGroup } from '@shared/ui/chip-group';
 import { StepHeader } from '@shared/ui/step-header';
 import { ValueList } from '@shared/ui/value-list';
+import { enjoyLoop, hasLifts } from './data/enjoy.mappers';
 import { OnboardingStore } from './data/onboarding.store';
 import {
   cycleDay,
@@ -14,7 +15,7 @@ import {
 } from './data/plan.mappers';
 import { ONBOARDING_STEPS, stepHref } from './data/welcome.mappers';
 
-/** Onboarding step 4: what each day of the week asks for. Starts from a preset. */
+/** Onboarding step 5: what each day of the week asks for. Starts from a preset. */
 @Component({
   selector: 'app-plan-page',
   imports: [IonHeader, IonContent, IonButton, ChipGroup, StepHeader, ValueList],
@@ -26,7 +27,7 @@ export class PlanPage {
   private readonly nav = inject(NavController);
 
   protected readonly total = ONBOARDING_STEPS.length;
-  protected readonly back = stepHref('calories');
+  protected readonly back = stepHref('enjoy');
   protected readonly presets = PLAN_PRESETS;
 
   private readonly $plan = computed(() => this.onboarding.$draft().plan);
@@ -42,10 +43,12 @@ export class PlanPage {
   }
 
   protected changeDay(id: string): void {
-    this.onboarding.update({ plan: cycleDay(this.$plan(), id) });
+    const draft = this.onboarding.$draft();
+    this.onboarding.update({ plan: cycleDay(draft.plan, id, enjoyLoop(draft.enjoy)) });
   }
 
   protected async next(): Promise<void> {
-    await this.nav.navigateForward(stepHref('lifts'));
+    // No lift days, no exercises to pick for them.
+    await this.nav.navigateForward(stepHref(hasLifts(this.$plan()) ? 'lifts' : 'treats'));
   }
 }

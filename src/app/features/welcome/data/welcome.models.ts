@@ -1,9 +1,12 @@
 import type {
+  CardioActivity,
   EntryId,
   Exercise,
   LiftSession,
   ReminderSettings,
+  StepSettings,
   Theme,
+  TimedActivity,
   WeekPlan,
   WeightGoalAim,
 } from '@core/models/quest.models';
@@ -22,12 +25,18 @@ export interface WelcomeWeights {
   readonly goalKg: number;
 }
 
+/** Something to enjoy on the "What do you enjoy?" step: lifting, or one cardio or timed activity. */
+export type EnjoyId = 'lifting' | CardioActivity | TimedActivity;
+
 /** Onboarding's answers so far. Nothing is saved until the last step. */
 export interface OnboardingDraft {
   readonly bodyWeightUnit: WeightUnit;
   readonly weights: WelcomeWeights | undefined;
   readonly weightGoalAim: WeightGoalAim;
   readonly calorieGoal: number;
+  /** What they enjoy, which the suggested week is built from. */
+  readonly enjoy: readonly EnjoyId[];
+  readonly steps: StepSettings;
   readonly plan: WeekPlan;
   /** The starter exercises kept so far: every one, until some are unticked. */
   readonly exerciseIds: readonly EntryId[];

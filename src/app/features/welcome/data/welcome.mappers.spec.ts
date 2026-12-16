@@ -58,6 +58,8 @@ describe('welcome mappers', () => {
       distanceUnit: 'km',
       theme: 'system',
       reminders: emptyQuest().settings.reminders,
+      enjoy: ['lifting', 'run'],
+      steps: emptyQuest().settings.steps,
     });
   });
 
@@ -104,6 +106,7 @@ describe('welcome mappers', () => {
       distanceUnit: 'km',
       theme: 'system',
       reminders: draft.reminders,
+      steps: draft.steps,
     });
   });
 

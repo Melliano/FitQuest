@@ -262,6 +262,7 @@ export class QuestStore {
         },
         theme: setup.theme,
         reminders: setup.reminders,
+        steps: setup.steps,
       },
     });
   }

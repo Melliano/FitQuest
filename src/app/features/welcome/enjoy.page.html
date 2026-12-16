@@ -1,0 +1,35 @@
+<ion-header class="ion-no-border">
+  <app-step-header
+    [step]="4"
+    [total]="total"
+    title="What do you enjoy?"
+    intro="Pick as many as you like. Your suggested week is built from these."
+    [backHref]="back"
+  />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <app-check-list
+      title="Activities"
+      [note]="$note()"
+      [items]="$items()"
+      (toggled)="toggle($event)"
+    />
+
+    <div class="card reminders">
+      <app-switch-row
+        label="Daily steps"
+        [note]="$stepsNote()"
+        [checked]="$steps().on"
+        (checkedChange)="setSteps($event)"
+      />
+    </div>
+
+    <p class="text-caption muted">
+      Suggested week: {{ $week() }}. You can change any day next, and add sessions on Today.
+    </p>
+
+    <ion-button class="next" expand="block" (click)="next()">Next</ion-button>
+  </div>
+</ion-content>

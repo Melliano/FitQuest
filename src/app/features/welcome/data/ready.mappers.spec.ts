@@ -16,6 +16,7 @@ describe('ready mappers', () => {
     expect(toReadyRows(draft, exercises, treats).map((r) => [r.id, r.label, r.value])).toEqual([
       ['', 'Weight', '92.4 kg → 85.0 kg · 0.5 kg a week'],
       ['calories', 'Calories', '1,750 kcal a day'],
+      ['enjoy', 'Steps', '10,000 a day'],
       ['plan', 'Week', '3 lifts · 3 runs · 1 rest'],
       ['lifts', 'Lifts', '12 exercises on 3 days'],
       ['treats', 'Treats', '5 treats, from 800 pts'],
@@ -43,12 +44,14 @@ describe('ready mappers', () => {
       weights: undefined,
       plan: presetPlan('runs-only') ?? draft.plan,
       treatIds: [],
+      steps: { on: false, target: 10000 },
     };
 
     const rows = toReadyRows(empty, exercises, treats);
 
     expect(rows[0]).toMatchObject({ value: 'Not set yet', tone: 'muted' });
-    expect(rows[3]?.value).toBe('No lift days');
-    expect(rows[4]?.value).toBe('None yet');
+    expect(rows[2]).toMatchObject({ value: 'Off', tone: 'muted' });
+    expect(rows[4]?.value).toBe('No lift days');
+    expect(rows[5]?.value).toBe('None yet');
   });
 });
