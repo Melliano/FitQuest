@@ -499,10 +499,15 @@ function plannedSessionCount(data: QuestData, days: readonly IsoDate[]): number 
   );
 }
 
-/** Runs planned in `days`: the target for "Run N times". */
+/** Runs planned in `days`: the week's target for "Run N times". */
 function plannedRunCount(data: QuestData, days: readonly IsoDate[]): number {
   return days.flatMap((d) => sessionsOn(data.settings, d).filter((s) => s.activity === 'run'))
     .length;
+}
+
+/** The month's run target: a week of the plan as it stood on the 1st, times 4 (3 a week → 12). */
+function monthlyRunCount(data: QuestData, from: IsoDate): number {
+  return plannedRunCount(data, dayRange(from, addDays(from, 6))) * 4;
 }
 
 /**
@@ -514,10 +519,10 @@ function planGoals(
   days: readonly IsoDate[],
   workouts: readonly Workout[],
   points: { readonly sessions: number; readonly runCount: number },
+  runsNeeded: number,
 ): readonly GoalProgress[] {
   const need = Math.max(1, plannedSessionCount(data, days));
   const have = sum(days.map((d) => paidSessionCount(data, d)));
-  const runsNeeded = plannedRunCount(data, days);
   const ran = runsOf(workouts).length;
   return [
     goal({
@@ -584,7 +589,10 @@ export function weeklyGoals(data: QuestData, day: IsoDate, today: IsoDate): Goal
   const p = POINTS.weekly;
   const isFlexible = from >= FLEXIBLE_WEEKS_FROM;
   const training = isFlexible
-    ? [...planGoals(data, days, workouts, p), ...stepDaysGoal(data, from, to)]
+    ? [
+        ...planGoals(data, days, workouts, p, plannedRunCount(data, days)),
+        ...stepDaysGoal(data, from, to),
+      ]
     : [
         goal({
           id: 'lifts',
@@ -664,7 +672,7 @@ export function monthlyGoals(data: QuestData, day: IsoDate, today: IsoDate): Goa
   const p = POINTS.monthly;
   const training =
     from >= FLEXIBLE_MONTHS_FROM
-      ? planGoals(data, days, workouts, p)
+      ? planGoals(data, days, workouts, p, monthlyRunCount(data, from))
       : [
           goal({
             id: 'lifts',

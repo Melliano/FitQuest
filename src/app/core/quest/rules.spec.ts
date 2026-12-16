@@ -295,8 +295,8 @@ describe('points rules', () => {
         detail: '1 of 3 runs · 3.2 of 9.3 mi',
       });
       expect(goal(monthlyGoals(data, TODAY, TODAY), 'run-count')).toMatchObject({
-        title: 'Run 14 times',
-        detail: '1 of 14 runs · any distance',
+        title: 'Run 12 times',
+        detail: '1 of 12 runs · any distance',
       });
       expect(goal(monthlyGoals(data, TODAY, TODAY), 'weight-loss')).toMatchObject({
         title: 'Lose 4.4 lb this month',
@@ -415,12 +415,12 @@ describe('flexible days', () => {
     expect(ids.slice(0, 2)).toEqual(['lifts', 'runs']);
   });
 
-  it('sets the month’s session goal from the plan', () => {
+  it('sets the month’s session goal from the plan, and runs as a week’s × 4', () => {
     const month = monthlyGoals(aQuest(), day('2027-01-04'), day('2027-01-04'));
 
     expect(month.goals.slice(0, 2).map((g) => [g.id, g.title, g.points])).toEqual([
       ['sessions', '26 sessions', 450],
-      ['run-count', 'Run 13 times', 150],
+      ['run-count', 'Run 12 times', 150],
     ]);
   });
 });
