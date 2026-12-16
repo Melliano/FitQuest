@@ -268,6 +268,7 @@ export interface QuestSetup {
   readonly distanceUnit: DistanceUnit;
   readonly theme: Theme;
   readonly reminders: ReminderSettings;
+  readonly steps: StepSettings;
 }
 
 /** Something the person logs from the Log or Calories screen, before it's saved. */

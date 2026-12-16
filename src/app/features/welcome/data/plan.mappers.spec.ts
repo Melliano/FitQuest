@@ -8,6 +8,7 @@ import {
   toLiftGroups,
   toPlanRows,
 } from './plan.mappers';
+import { enjoyLoop } from './enjoy.mappers';
 
 describe('plan mappers', () => {
   const { plan } = emptyQuest().settings;
@@ -21,11 +22,13 @@ describe('plan mappers', () => {
     expect(presetPlan('nope')).toBeUndefined();
   });
 
-  it('moves a tapped day on to its next session', () => {
-    expect(cycleDay(plan, 'mon').mon).toEqual(planDay('back-biceps'));
-    expect(cycleDay(plan, 'sat').sat).toEqual(planDay());
-    expect(cycleDay(plan, 'sun').sun).toEqual(planDay('chest-triceps'));
-    expect(cycleDay(plan, 'someday')).toBe(plan);
+  it('moves a tapped day on to its next session in the loop', () => {
+    const loop = enjoyLoop(['lifting', 'run', 'yoga']);
+
+    expect(cycleDay(plan, 'mon', loop).mon).toEqual(planDay('back-biceps'));
+    expect(cycleDay(plan, 'sat', loop).sat).toEqual(planDay('yoga'));
+    expect(cycleDay(plan, 'sun', loop).sun).toEqual(planDay('chest-triceps'));
+    expect(cycleDay(plan, 'someday', loop)).toBe(plan);
   });
 
   it('shows a row per day with rest days muted', () => {

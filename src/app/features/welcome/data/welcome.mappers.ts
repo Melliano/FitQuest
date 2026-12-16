@@ -29,6 +29,7 @@ export const ONBOARDING_STEPS = [
   '',
   'pace',
   'calories',
+  'enjoy',
   'plan',
   'lifts',
   'treats',
@@ -80,6 +81,8 @@ export function startDraft({ settings, exercises, treats }: QuestData): Onboardi
     weights: undefined,
     weightGoalAim: settings.weightGoalAim,
     calorieGoal: settings.calorieGoal,
+    enjoy: ['lifting', 'run'],
+    steps: settings.steps,
     plan: settings.plan,
     exerciseIds: exercises.filter((e) => !e.archived).map((e) => e.id),
     customExercises: [],
@@ -230,5 +233,6 @@ export function toSetup(
     distanceUnit: draft.distanceUnit,
     theme: draft.theme,
     reminders: draft.reminders,
+    steps: draft.steps,
   };
 }
