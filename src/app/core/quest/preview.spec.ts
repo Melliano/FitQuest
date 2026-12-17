@@ -18,7 +18,7 @@ describe('previewPoints', () => {
     expect(
       preview.lines.map(({ label, points, isMilestone }) => ({ label, points, isMilestone })),
     ).toEqual([
-      { label: 'Run day · 5.2 km', points: 52, isMilestone: false },
+      { label: 'Run · 5.2 km', points: 52, isMilestone: false },
       { label: 'Run your first 5K', points: 250, isMilestone: true },
     ]);
     expect(preview.total).toBe(302);

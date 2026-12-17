@@ -105,9 +105,6 @@
       <section aria-labelledby="plan-title">
         <div class="spread text-caption strong muted heading">
           <span id="plan-title">This week's plan</span>
-          @if (vm.hasRuns) {
-            <app-pill-button label="Run distances" (pressed)="openRunSheet()" />
-          }
         </div>
         <app-week-plan [days]="vm.week" (swap)="swapDays($event)" (open)="openPlanDay($event)" />
         <p class="text-small muted summary">{{ vm.weekSummary }}</p>
@@ -154,20 +151,6 @@
 </ion-content>
 
 <app-confetti [burst]="$wins()" [origin]="{ x: 0.5, y: 0.45 }" />
-
-<ion-modal [isOpen]="$isRunSheetOpen()" (didDismiss)="closeRunSheet()">
-  <ng-template>
-    <app-run-distances
-      [week]="$runWeek()"
-      (step)="stepRun($event)"
-      (distance)="setRun($event)"
-      (previous)="showRunWeek(-1)"
-      (next)="showRunWeek(1)"
-      (save)="saveRuns()"
-      (dismiss)="closeRunSheet()"
-    />
-  </ng-template>
-</ion-modal>
 
 <ion-modal [isOpen]="$sessionSheet() !== undefined" (didDismiss)="closeSessionSheet()">
   <ng-template>

@@ -7,7 +7,6 @@ import { goalIconSvg } from '@core/quest/icons';
 import { liftProgressOn } from '@core/quest/lift-progress';
 import { FLEXIBLE_DAYS_FROM, SESSION_POINTS } from '@core/quest/sessions';
 import { sessionsOn } from '@core/quest/plan';
-import { plannedKmOn, runDaysIn } from '@core/quest/run-plan';
 import { weightSummary } from '@core/quest/weight-summary';
 import {
   dailyGoals,
@@ -190,11 +189,10 @@ function describe(data: QuestData, plan: PlanDay): string {
   return dayLabel(data, plan).toLowerCase();
 }
 
-/** "5.2 km" once run, else the planned "6 km"; undefined on other days or with no distance. */
-function runDistance(data: QuestData, day: IsoDate, isDone: boolean): string | undefined {
-  const runKm = round1(sum(runsOf(workoutsBetween(data, day, day)).map((r) => r.km)));
-  const km = isDone ? runKm : plannedKmOn(data, day);
-  return km === undefined ? undefined : formatDistanceTarget(km, data.settings.units.distance);
+/** "5.2 km" once run; undefined before, as a run has no set distance. */
+function runDistance(data: QuestData, day: IsoDate): string | undefined {
+  const km = round1(sum(runsOf(workoutsBetween(data, day, day)).map((r) => r.km)));
+  return km > 0 ? formatDistanceTarget(km, data.settings.units.distance) : undefined;
 }
 
 function weekPlan(data: QuestData, today: IsoDate): readonly WeekPlanDayVm[] {
@@ -205,7 +203,7 @@ function weekPlan(data: QuestData, today: IsoDate): readonly WeekPlanDayVm[] {
     const sessions = dailyGoals(data, date, today).goals.filter((g) => g.id.startsWith('session-'));
     const isDone = sessions.length > 0 && sessions.every((g) => g.isDone);
     const hasRun = plan.some((s) => s.activity === 'run');
-    const distance = hasRun ? runDistance(data, date, isDone) : undefined;
+    const distance = hasRun ? runDistance(data, date) : undefined;
     let state: WeekPlanDayVm['state'];
     if (isDone) {
       state = 'done';
@@ -230,11 +228,9 @@ function weekPlan(data: QuestData, today: IsoDate): readonly WeekPlanDayVm[] {
   });
 }
 
-/** "3 lifts · 3 runs, 21 km · 2 yoga · 1 rest", with this week's planned run distance. */
-function weekSummary(data: QuestData, today: IsoDate): string {
-  const km = sum(runDaysIn(data, startOfWeek(today)).map((day) => plannedKmOn(data, day) ?? 0));
-  const distance = km > 0 ? formatDistanceTarget(km, data.settings.units.distance) : undefined;
-  return planSummary(data, data.settings.plan, distance);
+/** "3 lifts · 3 runs · 2 yoga · 1 rest". */
+function weekSummary(data: QuestData): string {
+  return planSummary(data, data.settings.plan);
 }
 
 function nextTreat(data: QuestData, balance: number): TodayVm['nextTreat'] {
@@ -401,8 +397,7 @@ export function toTodayVm(
       isEarned: shown.isBonusEarned,
     },
     week: weekPlan(data, today),
-    weekSummary: weekSummary(data, today),
-    hasRuns: weekdays().some((d) => data.settings.plan[d].some((s) => s.activity === 'run')),
+    weekSummary: weekSummary(data),
     level: {
       label: `Level ${summary.level}`,
       toNext: `${formatNumber(toNext)} pts to level ${summary.level + 1}`,

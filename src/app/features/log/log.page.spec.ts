@@ -341,7 +341,7 @@ describe('LogPage', () => {
     }
   });
 
-  it("fills in a run with the run plan's distance for the day", async () => {
+  it('leaves a run’s distance empty to type what was run', async () => {
     const { element } = await setup(
       'run',
       undefined,
@@ -349,18 +349,7 @@ describe('LogPage', () => {
     );
 
     const distance = element.querySelector<HTMLIonInputElement>('[formcontrolname="distance"]');
-    expect(distance?.value).toBe(10);
-    expect(getByText(element, 'Your run plan says 10 km')).toBeTruthy();
-  });
-
-  it("changes the filled-in distance to the run plan's for another day picked", async () => {
-    const { fixture, element } = await setup(
-      'run',
-      '2026-12-10',
-      aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] }),
-    );
-    await fixture.whenStable();
-
-    expect(getByText(element, 'Your run plan says 6 km')).toBeTruthy();
+    expect(distance?.value ?? null).toBeNull();
+    expect(element.textContent).not.toContain('run plan');
   });
 });

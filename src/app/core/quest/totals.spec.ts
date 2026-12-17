@@ -89,7 +89,7 @@ describe('milestones and totals', () => {
     it('adds up daily, weekly, monthly and milestone points', () => {
       const data = aQuest({ workouts: [aRun('2026-12-12', 5.2)] });
 
-      // Run day 52 + first 5K 250. Weekly and monthly goals aren't met.
+      // Run 52 + first 5K 250. Weekly and monthly goals aren't met.
       expect(totalEarned(data, TODAY)).toBe(52 + 250);
     });
 

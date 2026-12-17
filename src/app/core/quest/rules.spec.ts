@@ -33,45 +33,33 @@ describe('points rules', () => {
       expect(session).toMatchObject({
         isDone: true,
         points: 52,
-        title: 'Run day · 5.2 km',
+        title: 'Run · 5.2 km',
         detail: '31:40',
       });
     });
 
-    it('asks for the distance in the run plan, with what it would earn', () => {
+    it('leaves a run open, earning per km of what is logged', () => {
       const data = aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] });
 
-      const session = goal(dailyGoals(data, TODAY, TODAY), 'session-0');
-
-      expect(session).toMatchObject({
+      expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0')).toMatchObject({
         isDone: false,
-        points: 100,
-        title: 'Run 10 km',
-        detail: 'From your run plan · +10 per km',
+        points: 0,
+        title: 'Run',
+        detail: '+10 per km',
       });
-      expect(earnedIn(dailyGoals(data, TODAY, TODAY))).toBe(0);
+      expect(goal(dailyGoals(inImperial(data), TODAY, TODAY), 'session-0').detail).toBe(
+        '+16 per mi',
+      );
     });
 
-    it('earns for the distance run, not the distance planned', () => {
-      const data = aQuest({
-        workouts: [aRun('2026-12-12', 8.4, 2900)],
-        runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)],
-      });
+    it('earns for the distance run', () => {
+      const data = aQuest({ workouts: [aRun('2026-12-12', 8.4, 2900)] });
 
       expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0')).toMatchObject({
         isDone: true,
         points: 84,
-        title: 'Run day · 8.4 km',
-        detail: '48:20 · planned 10 km',
-      });
-    });
-
-    it('shows a planned run in miles', () => {
-      const data = inImperial(aQuest({ runWeeks: [aRunWeek('2026-12-07', 5, 6, 10)] }));
-
-      expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0')).toMatchObject({
-        title: 'Run 6.2 mi',
-        detail: 'From your run plan · +16 per mi',
+        title: 'Run · 8.4 km',
+        detail: '48:20',
       });
     });
 
@@ -301,12 +289,15 @@ describe('points rules', () => {
         }),
       );
 
-      expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0').title).toBe('Run day · 3.2 mi');
+      expect(goal(dailyGoals(data, TODAY, TODAY), 'session-0').title).toBe('Run · 3.2 mi');
       expect(goal(weeklyGoals(data, TODAY, TODAY), 'runs')).toMatchObject({
         title: '3 runs, 9.3 mi in total',
         detail: '1 of 3 runs · 3.2 of 9.3 mi',
       });
-      expect(goal(monthlyGoals(data, TODAY, TODAY), 'run-km').title).toBe('Run 43.5 mi');
+      expect(goal(monthlyGoals(data, TODAY, TODAY), 'run-count')).toMatchObject({
+        title: 'Run 12 times',
+        detail: '1 of 12 runs · any distance',
+      });
       expect(goal(monthlyGoals(data, TODAY, TODAY), 'weight-loss')).toMatchObject({
         title: 'Lose 4.4 lb this month',
         detail: '3.1 of 4.4 lb',
@@ -344,7 +335,7 @@ describe('flexible days', () => {
     const goals = dailyGoals(data, thursday, later).goals;
 
     expect(goals.slice(0, 2).map((g) => [g.id, g.title, g.detail, g.points])).toEqual([
-      ['session-0', 'Run 5 km', '+10 per km', 50],
+      ['session-0', 'Run', '+10 per km', 0],
       ['session-1', 'Yoga · 30 min', '+60 at 30 min', 60],
     ]);
   });
@@ -406,7 +397,6 @@ describe('flexible days', () => {
     const data = withPlan(
       aQuest({
         workouts: [aLift('2026-12-21'), aTimed('2026-12-22'), aRun('2026-12-22', 6)],
-        runWeeks: [aRunWeek('2026-12-21', 6, 6, 8)],
       }),
       { tue: [{ activity: 'run' }, { activity: 'yoga' }] },
     );
@@ -414,7 +404,7 @@ describe('flexible days', () => {
 
     expect(week.goals.slice(0, 3).map((g) => [g.id, g.title, g.have, g.need, g.points])).toEqual([
       ['sessions', '7 sessions', 3, 7, 150],
-      ['run-km', 'Run 20 km', 6, 20, 50],
+      ['run-count', 'Run 3 times', 1, 3, 50],
       ['step-days', 'Hit 10,000 steps on 5 days', 0, 5, 40],
     ]);
   });
@@ -425,12 +415,12 @@ describe('flexible days', () => {
     expect(ids.slice(0, 2)).toEqual(['lifts', 'runs']);
   });
 
-  it('sets the month’s session goal from the plan', () => {
+  it('sets the month’s session goal from the plan, and runs as a week’s × 4', () => {
     const month = monthlyGoals(aQuest(), day('2027-01-04'), day('2027-01-04'));
 
     expect(month.goals.slice(0, 2).map((g) => [g.id, g.title, g.points])).toEqual([
       ['sessions', '26 sessions', 450],
-      ['run-km', 'Run 65 km', 150],
+      ['run-count', 'Run 12 times', 150],
     ]);
   });
 });

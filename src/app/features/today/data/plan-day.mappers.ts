@@ -1,12 +1,10 @@
 import type { ActivityId, PlanDay, PlanSession, QuestData } from '@core/models/quest.models';
-import { activityInfo, dayLabel, isCardioActivity } from '@core/quest/activities';
+import { activityInfo, dayLabel } from '@core/quest/activities';
 import { goalIconSvg } from '@core/quest/icons';
 import { SESSION_POINTS } from '@core/quest/sessions';
 import type { Weekday } from '@shared/models/iso-date.models';
-import { distanceFromUnit, formatDistanceTarget } from '@shared/util/units';
 import type { PlanDayVm, PlanSessionRowVm } from '../ui/plan-day.models';
 import type { WeekPlanDayVm } from '../ui/week-plan.models';
-import { steppedDistance } from './run-distances.mappers';
 
 /** − and + on a timed session move it this many minutes, between these bounds. */
 const MINUTES_STEP = 5;
@@ -33,24 +31,12 @@ export const OWN_ACTIVITY_MINUTES = [
   { id: '60', label: '60 min' },
 ] as const;
 
-/** Runs take their distance from Run distances, so only other cardio has one here. */
-function hasDistance(activity: ActivityId): boolean {
-  return isCardioActivity(activity) && activity !== 'run';
-}
-
 function amountText(data: QuestData, session: PlanSession): string | undefined {
   const info = activityInfo(data, session.activity);
   if (info.kind === 'timed') {
     return `${session.amount ?? info.targetMinutes} min`;
   }
-  if (session.activity === 'run') {
-    return 'Set in Run distances';
-  }
-  if (info.kind === 'cardio') {
-    return session.amount === undefined
-      ? 'Any distance'
-      : formatDistanceTarget(session.amount, data.settings.units.distance);
-  }
+  // Cardio has no set distance: what's logged shows on Today.
   return undefined;
 }
 
@@ -62,10 +48,8 @@ function toRow(data: QuestData, session: PlanSession, index: number): PlanSessio
     name: info.name,
     icon: goalIconSvg(info.icon),
     amount: amountText(data, session),
-    canStep: isTimed || hasDistance(session.activity),
-    canStepDown: isTimed
-      ? (session.amount ?? info.targetMinutes) > MIN_MINUTES
-      : session.amount !== undefined,
+    canStep: isTimed,
+    canStepDown: isTimed && (session.amount ?? info.targetMinutes) > MIN_MINUTES,
   };
 }
 
@@ -94,7 +78,7 @@ export function toPlanDayVm(
   };
 }
 
-/** The day with one session's minutes, or distance in the unit shown, a step longer or shorter. */
+/** The day with one timed session's minutes a step longer or shorter. */
 export function steppedAmount(
   data: QuestData,
   draft: PlanDay,
@@ -106,16 +90,11 @@ export function steppedAmount(
       return session;
     }
     const info = activityInfo(data, session.activity);
-    if (info.kind === 'timed') {
-      const minutes = (session.amount ?? info.targetMinutes) + direction * MINUTES_STEP;
-      return { ...session, amount: Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, minutes)) };
-    }
-    if (!hasDistance(session.activity)) {
+    if (info.kind !== 'timed') {
       return session;
     }
-    const shown = steppedDistance(data, session.amount ?? 0, direction);
-    const km = distanceFromUnit(shown, data.settings.units.distance);
-    return km > 0 ? { ...session, amount: km } : { activity: session.activity };
+    const minutes = (session.amount ?? info.targetMinutes) + direction * MINUTES_STEP;
+    return { ...session, amount: Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, minutes)) };
   });
 }
 

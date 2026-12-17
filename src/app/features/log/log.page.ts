@@ -65,10 +65,8 @@ import {
   fieldsFor,
   liftSessionOf,
   parseLogOption,
-  plannedDistanceInput,
   plannedMinutesInput,
   toDayNote,
-  toRunPlanNote,
   toDraft,
   toLogDays,
   toPointsPreviewVm,
@@ -206,9 +204,6 @@ export class LogPage implements OnInit {
   );
 
   protected readonly $option = computed(() => this.$value().option);
-  protected readonly $runPlanNote = computed(() =>
-    this.$option() === 'run' ? toRunPlanNote(this.store.$data(), this.$day()) : undefined,
-  );
   protected readonly $fields = computed(() => fieldsFor(this.$option()));
   protected readonly $hasEffort = computed(() =>
     ['cardio', 'lift', 'timed'].includes(this.$fields()),
@@ -286,19 +281,13 @@ export class LogPage implements OnInit {
     }
   }
 
-  /**
-   * Cardio starts at the distance planned for the day (the run plan's, for a run), and a timed
-   * session at its target minutes, until something is typed.
-   */
+  /** A timed session starts at its target minutes, until something is typed. Distances start empty. */
   private fillPlanned(): void {
-    const { distance, minutes } = this.form.controls;
+    const { minutes } = this.form.controls;
     const option = this.$option();
     const fields = fieldsFor(option);
     if (option === 'steps' || option === 'calories' || option === 'weigh-in') {
       return;
-    }
-    if (fields === 'cardio' && !distance.dirty) {
-      distance.setValue(plannedDistanceInput(this.store.$data(), this.$day(), option));
     }
     if (fields === 'timed' && !minutes.dirty) {
       minutes.setValue(plannedMinutesInput(this.store.$data(), this.$day(), option));

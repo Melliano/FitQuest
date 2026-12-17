@@ -1,6 +1,6 @@
 import { toEntryId } from '@core/quest/defaults';
 import type { WeekPlanDayVm } from '../ui/week-plan.models';
-import { aQuest, inImperial, planDay } from '../../../../testing/builders/quest';
+import { aQuest, planDay } from '../../../../testing/builders/quest';
 import { steppedAmount, toPlanDayVm, withoutSession, withSession } from './plan-day.mappers';
 
 function aWeekDay(weekday: WeekPlanDayVm['weekday'], canMove = true): WeekPlanDayVm {
@@ -20,7 +20,7 @@ function aWeekDay(weekday: WeekPlanDayVm['weekday'], canMove = true): WeekPlanDa
 describe('toPlanDayVm', () => {
   const week = [aWeekDay('mon', false), aWeekDay('tue'), aWeekDay('sat')];
 
-  it('lists the sessions with their minutes or distance, and the days it can swap with', () => {
+  it('lists the sessions with their minutes, and the days it can swap with', () => {
     const day = [
       { activity: 'run' as const },
       { activity: 'yoga' as const },
@@ -31,9 +31,9 @@ describe('toPlanDayVm', () => {
 
     expect(vm.title).toBe('Saturday');
     expect(vm.rows.map((r) => [r.name, r.amount, r.canStep])).toEqual([
-      ['Run', 'Set in Run distances', false],
+      ['Run', undefined, false],
       ['Yoga', '30 min', true],
-      ['Walk', '4 km', true],
+      ['Walk', undefined, false],
       ['Chest & triceps', undefined, false],
     ]);
     expect(vm.warning).toBe('Only 2 sessions a day earn points');
@@ -64,18 +64,7 @@ describe('steppedAmount', () => {
     expect(steppedAmount(data, planDay(spin), 0, -1)).toEqual([{ activity: spin, amount: 40 }]);
   });
 
-  it('steps a distance in the unit shown, back to any distance', () => {
-    expect(steppedAmount(aQuest(), planDay('walk'), 0, 1)).toEqual([
-      { activity: 'walk', amount: 5 },
-    ]);
-    const miles = steppedAmount(inImperial(aQuest()), planDay('walk'), 0, 1);
-    expect(miles.at(0)?.amount).toBe(4.83);
-    expect(steppedAmount(aQuest(), [{ activity: 'swim', amount: 0.5 }], 0, -1)).toEqual([
-      { activity: 'swim' },
-    ]);
-  });
-
-  it('leaves runs and lifts alone', () => {
+  it('leaves cardio and lifts alone', () => {
     const day = planDay('run', 'back-biceps');
 
     expect(steppedAmount(aQuest(), day, 0, 1)).toEqual(day);

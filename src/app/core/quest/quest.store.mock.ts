@@ -23,7 +23,6 @@ export function createQuestStoreMock(data: QuestData = emptyQuest(), today = '20
     removeTreat: vi.fn<QuestStore['removeTreat']>(),
     restoreTreat: vi.fn<QuestStore['restoreTreat']>(),
     changePlan: vi.fn<QuestStore['changePlan']>(),
-    setRunWeek: vi.fn<QuestStore['setRunWeek']>(),
     toggleRest: vi.fn<QuestStore['toggleRest']>(),
     untickMission: vi.fn<QuestStore['untickMission']>(),
     restoreUnticked: vi.fn<QuestStore['restoreUnticked']>(),

@@ -133,11 +133,7 @@ const PLURALS: Readonly<Partial<Record<ActivityId, string>>> = {
  * "3 lifts · 3 runs, 21 km · 2 yoga · 1 rest": the plan's sessions by kind, lift days together.
  * `runDistance` ("21 km") goes after the runs when given.
  */
-export function planSummary(
-  data: Pick<QuestData, 'activities'>,
-  plan: WeekPlan,
-  runDistance?: string,
-): string {
+export function planSummary(data: Pick<QuestData, 'activities'>, plan: WeekPlan): string {
   const days = weekdays().map((d) => plan[d]);
   const sessions = days.flat();
   const lifts = sessions.filter((s) => isLiftSession(s.activity)).length;
@@ -149,8 +145,7 @@ export function planSummary(
       const count = sessions.filter((s) => s.activity === activity).length;
       const name = activityInfo(data, activity).name.toLowerCase();
       const label = count === 1 ? name : (PLURALS[activity] ?? name);
-      const distance = activity === 'run' && runDistance ? `, ${runDistance}` : '';
-      return `${count} ${label}${distance}`;
+      return `${count} ${label}`;
     }),
     `${rests} rest`,
   ].join(' · ');

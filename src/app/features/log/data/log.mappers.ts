@@ -17,17 +17,11 @@ import {
 } from '@core/quest/activities';
 import { targetMinutes } from '@core/quest/sessions';
 import { sessionsOn } from '@core/quest/plan';
-import { plannedKmOn } from '@core/quest/run-plan';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import type { DayPickerDayVm } from '@shared/ui/day-picker.models';
 import { formatLongDate, formatShortDate } from '@shared/util/dates';
 import { formatPoints, parseDuration } from '@shared/util/format';
-import {
-  bodyWeightFromInput,
-  distanceFromUnit,
-  distanceToUnit,
-  formatDistanceTarget,
-} from '@shared/util/units';
+import { bodyWeightFromInput, distanceFromUnit } from '@shared/util/units';
 import type { LogFields, LogFormValue, LogOption, PointsPreviewVm } from './log.models';
 
 export function fieldsFor(option: LogOption): LogFields {
@@ -185,37 +179,9 @@ function plannedOf(data: QuestData, day: IsoDate, activity: ActivityId): PlanSes
   return sessionsOn(data.settings, day).find((s) => s.activity === activity);
 }
 
-/**
- * The distance planned for `day`'s session of `activity` (the run plan's, for a run), in the units
- * it's typed in, to fill in cardio.
- */
-export function plannedDistanceInput(
-  data: QuestData,
-  day: IsoDate,
-  activity: ActivityId,
-): number | null {
-  const planned = plannedOf(data, day, activity);
-  const km = activity === 'run' ? plannedKmOn(data, day) : planned?.amount;
-  return km === undefined ? null : distanceToUnit(km, data.settings.units.distance);
-}
-
 /** The minutes a timed session earns its points at: the plan's for the day, or the activity's. */
 export function plannedMinutesInput(data: QuestData, day: IsoDate, activity: ActivityId): number {
   return targetMinutes(data, plannedOf(data, day, activity), activity);
-}
-
-/** Shown over a run when the run plan has a distance for `day`, as that's what's filled in. */
-export function toRunPlanNote(
-  data: QuestData,
-  day: IsoDate,
-): { readonly title: string; readonly detail: string } | undefined {
-  const km = plannedKmOn(data, day);
-  return km === undefined
-    ? undefined
-    : {
-        title: `Your run plan says ${formatDistanceTarget(km, data.settings.units.distance)}`,
-        detail: 'It’s filled in: change it to what you actually ran.',
-      };
 }
 
 function isBuiltInLiftOrCardio(activity: ActivityId): boolean {
