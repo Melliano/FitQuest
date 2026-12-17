@@ -17,6 +17,9 @@ differs, it says so.
 - **Label every PR**: one `type:`, one or more `area:`, one `size:`, plus `stacked` / `blocked`.
 - **Agents never merge, approve or auto-merge PRs**, and never change repository settings.
 - Lint, tests and build must pass before review. Never bypass checks.
+- **What's new note:** a PR a user would notice (a feature, or a visible fix) adds its note to the top
+  of `WHATS_NEW` in `src/app/core/whats-new/whats-new.ts` (next id, one plain sentence, optional
+  "Show me" link inside the Today tab). A stack adds one, in its last PR. Rules: `docs/contributing.md`.
 
 ## Read before writing code
 
@@ -33,7 +36,8 @@ differs, it says so.
   - Folders: `core/`, `shared/`, `features/`. No feature → feature imports.
 - **Storage (§8):** only `core/platform/storage.service.ts` touches storage (Capacitor Preferences); data is
   checked with Zod in `core/quest/quest.schema.ts` and versioned. Change the saved shape → bump
-  `STORAGE_VERSION` and write a migration.
+  `STORAGE_VERSION` and write a migration. The one exception is What's new's "seen up to" number,
+  its own key checked in `core/whats-new/whats-new.schema.ts`, so backups never carry it.
 - **Testing:** `docs/testing.md`. Every injected dependency is mocked with typed `.mock.ts`
   factories; builders in `src/testing/builders/`; no real dates (use `ClockService` mocks).
 - **Visual design:** the "FitQuest app design" canvas, https://claude.ai/artifact/X3VeSQUFgSLqwa2Z9dNSA7

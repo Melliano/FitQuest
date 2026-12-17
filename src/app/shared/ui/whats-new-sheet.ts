@@ -8,7 +8,8 @@ import type { WhatsNewItemVm } from './whats-new-list.models';
  * The sheet that opens the first time FitQuest starts on a new version: what changed since this
  * phone last looked. Content for an `ion-modal`.
  *
- *   <app-whats-new-sheet [notes]="notes" (show)="open($event)" (done)="close()" />
+ *   <app-whats-new-sheet [notes]="notes" [more]="2" (show)="open($event)" (seeAll)="…"
+ *                        (done)="close()" />
  */
 @Component({
   selector: 'app-whats-new-sheet',
@@ -20,9 +21,13 @@ import type { WhatsNewItemVm } from './whats-new-list.models';
 })
 export class WhatsNewSheet {
   readonly notes = input.required<readonly WhatsNewItemVm[]>();
+  /** How many more notes there are than the sheet lists. */
+  readonly more = input(0);
 
   /** The link of the note whose "Show me" was tapped. */
   readonly show = output<string>();
+  /** "See all", when there are more notes than the sheet lists. */
+  readonly seeAll = output();
   /** "Got it". */
   readonly done = output();
 

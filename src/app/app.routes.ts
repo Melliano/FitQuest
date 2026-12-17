@@ -75,6 +75,12 @@ export const routes: Routes = [
       },
       pushed('lifts', 'Settings', lifts),
       pushed('rewards', 'Settings', rewards),
+      {
+        path: 'whats-new',
+        data: { backText: 'Settings' },
+        loadComponent: () =>
+          import('./features/settings/whats-new.page').then((m) => m.WhatsNewPage),
+      },
     ],
   },
   { path: 'goals/settings', redirectTo: 'settings' },

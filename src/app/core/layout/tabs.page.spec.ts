@@ -136,4 +136,18 @@ describe("TabsPage What's new", () => {
     expect(whatsNew.markAllSeen).toHaveBeenCalledOnce();
     expect(navigate).toHaveBeenCalledExactlyOnceWith('/today/points');
   });
+
+  it('lists four notes and opens the rest on Settings › What’s new', async () => {
+    const notes = [6, 5, 4, 3, 2, 1].map((id) => aNote({ id }));
+    const { fixture } = await started(createWhatsNewServiceMock(notes));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    expect(document.body.querySelectorAll('app-whats-new-sheet li')).toHaveLength(4);
+    getButton(document.body, 'And 2 more · See all').click();
+    await fixture.whenStable();
+    sheetGone();
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/settings/whats-new');
+  });
 });

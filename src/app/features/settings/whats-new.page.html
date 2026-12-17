@@ -1,0 +1,22 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="back?.href" [text]="back?.text" />
+    </ion-buttons>
+  </ion-toolbar>
+  <app-page-title title="What's new" />
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <p class="text-caption muted">Everything added to FitQuest, newest first.</p>
+    @for (day of $days(); track day.released) {
+      <section class="day" [attr.aria-label]="day.label">
+        <h2 class="text-caption strong muted">{{ day.label }}</h2>
+        <app-whats-new-list [notes]="day.notes" />
+      </section>
+    } @empty {
+      <p class="text-body muted">Nothing yet.</p>
+    }
+  </div>
+</ion-content>
