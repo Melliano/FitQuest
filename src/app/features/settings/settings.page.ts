@@ -1,4 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
+import { WhatsNewService } from '@core/whats-new/whats-new.service';
+import { latestNote } from './data/whats-new.mappers';
 import { RouterLink } from '@angular/router';
 import {
   AlertController,
@@ -59,6 +61,7 @@ export class SettingsPage {
   private readonly files = inject(FileShareService);
   private readonly feedback = inject(FeedbackService);
   private readonly nav = inject(NavController);
+  private readonly whatsNew = inject(WhatsNewService);
   private readonly device = inject(DeviceInfoService).describe();
 
   protected readonly bodyWeightUnits = BODY_WEIGHT_UNITS;
@@ -66,6 +69,8 @@ export class SettingsPage {
   protected readonly distanceUnits = DISTANCE_UNITS;
   protected readonly themes = THEMES;
   protected readonly $vm = computed(() => toSettingsVm(this.store.$data()));
+  /** "Latest: Thu 17 Dec", under What's new. */
+  protected readonly $latestNote = computed(() => latestNote(this.whatsNew.$all()));
   protected readonly build = BUILD_INFO;
   protected readonly $feedbackLinks = computed(() => {
     const { theme, units } = this.store.$data().settings;

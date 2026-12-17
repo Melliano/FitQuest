@@ -27,6 +27,7 @@
 - [ ] Under 400 changed lines of hand-written code, or split into a stack (generated files noted below)
 - [ ] Follows the [architecture guide](../docs/architecture.md) and its PR checklist
 - [ ] Docs updated where behaviour changed
+- [ ] What's new note added (`core/whats-new/whats-new.ts`), or not user-facing
 - [ ] Labelled: one `type:`, at least one `area:`, one `size:`, and `stacked` / `blocked` if they apply
 
 ## Not checked / notes for the reviewer

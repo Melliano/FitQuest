@@ -10,7 +10,11 @@
       </div>
     </header>
     <app-whats-new-list [notes]="notes()" (show)="show.emit($event)" />
-    <ng-content />
+    @if (more() > 0) {
+      <button type="button" class="see-all text-small" (click)="seeAll.emit()">
+        And {{ more() }} more · See all
+      </button>
+    }
   </div>
 </ion-content>
 <ion-footer>

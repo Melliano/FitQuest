@@ -20,6 +20,11 @@ import {
   provideAlertControllerMock,
 } from '../../../testing/alert-controller.mock';
 import { getButton } from '../../../testing/dom';
+import {
+  createWhatsNewServiceMock,
+  provideWhatsNewServiceMock,
+} from '@core/whats-new/whats-new.service.mock';
+import { aNote } from '../../../testing/builders/whats-new';
 import { SettingsPage } from './settings.page';
 
 describe('SettingsPage', () => {
@@ -39,6 +44,9 @@ describe('SettingsPage', () => {
         provideAlertControllerMock(alerts),
         provideFeedbackServiceMock(feedback),
         provideDeviceInfoServiceMock(createDeviceInfoServiceMock()),
+        provideWhatsNewServiceMock(
+          createWhatsNewServiceMock([aNote({ id: 1, released: '2026-12-17' })]),
+        ),
       ],
     });
     const fixture = TestBed.createComponent(SettingsPage);
@@ -61,6 +69,15 @@ describe('SettingsPage', () => {
     ]);
     expect(links[0]?.href).toContain('template=bug.yml');
     expect(new URL(links[1]?.href ?? '').searchParams.get('device')).toContain('App: Browser');
+  });
+
+  it("links to What's new, with the day of the latest note", async () => {
+    const { element } = await setup();
+
+    const link = element.querySelector<HTMLAnchorElement>('a[href="/settings/whats-new"]');
+
+    expect(link?.textContent).toContain("What's new");
+    expect(link?.textContent).toContain('Latest: Thu 17 Dec');
   });
 
   it('switches lifts to pounds', async () => {

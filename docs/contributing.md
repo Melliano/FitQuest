@@ -76,6 +76,24 @@ Then:
   stray files.
 - Check the changes against the [architecture guide](architecture.md) and its PR checklist.
 - Update documentation in the same PR as the code it describes.
+- **Add a What's new note** if the change is something a person using the app would notice (below).
+
+### What's new notes
+
+The first time the app opens on a new version, a sheet lists what changed since that phone last
+looked (Settings › What's new lists them all). The notes ship with the code: they're the
+`WHATS_NEW` list in `src/app/core/whats-new/whats-new.ts`.
+
+- **Which PRs:** a new feature, or a fix a person would notice. Not CI, refactors, tests or docs.
+- **One note per feature:** a stacked feature adds its note in its last PR, so nothing half-built is
+  announced.
+- **Add it at the top** with the next `id` (ids only go up and never change), today's date as
+  `released`, an ionicon, a title under 40 characters and one sentence under 100.
+- **Plain words about what the person can now do**, not how it was built: "Tap your points on Today
+  for every point, by day and by kind."
+- **`link`** (optional) is where "Show me" goes: a path inside the Today tab, such as
+  `/today/points`, so Back comes straight back to Today.
+- Tick the What's new box in the PR template, or say why the change isn't user-facing.
 
 ### Opening the PR
 

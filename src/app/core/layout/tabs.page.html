@@ -13,11 +13,14 @@
   </ion-tab-bar>
 </ion-tabs>
 
-<ion-modal [isOpen]="$whatsNew() !== undefined" (didDismiss)="whatsNewClosed()">
+<ion-modal [isOpen]="$whatsNewOpen()" (didDismiss)="whatsNewClosed()">
   <ng-template>
+    @let sheet = $whatsNew();
     <app-whats-new-sheet
-      [notes]="$whatsNew() ?? []"
+      [notes]="sheet.shown"
+      [more]="sheet.more"
       (show)="showMe($event)"
+      (seeAll)="seeAllWhatsNew()"
       (done)="closeWhatsNew()"
     />
   </ng-template>

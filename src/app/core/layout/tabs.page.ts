@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonIcon, IonLabel, IonModal, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
-import type { WhatsNewNote } from '@core/models/whats-new.models';
+import { sheetNotes } from '@core/whats-new/unseen';
 import { WhatsNewService } from '@core/whats-new/whats-new.service';
 import { WhatsNewSheet } from '@shared/ui/whats-new-sheet';
 import {
@@ -50,8 +50,9 @@ export class TabsPage implements OnInit, OnDestroy {
   /** True while a tab switch fades the new tab in (src/theme/motion.scss). */
   protected readonly $switching = signal(false);
 
-  /** The notes on the What's new sheet while it's open. */
-  protected readonly $whatsNew = signal<readonly WhatsNewNote[] | undefined>(undefined);
+  /** What the What's new sheet lists, kept while it slides away. */
+  protected readonly $whatsNew = signal<ReturnType<typeof sheetNotes>>({ shown: [], more: 0 });
+  protected readonly $whatsNewOpen = signal(false);
   /** Where "Show me" goes once the sheet has finished closing. */
   private showAfterClose: string | undefined;
   private whatsNewTimer: ReturnType<typeof setTimeout> | undefined;
@@ -60,7 +61,8 @@ export class TabsPage implements OnInit, OnDestroy {
     this.whatsNewTimer = setTimeout(() => {
       const unseen = this.whatsNew.$unseen();
       if (unseen.length > 0) {
-        this.$whatsNew.set(unseen);
+        this.$whatsNew.set(sheetNotes(unseen));
+        this.$whatsNewOpen.set(true);
       }
     }, this.whatsNewDelay);
   }
@@ -71,16 +73,20 @@ export class TabsPage implements OnInit, OnDestroy {
 
   protected showMe(link: string): void {
     this.showAfterClose = link;
-    this.$whatsNew.set(undefined);
+    this.$whatsNewOpen.set(false);
+  }
+
+  protected seeAllWhatsNew(): void {
+    this.showMe('/settings/whats-new');
   }
 
   protected closeWhatsNew(): void {
-    this.$whatsNew.set(undefined);
+    this.$whatsNewOpen.set(false);
   }
 
   /** However the sheet closed (Got it, Show me or a swipe), its notes have been seen. */
   protected async whatsNewClosed(): Promise<void> {
-    this.$whatsNew.set(undefined);
+    this.$whatsNewOpen.set(false);
     const link = this.showAfterClose;
     this.showAfterClose = undefined;
     await this.whatsNew.markAllSeen();

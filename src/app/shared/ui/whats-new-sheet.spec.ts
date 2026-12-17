@@ -40,4 +40,17 @@ describe('WhatsNewSheet', () => {
 
     expect(events).toEqual(['/today/lifts', 'done']);
   });
+
+  it('offers See all only when there are more notes', async () => {
+    const { fixture, element } = await setup();
+    expect(element.textContent).not.toContain('See all');
+    const seen: string[] = [];
+    fixture.componentInstance.seeAll.subscribe(() => seen.push('all'));
+
+    fixture.componentRef.setInput('more', 2);
+    await fixture.whenStable();
+    getButton(element, 'And 2 more · See all').click();
+
+    expect(seen).toEqual(['all']);
+  });
 });
