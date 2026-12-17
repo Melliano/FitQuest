@@ -1,0 +1,18 @@
+<ul class="notes">
+  @for (note of notes(); track note.id) {
+    <li class="note card">
+      <div class="tile" [class.fix]="note.kind === 'fix'">
+        <ion-icon [icon]="note.icon" aria-hidden="true" />
+      </div>
+      <div class="text">
+        <span class="text-body strong">{{ note.title }}</span>
+        <span class="text-caption muted">{{ note.text }}</span>
+        @if (note.link; as link) {
+          <button type="button" class="show text-caption" (click)="show.emit(link)">
+            Show me ›
+          </button>
+        }
+      </div>
+    </li>
+  }
+</ul>

@@ -49,6 +49,8 @@ export const routes: Routes = [
           pushed('weight', 'Today', weight),
           pushed('rewards', 'Today', rewards),
           pushed('points', 'Today', points),
+          // What's new "Show me" opens My lifts straight from Today.
+          pushed('lifts', 'Today', lifts),
           { path: 'goals', children: goalsTree('Today') },
         ],
       },

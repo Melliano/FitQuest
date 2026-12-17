@@ -1,0 +1,20 @@
+<ion-content>
+  <div class="sheet">
+    <header class="head">
+      <div class="badge banner">
+        <ion-icon [icon]="sparkles" aria-hidden="true" />
+      </div>
+      <div>
+        <h1 class="text-title">What's new</h1>
+        <p class="text-caption muted">Since you last opened FitQuest</p>
+      </div>
+    </header>
+    <app-whats-new-list [notes]="notes()" (show)="show.emit($event)" />
+    <ng-content />
+  </div>
+</ion-content>
+<ion-footer>
+  <ion-toolbar>
+    <ion-button expand="block" (click)="done.emit()">Got it</ion-button>
+  </ion-toolbar>
+</ion-footer>
