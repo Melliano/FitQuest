@@ -7,11 +7,13 @@ export interface MissionDayVm {
   readonly letter: string;
   /** "15". */
   readonly number: string;
-  /** One dot per mission the day's bonus needs: done or not. */
-  readonly dots: readonly boolean[];
+  /** How much of the day's missions (the ones its bonus needs) are done, 0–100: the ring. */
+  readonly percent: number;
+  /** Every mission done: the date sits in a solid circle. */
+  readonly isComplete: boolean;
   /** A day gone by with a session or calories still to log. */
   readonly isOpen: boolean;
   readonly isToday: boolean;
-  /** Read out instead of the letter and dots: "Tuesday 15 December, run, 1 of 3 done". */
+  /** Read out instead of the letter and ring: "Tuesday 15 December, run, 1 of 3 done". */
   readonly description: string;
 }

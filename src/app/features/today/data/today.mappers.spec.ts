@@ -226,7 +226,8 @@ describe('missionDays', () => {
       ['F', '11', false, false],
       ['S', '12', false, true],
     ]);
-    expect(days[6]?.dots).toEqual([true, true, true]);
+    expect(days[6]).toMatchObject({ percent: 100, isComplete: true });
+    expect(days[7]).toMatchObject({ isComplete: false });
     expect(days[6]?.description).toBe('Friday 11 December, shoulders & legs, 3 of 3 done');
   });
 });
