@@ -1,0 +1,40 @@
+<ul class="card rows" [attr.aria-label]="ariaLabel()">
+  @for (row of rows(); track row.id) {
+    <li>
+      <ng-template #content>
+        @if (row.lead; as lead) {
+          @if (lead.kind === 'swatch') {
+            <span class="swatch" [class]="lead.swatch" aria-hidden="true"></span>
+          } @else {
+            <span class="date" aria-hidden="true">
+              <span class="text-tiny strong muted">{{ lead.top }}</span>
+              <span class="text-title">{{ lead.bottom }}</span>
+            </span>
+          }
+        }
+        <span class="text">
+          <span class="text-body strong">{{ row.title }}</span>
+          @if (row.detail; as detail) {
+            <span class="text-caption muted">{{ detail }}</span>
+          }
+        </span>
+        <span class="text-title points" [class]="row.tone">{{ row.points }}</span>
+      </ng-template>
+      @if (row.link; as link) {
+        <a
+          class="row"
+          [routerLink]="link"
+          [queryParams]="row.queryParams"
+          [attr.aria-label]="row.label"
+        >
+          <ng-container [ngTemplateOutlet]="content" />
+          <ion-icon class="open" [icon]="icons.open" aria-hidden="true" />
+        </a>
+      } @else {
+        <div class="row">
+          <ng-container [ngTemplateOutlet]="content" />
+        </div>
+      }
+    </li>
+  }
+</ul>
