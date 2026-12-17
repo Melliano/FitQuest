@@ -168,6 +168,19 @@ describe('points rules', () => {
       expect(goal(none, 'calories')).toMatchObject({ isMissed: false, detail: 'Not logged' });
     });
 
+    it('has no new-best goal from 17 December, when the mission was dropped', () => {
+      const data = aQuest({
+        workouts: [
+          aLift('2026-12-14', 'chest-triceps', [aSet(70, 8)]),
+          aLift('2026-12-18', 'chest-triceps', [aSet(80, 8)]),
+        ],
+      });
+
+      const ids = dailyGoals(data, day('2026-12-18'), day('2026-12-18')).goals.map((g) => g.id);
+
+      expect(ids).not.toContain('new-best');
+    });
+
     it('has no new-best goal on a run day', () => {
       expect(dailyGoals(aQuest(), TODAY, TODAY).goals.map((g) => g.id)).not.toContain('new-best');
     });
