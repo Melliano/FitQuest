@@ -17,14 +17,26 @@
     <app-mission-days [days]="vm.days" [selected]="vm.day" (pick)="showDay($event)" />
 
     @if (vm.isToday) {
-      @if (vm.catchUp; as catchUp) {
-        <button type="button" class="catch-up spread" (click)="showDay(catchUp.day)">
-          <span>
-            <span class="text-body strong block">{{ catchUp.title }}</span>
-            <span class="text-caption muted">{{ catchUp.detail }}</span>
-          </span>
-          <span class="text-body strong food nowrap">Catch up ›</span>
-        </button>
+      @if ($catchUp(); as catchUp) {
+        <app-swipe-away (away)="dismissCatchUp()">
+          <div class="catch-up">
+            <button type="button" class="catch-up-open spread" (click)="showDay(catchUp.day)">
+              <span>
+                <span class="text-body strong block">{{ catchUp.title }}</span>
+                <span class="text-caption muted">{{ catchUp.detail }}</span>
+              </span>
+              <span class="text-body strong food nowrap">Catch up ›</span>
+            </button>
+            <button
+              type="button"
+              class="catch-up-close"
+              aria-label="Hide until tomorrow"
+              (click)="dismissCatchUp()"
+            >
+              <ion-icon [icon]="icons.close" aria-hidden="true" />
+            </button>
+          </div>
+        </app-swipe-away>
       }
 
       <nav class="periods" aria-label="Goal periods">

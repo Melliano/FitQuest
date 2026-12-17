@@ -1,0 +1,10 @@
+:host {
+  display: block;
+  transform: translateX(var(--swipe-x, 0));
+  transition: transform 200ms ease-out;
+  touch-action: pan-y;
+
+  &.dragging {
+    transition: none;
+  }
+}

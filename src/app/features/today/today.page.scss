@@ -107,21 +107,43 @@
 }
 
 .catch-up {
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-3);
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
+  display: flex;
+  align-items: stretch;
   background: var(--food-soft);
   border: var(--border-edge) solid var(--over);
   border-radius: var(--radius-card);
+}
+
+.catch-up-open,
+.catch-up-close {
+  color: var(--ink);
+  font: inherit;
+  background: none;
+  border: 0;
   cursor: pointer;
 
   &:focus-visible {
     @include focus.focus-ring;
   }
+}
+
+.catch-up-open {
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  text-align: left;
+}
+
+.catch-up-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-tap);
+  padding: 0;
+  color: var(--ink-muted);
+  font-size: var(--size-icon);
 }
 
 .nowrap {
