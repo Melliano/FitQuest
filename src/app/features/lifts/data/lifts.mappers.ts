@@ -19,8 +19,20 @@ const LEVEL = 0.1;
 
 const BIG_THREE = ['exercise-bench-press', 'exercise-back-squat', 'exercise-deadlift'] as const;
 
+/** What a session's best is measured by: the heaviest weight lifted, or most reps for bodyweight. */
 function score(exercise: Exercise, session: ExerciseSession): number {
-  return exercise.trackBy === 'reps' ? session.mostReps : session.bestOneRepMax;
+  return exercise.trackBy === 'reps'
+    ? session.mostReps
+    : Math.max(0, ...session.sets.map((s) => s.kg));
+}
+
+/** "60 kg × 8": the heaviest set (more reps wins at the same weight), or "14 reps". */
+function bestSet(exercise: Exercise, sessions: readonly ExerciseSession[], unit: LiftUnit): string {
+  const bests = exerciseBests(sessions);
+  if (exercise.trackBy === 'reps') {
+    return bests.mostReps ? `${bests.mostReps.reps} reps` : '–';
+  }
+  return bests.heaviest ? `${formatLift(bests.heaviest.kg, unit)} × ${bests.heaviest.reps}` : '–';
 }
 
 function amount(exercise: Exercise, value: number, unit: LiftUnit): string {
@@ -38,7 +50,7 @@ function toRow(data: QuestData, exercise: Exercise, today: IsoDate, unit: LiftUn
     id: exercise.id,
     name: exercise.name,
     detail: exerciseDetail(exercise),
-    best: best > 0 ? amount(exercise, best, unit) : '–',
+    best: bestSet(exercise, sessions, unit),
     trend:
       before.length === 0
         ? undefined
