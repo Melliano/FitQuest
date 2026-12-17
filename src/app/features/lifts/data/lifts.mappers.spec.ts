@@ -2,7 +2,7 @@ import { aLift, aQuest, aSet, TODAY } from '../../../../testing/builders/quest';
 import { parseLiftsFilter, toLiftsVm } from './lifts.mappers';
 
 describe('lifts mappers', () => {
-  it('lists one session’s exercises with their best and target', () => {
+  it('lists one session’s exercises with their best set and target', () => {
     const data = aQuest({
       workouts: [
         aLift('2026-12-07', 'chest-triceps', [aSet(72.5, 8), aSet(0, 14, 'exercise-dips')]),
@@ -13,7 +13,7 @@ describe('lifts mappers', () => {
 
     expect(vm.heading).toBe('Chest & triceps · 4 exercises');
     expect(vm.rows.map((r) => [r.name, r.detail, r.best])).toEqual([
-      ['Bench press', 'Barbell · 3 × 8', '91.8 kg'],
+      ['Bench press', 'Barbell · 3 × 8', '72.5 kg × 8'],
       ['Incline dumbbell press', 'Dumbbells · 3 × 10', '–'],
       ['Tricep pushdown', 'Cable · 3 × 12', '–'],
       ['Dips', 'Bodyweight · 3 × max', '14 reps'],
@@ -30,7 +30,7 @@ describe('lifts mappers', () => {
 
     const [bench] = toLiftsVm(data, 'chest-triceps', TODAY).rows;
 
-    expect(bench).toMatchObject({ trend: '▲ 9.5 kg in 8 weeks', trendTone: 'up', isNewBest: true });
+    expect(bench).toMatchObject({ trend: '▲ 7.5 kg in 8 weeks', trendTone: 'up', isNewBest: true });
   });
 
   it('shows weights in pounds when chosen', () => {
@@ -39,7 +39,7 @@ describe('lifts mappers', () => {
       workouts: [aLift('2026-12-07', 'chest-triceps', [aSet(72.5, 8)])],
     });
 
-    expect(toLiftsVm(data, 'chest-triceps', TODAY).rows[0]?.best).toBe('202 lb');
+    expect(toLiftsVm(data, 'chest-triceps', TODAY).rows[0]?.best).toBe('160 lb × 8');
   });
 
   it('adds up the big 3 once each has a best', () => {
