@@ -1,3 +1,6 @@
+import type { IsoDate } from '@shared/models/iso-date.models';
+import type { Redemption } from './quest.models';
+
 /** How often a goal resets. Milestones never do. */
 export type GoalPeriod = 'daily' | 'weekly' | 'monthly' | 'milestone';
 
@@ -66,4 +69,39 @@ export interface PointsLine {
 export interface PointsPreview {
   readonly lines: readonly PointsLine[];
   readonly total: number;
+}
+
+/** Where earned points come from, as the points screen splits them. */
+export type PointsSource = 'missions' | 'bonuses' | 'weekly' | 'monthly' | 'milestones';
+
+/** One kind of points: how many, and how many things paid them (bonus days, goals met). */
+export interface PointsFromSource {
+  readonly source: PointsSource;
+  readonly points: number;
+  readonly count: number;
+}
+
+/** What one day earned: its missions, and the "all done" bonus if it got it. */
+export interface DayPoints {
+  readonly date: IsoDate;
+  readonly missions: number;
+  readonly bonus: number;
+  readonly total: number;
+  /** The day's goals, so a screen can say what paid and what didn't. */
+  readonly goals: GoalSet;
+}
+
+/** How the balance adds up: earned (by kind and by day) less what treats cost. */
+export interface PointsBreakdown {
+  readonly earned: number;
+  readonly spent: number;
+  readonly balance: number;
+  /** In a fixed order: missions, bonuses, weekly, monthly, milestones. */
+  readonly sources: readonly PointsFromSource[];
+  /** Every day from the first entry to today, newest first. */
+  readonly days: readonly DayPoints[];
+  /** Milestones reached, for "First 5K +250". */
+  readonly milestones: readonly GoalProgress[];
+  /** Treats redeemed, newest first. */
+  readonly redemptions: readonly Redemption[];
 }
