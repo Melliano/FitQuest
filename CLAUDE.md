@@ -13,7 +13,9 @@ differs, it says so.
 - **Every change goes through a pull request.** Start on a branch from the latest `origin/main`
   (`<type>/<kebab-description>`), use Conventional Commits, fill in the PR template.
 - **One concern per PR, under 400 changed lines of hand-written code (hard limit 800).** Bigger work
-  is split into a stack of PRs, each based on the one below, titled `[n/total]`.
+  is split into a stack of PRs, each based on the one below, titled `[n/total]`. When the owner says
+  merge, **merge from the stack as one**: squash each PR into the branch below from the top down,
+  then the bottom PR into `main` once. Never one at a time onto `main` (`docs/contributing.md` §4).
 - **Label every PR**: one `type:`, one or more `area:`, one `size:`, plus `stacked` / `blocked`.
 - **Agents never merge, approve or auto-merge PRs**, and never change repository settings.
 - Lint, tests and build must pass before review. Never bypass checks.

@@ -175,18 +175,22 @@ git push -u origin feat/outfit-store           # open PR 2 → base: feat/outfit
   ```bash
   git switch feat/outfit-store && git rebase feat/outfit-rules && git push --force-with-lease
   ```
-- **Before merging any PR in a stack, check its base branch is `main`.** If you merge a PR whose base
-  is another PR's branch, it lands on that branch, not on `main`, and never reaches the app.
-- The stack merges **bottom-up**, one PR at a time. After the bottom PR is squash-merged into `main`,
-  move the next one onto `main`, dropping the lower PR's original commits (they're in `main` now as
-  one squashed commit):
-  ```bash
-  git fetch origin
-  git rebase --onto origin/main feat/outfit-rules feat/outfit-store
-  git push --force-with-lease
-  ```
-  Then change that PR's base branch to `main` on GitHub and remove its `stacked` label.
-- Never merge a PR while the PR below it is still open.
+
+### Merging a stack
+
+A stack merges **as one, from the top down**, never one PR at a time onto `main`. Merging each PR
+separately means moving the next one onto `main` and waiting for CI to run again, for every PR.
+
+1. Check CI is green on every PR in the stack.
+2. Squash-merge the **top** PR into its base (the branch of the PR below it), then the next one down,
+   and so on. Each merge lands on the branch below, so nothing needs moving onto `main` and CI
+   doesn't need to run again.
+3. Squash-merge the **bottom** PR into `main`. It now holds the whole stack, so the whole feature
+   reaches `main` in one commit. Give that commit a title for the whole feature, with every PR
+   number: `feat(today): What's new sheet after an update (#101, #102, #103)`.
+4. Delete the stack's branches.
+
+Merging PRs in any other order, or merging part of a stack, needs the owner's say-so.
 
 ## 5. Rules for Claude and other agents
 
@@ -195,7 +199,8 @@ Everything above applies to agents, plus:
 - **Before changing anything, make sure you're on a feature branch made from the latest
   `origin/main`.** If you're on `main`, create a branch first.
 - **Never push to `main`, merge a PR, approve a PR, enable auto-merge, or change branch protection
-  or repository settings.** These are the owner's decisions.
+  or repository settings.** These are the owner's decisions. When the owner asks for a stack to be
+  merged, merge it from the stack as one (§4, "Merging a stack").
 - **Open a PR for every piece of finished work and label it** (type, area, size, and `stacked` if
   its base isn't `main`), then stop and report the PR link. Agents label through the REST API:
   `gh api repos/<owner>/<repo>/issues/<number>/labels -f "labels[]=type: feat" -f "labels[]=size: S"`. Don't keep
