@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Notice } from './notice';
 
@@ -13,4 +14,18 @@ describe('Notice', () => {
     expect(element.textContent).toContain('Logging for Tue 15 Dec');
     expect(element.textContent).toContain('It counts for Tue 15 Dec.');
   });
+
+  it('puts anything marked notice-end beside the text', async () => {
+    const fixture = TestBed.createComponent(NoticeWithButton);
+    await fixture.whenStable();
+    const notice = (fixture.nativeElement as HTMLElement).querySelector('app-notice');
+
+    expect(notice?.lastElementChild?.textContent.trim()).toBe('Today');
+  });
 });
+
+@Component({
+  imports: [Notice],
+  template: '<app-notice title="Catching up"><b notice-end>Today</b></app-notice>',
+})
+class NoticeWithButton {}

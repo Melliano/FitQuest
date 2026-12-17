@@ -1,4 +1,7 @@
-<span class="text-body strong">{{ title() }}</span>
-@if (detail(); as detail) {
-  <span class="text-caption">{{ detail }}</span>
-}
+<span class="text">
+  <span class="text-body strong">{{ title() }}</span>
+  @if (detail(); as detail) {
+    <span class="text-caption">{{ detail }}</span>
+  }
+</span>
+<ng-content select="[notice-end]" />

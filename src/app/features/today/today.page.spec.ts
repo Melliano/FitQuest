@@ -184,7 +184,7 @@ describe('TodayPage', () => {
     expect(getByText(element, 'Clear all 3 on Friday')).toBeTruthy();
     expect(element.querySelector('app-week-plan')).toBeNull();
 
-    getButton(element, 'Back to today').click();
+    getButton(element, 'Today').click();
     await fixture.whenStable();
 
     expect(getByText(element, "Today's missions")).toBeTruthy();

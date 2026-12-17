@@ -2,6 +2,7 @@
   type="button"
   class="pill text-small strong"
   [class.food]="tone() === 'food'"
+  [class.filled]="filled()"
   (click)="pressed.emit()"
 >
   {{ label() }}
