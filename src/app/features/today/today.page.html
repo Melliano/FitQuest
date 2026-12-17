@@ -170,7 +170,7 @@
 
 <app-confetti [burst]="$wins()" [origin]="{ x: 0.5, y: 0.45 }" />
 
-<ion-modal [isOpen]="$sessionSheet() !== undefined" (didDismiss)="closeSessionSheet()">
+<ion-modal [isOpen]="$sessionSheet() !== undefined" (didDismiss)="sessionSheetClosed()">
   <ng-template>
     @let actions = vm.sessionActions;
     <app-activity-sheet
