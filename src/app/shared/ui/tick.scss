@@ -32,6 +32,15 @@ svg {
   border-color: var(--quest);
 }
 
+:host(.missed) {
+  background-color: var(--over);
+  border-color: var(--over);
+
+  svg {
+    stroke-dashoffset: 0;
+  }
+}
+
 :host(.done) {
   background-color: var(--quest);
   border-color: var(--quest);

@@ -11,6 +11,16 @@ describe('Tick', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  it('crosses out something that can no longer be done', async () => {
+    const fixture = TestBed.createComponent(Tick);
+    fixture.componentRef.setInput('missed', true);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.getAttribute('aria-label')).toBe('Missed');
+    expect(root.querySelector('svg.cross')).toBeTruthy();
+  });
+
   it('says whether it is done', async () => {
     expect((await setup(true)).getAttribute('aria-label')).toBe('Done');
     expect((await setup(false)).getAttribute('aria-label')).toBe('Not done');

@@ -24,6 +24,7 @@
       <span class="text-title points" [class.earned]="row.isDone">{{ row.points }}</span>
       <app-tick
         [done]="row.isDone"
+        [missed]="row.isMissed ?? false"
         [inProgress]="row.isInProgress ?? false"
         [celebrate]="row.isJustDone ?? false"
       />

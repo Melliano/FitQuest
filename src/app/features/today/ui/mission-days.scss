@@ -42,22 +42,66 @@
   }
 }
 
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size-day-ring);
+  height: var(--size-day-ring);
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  circle {
+    fill: none;
+    stroke-width: 3;
+  }
+}
+
+.track {
+  stroke: var(--track);
+}
+
+.arc {
+  stroke: var(--quest);
+  stroke-linecap: round;
+}
+
+.missed {
+  stroke: var(--over);
+  stroke-linecap: round;
+}
+
 .number {
+  position: relative;
   font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
 }
 
-.dots {
-  display: flex;
-  gap: var(--space-1);
+// Every mission done: the date sits in a solid green circle.
+.ring.complete {
+  .track {
+    fill: var(--quest);
+    stroke: var(--quest);
+  }
+
+  .number {
+    color: var(--on-quest);
+  }
 }
 
-.dot {
-  width: var(--space-2);
-  height: var(--space-2);
-  background: var(--edge);
-  border-radius: var(--radius-pill);
+// On the dark tile of the day shown, the track is faint and the arc the light green.
+.selected {
+  .track {
+    stroke: var(--on-banner-muted);
+  }
 
-  &.done {
-    background: var(--quest);
+  .arc {
+    stroke: var(--banner-accent);
   }
 }
