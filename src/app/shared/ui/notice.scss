@@ -1,10 +1,18 @@
 :host {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  align-items: center;
+  gap: var(--space-3);
   padding: var(--space-3);
   color: var(--ink);
   background: var(--quest-soft);
   border: var(--border-edge) solid var(--quest-line);
   border-radius: var(--radius-card);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
 }

@@ -14,6 +14,16 @@
     background: var(--food-soft);
   }
 
+  &.filled {
+    flex: none;
+    color: var(--on-quest);
+    background: var(--quest);
+
+    &.food {
+      background: var(--food);
+    }
+  }
+
   &:focus-visible {
     @include focus.focus-ring;
   }

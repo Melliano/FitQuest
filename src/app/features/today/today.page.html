@@ -56,13 +56,9 @@
         }
       </nav>
     } @else {
-      <div class="looking-back">
-        <app-notice
-          [title]="'Catching up ' + vm.date"
-          detail="Points go to that day, so its week, month and your streak count it."
-        />
-        <app-pill-button label="Back to today" (pressed)="showToday()" />
-      </div>
+      <app-notice [title]="'Catching up ' + vm.date" detail="Points count for that day.">
+        <app-pill-button notice-end label="Today" filled (pressed)="showToday()" />
+      </app-notice>
     }
 
     <section class="stack" [attr.aria-label]="vm.title">
