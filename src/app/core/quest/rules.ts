@@ -388,8 +388,14 @@ function weighInGoal(data: QuestData, day: IsoDate): GoalProgress {
   });
 }
 
+/** Days from this one have no "Set a new best" mission; days before keep it, so their points stay. */
+export const NEW_BEST_UNTIL = '2026-12-17';
+
 /** On a lifting day: +20 for beating any lift's best (see strength.ts), once however many do. */
 function newBestGoal(data: QuestData, day: IsoDate): readonly GoalProgress[] {
+  if (day >= NEW_BEST_UNTIL) {
+    return [];
+  }
   const bests = newBestsOn(data, day);
   const isLiftDay =
     sessionsOn(data.settings, day).some((s) => isLiftSession(s.activity)) ||
