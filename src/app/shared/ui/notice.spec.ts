@@ -15,7 +15,7 @@ describe('Notice', () => {
     expect(element.textContent).toContain('It counts for Tue 15 Dec.');
   });
 
-  it('puts a button marked notice-end beside the text', async () => {
+  it('puts anything marked notice-end beside the text', async () => {
     const fixture = TestBed.createComponent(NoticeWithButton);
     await fixture.whenStable();
     const notice = (fixture.nativeElement as HTMLElement).querySelector('app-notice');
@@ -26,8 +26,6 @@ describe('Notice', () => {
 
 @Component({
   imports: [Notice],
-  template: `<app-notice title="Catching up Tue 15 Dec"
-    ><button notice-end>Today</button></app-notice
-  >`,
+  template: '<app-notice title="Catching up"><b notice-end>Today</b></app-notice>',
 })
 class NoticeWithButton {}
