@@ -311,6 +311,13 @@ describe('toTodayVm session actions', () => {
     );
   });
 
+  it('lets only the planned session still open be held to swap it', () => {
+    const data = aQuest();
+    const missions = toTodayVm(data, pointsSummary(data, friday), friday).missions;
+
+    expect(missions.filter((m) => m.canSwap).map((m) => m.title)).toEqual(['Shoulders & legs']);
+  });
+
   it('offers neither on days scored before sessions were flexible', () => {
     expect(vm().sessionActions).toBe(undefined);
   });

@@ -141,6 +141,7 @@ function toTodayMission(
     link: missionLink(goal, plan, dayParam),
     isRestToggle: isRestDay(goal),
     isUntickable: goal.isDone && isUntickable(goal.id),
+    canSwap: planned !== undefined && !goal.isDone && day >= FLEXIBLE_DAYS_FROM,
   };
 }
 
