@@ -117,7 +117,7 @@ export function toCaloriesVm(data: QuestData, today: IsoDate, day: IsoDate = tod
     status,
     isOver,
     reward: isToday
-      ? `Stay within ${formatNumber(goal)} for +${POINTS.withinCalories} pts`
+      ? `Stay within ${formatNumber(goal)} for +${POINTS.calories} pts`
       : `Counts for ${name}, as if you'd logged it on time`,
     inputLabel: isToday ? "Today's total from your food app" : `${name}'s total from your food app`,
     loggedKcal: kcal,

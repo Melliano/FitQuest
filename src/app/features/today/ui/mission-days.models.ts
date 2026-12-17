@@ -9,6 +9,8 @@ export interface MissionDayVm {
   readonly number: string;
   /** How much of the day's missions (the ones its bonus needs) are done, 0–100: the ring. */
   readonly percent: number;
+  /** How much is missed (over on calories), 0–100: an orange slice after the done part. */
+  readonly missedPercent: number;
   /** Every mission done: the date sits in a solid circle. */
   readonly isComplete: boolean;
   /** A day gone by with a session or calories still to log. */
