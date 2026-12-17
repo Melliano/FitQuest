@@ -143,6 +143,31 @@ describe('points rules', () => {
       expect(set.isBonusEarned).toBe(true);
     });
 
+    it('has one calorie mission from 17 December: +40 within, crossed out when over', () => {
+      const later = day('2026-12-20');
+      const data = aQuest({
+        calories: [calories('2026-12-17', 1700), calories('2026-12-18', 1900)],
+      });
+
+      const within = dailyGoals(data, day('2026-12-17'), later);
+      const over = dailyGoals(data, day('2026-12-18'), later);
+      const none = dailyGoals(data, day('2026-12-19'), later);
+
+      expect(within.goals.filter((g) => g.tone === 'food').map((g) => g.id)).toEqual(['calories']);
+      expect(goal(within, 'calories')).toMatchObject({
+        title: 'Stay within 1,750 kcal',
+        points: 40,
+        isDone: true,
+        isMissed: false,
+      });
+      expect(goal(over, 'calories')).toMatchObject({
+        isDone: false,
+        isMissed: true,
+        detail: 'Over by 150 kcal',
+      });
+      expect(goal(none, 'calories')).toMatchObject({ isMissed: false, detail: 'Not logged' });
+    });
+
     it('has no new-best goal on a run day', () => {
       expect(dailyGoals(aQuest(), TODAY, TODAY).goals.map((g) => g.id)).not.toContain('new-best');
     });

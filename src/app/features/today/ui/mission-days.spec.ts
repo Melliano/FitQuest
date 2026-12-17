@@ -9,6 +9,7 @@ function aDay(date: string, overrides: Partial<MissionDayVm> = {}): MissionDayVm
     letter: 'T',
     number: date.slice(8),
     percent: 33,
+    missedPercent: 0,
     isComplete: false,
     isOpen: false,
     isToday: false,
@@ -45,6 +46,16 @@ describe('MissionDays', () => {
     expect(button('Day 2026-12-11').querySelector('.arc')?.getAttribute('stroke-dasharray')).toBe(
       '33 100',
     );
+  });
+
+  it('shows a missed part of the ring after the done part', async () => {
+    const fixture = TestBed.createComponent(MissionDays);
+    fixture.componentRef.setInput('days', [aDay('2026-12-18', { percent: 50, missedPercent: 25 })]);
+    fixture.componentRef.setInput('selected', day('2026-12-18'));
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('.missed')?.getAttribute('stroke-dasharray')).toBe('0 50 25 100');
   });
 
   it('picks a day when it is tapped', async () => {

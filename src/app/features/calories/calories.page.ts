@@ -22,7 +22,6 @@ import { cheer } from '@core/feedback/cheers';
 import { FeedbackService } from '@core/feedback/feedback.service';
 import { ClockService } from '@core/platform/clock.service';
 import { parseLoggableDay } from '@core/quest/backfill';
-import { POINTS } from '@core/quest/rules';
 import { QuestStore } from '@core/quest/quest.store';
 import type { IsoDate } from '@shared/models/iso-date.models';
 import { DayPicker } from '@shared/ui/day-picker';
@@ -91,7 +90,8 @@ export class CaloriesPage {
     Validators.max(20000),
   ]);
   protected readonly form = new FormGroup({ kcal: this.kcal });
-  protected readonly logReward = `Logging it earns +${POINTS.logCalories}. Update it as often as you like.`;
+  protected readonly logReward =
+    'Logging it ticks the calorie mission. Update it as often as you like.';
 
   ionViewWillEnter(): void {
     this.clock.refresh();

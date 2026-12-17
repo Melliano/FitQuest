@@ -72,6 +72,11 @@
   stroke-linecap: round;
 }
 
+.missed {
+  stroke: var(--over);
+  stroke-linecap: round;
+}
+
 .number {
   position: relative;
   font-family: var(--font-display);

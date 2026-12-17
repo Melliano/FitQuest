@@ -6,6 +6,8 @@ export interface GoalRowVm {
   /** "+52", "+1,000". */
   readonly points: string;
   readonly isDone: boolean;
+  /** Can't be done any more (over on calories): the tick shows a cross. */
+  readonly isMissed?: boolean;
   /** Done just now, so it celebrates: the tick pops and the row flashes green. */
   readonly isJustDone?: boolean;
   /** Started but not finished (a lift day with sets typed), so the tick shows it's under way. */

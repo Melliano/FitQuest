@@ -47,6 +47,8 @@ export const POINTS = {
   runPerKm: 10,
   logCalories: 10,
   withinCalories: 30,
+  /** The one calorie mission from CALORIES_ONE_FROM: log and stay within the goal. */
+  calories: 40,
   steps: 30,
   dailyBonus: 50,
   weekly: {
@@ -141,9 +143,10 @@ export function isWithinGoal(data: QuestData, day: IsoDate, today: IsoDate): boo
 }
 
 export function goal(
-  fields: Omit<GoalProgress, 'isDone' | 'isPending' | 'isExtra'> & {
+  fields: Omit<GoalProgress, 'isDone' | 'isPending' | 'isExtra' | 'isMissed'> & {
     isPending?: boolean;
     isExtra?: boolean;
+    isMissed?: boolean;
   },
 ): GoalProgress {
   return {
@@ -151,6 +154,7 @@ export function goal(
     isDone: fields.have >= fields.need,
     isPending: fields.isPending ?? false,
     isExtra: fields.isExtra ?? false,
+    isMissed: fields.isMissed ?? false,
   };
 }
 
@@ -413,7 +417,56 @@ function newBestGoal(data: QuestData, day: IsoDate): readonly GoalProgress[] {
   ];
 }
 
+/** Days from this one have one calorie mission, "Stay within", in place of "Log" and "Stay within". */
+export const CALORIES_ONE_FROM = '2026-12-17';
+
+/** "Stay within 1,750 kcal": ticked by logging, +40 at midnight if within, crossed out if over. */
+function caloriesGoal(data: QuestData, day: IsoDate, today: IsoDate): GoalProgress {
+  const goalKcal = data.settings.calorieGoal;
+  const logged = caloriesOn(data, day);
+  const isToday = day === today;
+  let detail: string;
+  if (logged === undefined) {
+    detail = isToday ? 'Log your calories from your food app' : 'Not logged';
+  } else if (logged.kcal > goalKcal) {
+    detail = `Over by ${formatNumber(logged.kcal - goalKcal)} kcal`;
+  } else if (isToday) {
+    detail = `${formatNumber(goalKcal - logged.kcal)} kcal left · counts at midnight`;
+  } else {
+    detail = `${formatNumber(logged.kcal)} kcal`;
+  }
+  return goal({
+    id: 'calories',
+    title: `Stay within ${formatNumber(goalKcal)} kcal`,
+    points: POINTS.calories,
+    have: isWithinGoal(data, day, today) ? 1 : 0,
+    need: 1,
+    detail,
+    isPending: isToday && logged !== undefined && logged.kcal <= goalKcal,
+    isMissed: logged !== undefined && logged.kcal > goalKcal,
+    tone: 'food',
+    icon: 'calories',
+  });
+}
+
 export function dailyGoals(data: QuestData, day: IsoDate, today: IsoDate): GoalSet {
+  return goalSet(
+    'daily',
+    [
+      ...sessionGoals(data, day),
+      ...(day >= CALORIES_ONE_FROM
+        ? [caloriesGoal(data, day, today)]
+        : oldCalorieGoals(data, day, today)),
+      ...stepsGoal(data, day),
+      ...newBestGoal(data, day),
+      weighInGoal(data, day),
+    ],
+    POINTS.dailyBonus,
+  );
+}
+
+/** Days before CALORIES_ONE_FROM: "Log calories" +10 and "Stay within" +30, so their points stay. */
+function oldCalorieGoals(data: QuestData, day: IsoDate, today: IsoDate): readonly GoalProgress[] {
   const goalKcal = data.settings.calorieGoal;
   const logged = caloriesOn(data, day);
   const isToday = day === today;
@@ -428,38 +481,30 @@ export function dailyGoals(data: QuestData, day: IsoDate, today: IsoDate): GoalS
   } else {
     withinDetail = `${formatNumber(logged.kcal)} kcal`;
   }
-  return goalSet(
-    'daily',
-    [
-      ...sessionGoals(data, day),
-      goal({
-        id: 'log-calories',
-        title: isToday ? "Log today's calories" : 'Log calories',
-        points: POINTS.logCalories,
-        have: logged === undefined ? 0 : 1,
-        need: 1,
-        detail:
-          logged === undefined ? 'From your food app' : `${formatNumber(logged.kcal)} kcal logged`,
-        tone: 'food',
-        icon: 'calories',
-      }),
-      goal({
-        id: 'within-calories',
-        title: `Stay within ${formatNumber(goalKcal)} kcal`,
-        points: POINTS.withinCalories,
-        have: within ? 1 : 0,
-        need: 1,
-        detail: withinDetail,
-        isPending: isToday && logged !== undefined && logged.kcal <= goalKcal,
-        tone: 'food',
-        icon: 'calories',
-      }),
-      ...stepsGoal(data, day),
-      ...newBestGoal(data, day),
-      weighInGoal(data, day),
-    ],
-    POINTS.dailyBonus,
-  );
+  return [
+    goal({
+      id: 'log-calories',
+      title: isToday ? "Log today's calories" : 'Log calories',
+      points: POINTS.logCalories,
+      have: logged === undefined ? 0 : 1,
+      need: 1,
+      detail:
+        logged === undefined ? 'From your food app' : `${formatNumber(logged.kcal)} kcal logged`,
+      tone: 'food',
+      icon: 'calories',
+    }),
+    goal({
+      id: 'within-calories',
+      title: `Stay within ${formatNumber(goalKcal)} kcal`,
+      points: POINTS.withinCalories,
+      have: within ? 1 : 0,
+      need: 1,
+      detail: withinDetail,
+      isPending: isToday && logged !== undefined && logged.kcal <= goalKcal,
+      tone: 'food',
+      icon: 'calories',
+    }),
+  ];
 }
 
 // ---------- Weekly and monthly ----------

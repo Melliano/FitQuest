@@ -9,6 +9,7 @@ import { FLEXIBLE_DAYS_FROM, SESSION_POINTS } from '@core/quest/sessions';
 import { sessionsOn } from '@core/quest/plan';
 import { weightSummary } from '@core/quest/weight-summary';
 import {
+  caloriesOn,
   dailyGoals,
   monthlyGoals,
   requiredGoals,
@@ -55,6 +56,7 @@ export function toMissionVm(goal: GoalProgress): GoalRowVm {
     detail: goal.detail,
     points: formatPoints(goal.points),
     isDone: goal.isDone,
+    isMissed: goal.isMissed,
     tone: goal.tone,
     icon: goalIconSvg(goal.icon, false),
   };
@@ -87,7 +89,8 @@ function missionLink(goal: GoalProgress, plan: PlanDay, day: DayParam): MissionL
   if (isRestDay(goal)) {
     return undefined;
   }
-  if (goal.id === 'within-calories') {
+  // Once logged, the one calorie mission opens Calories to see or fix the day; before, Log.
+  if (goal.id === 'within-calories' || (goal.id === 'calories' && isLogged(goal))) {
     return { path: '/today/calories', queryParams: 'day' in day ? day : undefined };
   }
   if (goal.isDone) {
@@ -99,6 +102,7 @@ function missionLink(goal: GoalProgress, plan: PlanDay, day: DayParam): MissionL
   }
   switch (goal.id) {
     case 'log-calories':
+    case 'calories':
       return logFor('calories', day);
     case 'weigh-in':
       return logFor('weigh-in', day);
@@ -107,6 +111,11 @@ function missionLink(goal: GoalProgress, plan: PlanDay, day: DayParam): MissionL
     default:
       return undefined;
   }
+}
+
+/** The calorie mission has calories logged: done, waiting for midnight, or over. */
+function isLogged(goal: GoalProgress): boolean {
+  return goal.isDone || goal.isPending || goal.isMissed;
 }
 
 /** The day's rest mission: tapped to mark it rested (or tapped again to undo). */
@@ -256,7 +265,7 @@ function openOn(data: QuestData, day: IsoDate, today: IsoDate): readonly string[
     return [];
   }
   const goals = dailyGoals(data, day, today).goals;
-  const calories = goals.find((g) => g.id === 'log-calories');
+  const isCaloriesOpen = caloriesOn(data, day) === undefined;
   const plan = sessionsOn(data.settings, day);
   const open = goals.flatMap((g) => {
     if (g.isDone) {
@@ -268,7 +277,7 @@ function openOn(data: QuestData, day: IsoDate, today: IsoDate): readonly string[
     const planned = g.id.startsWith('session-') ? plannedFor(g, plan) : undefined;
     return planned ? [activityInfo(data, planned.activity).name.toLowerCase()] : [];
   });
-  return [...open, ...(calories?.isDone === false ? ['calories'] : [])];
+  return [...open, ...(isCaloriesOpen ? ['calories'] : [])];
 }
 
 /** Today and the week before it: the days whose missions can still be ticked. */
@@ -283,6 +292,7 @@ export function missionDays(data: QuestData, today: IsoDate): readonly MissionDa
       letter: weekdayName(day).charAt(0),
       number: String(Number(day.slice(8))),
       percent: toPercent(done, required.length),
+      missedPercent: toPercent(required.filter((g) => g.isMissed).length, required.length),
       isComplete: done === required.length,
       isOpen: openOn(data, day, today).length > 0,
       isToday,

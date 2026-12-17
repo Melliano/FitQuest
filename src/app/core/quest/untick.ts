@@ -8,7 +8,7 @@ import { daySessions } from './sessions';
  */
 export type UntickableMission = string;
 
-const SIMPLE = ['log-calories', 'weigh-in', 'steps'];
+const SIMPLE = ['log-calories', 'calories', 'weigh-in', 'steps'];
 
 export function isUntickable(missionId: string): boolean {
   return /^(session|extra)-\d+$/.test(missionId) || SIMPLE.includes(missionId);
@@ -77,6 +77,7 @@ function removedBy(data: QuestData, mission: UntickableMission, day: IsoDate): U
   const none: Unticked = { workouts: [], calories: [], weighIns: [], steps: [] };
   switch (mission) {
     case 'log-calories':
+    case 'calories':
       return { ...none, calories: data.calories.filter((c) => c.date === day) };
     case 'weigh-in':
       return { ...none, weighIns: data.weighIns.filter((w) => w.date === day) };
