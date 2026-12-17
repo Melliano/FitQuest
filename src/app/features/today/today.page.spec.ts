@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { createToastServiceMock, provideToastServiceMock } from '@core/error/toast.service.mock';
@@ -21,6 +22,7 @@ import {
   weighIn,
   planDay,
 } from '../../../testing/builders/quest';
+import { Hold } from '@shared/ui/hold';
 import { getButton, getByText } from '../../../testing/dom';
 import { TodayPage } from './today.page';
 
@@ -251,11 +253,18 @@ describe('TodayPage', () => {
     });
   });
 
-  it('swaps a planned session still open for something else', async () => {
+  it('swaps a planned session still open for something else when it is held', async () => {
     const { fixture, element } = await setup(aQuest(), '2026-12-18');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const holdables = fixture.debugElement.queryAll(By.directive(Hold));
 
-    getButton(element, 'Swap one').click();
+    expect(element.textContent).not.toContain('Swap one');
+    expect(getByText(element, 'Did something else? Hold a session to swap it.')).toBeTruthy();
+    expect(holdables.filter((h) => h.injector.get(Hold).enabled())).toHaveLength(1);
+    holdables
+      .find((h) => h.injector.get(Hold).enabled())
+      ?.injector.get(Hold)
+      .held.emit();
     await fixture.whenStable();
     expect(getByText(document.body, 'Instead of your shoulders & legs')).toBeTruthy();
     pickActivity('Swim');

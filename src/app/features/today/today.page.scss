@@ -100,6 +100,22 @@
   text-decoration: none;
   background: none;
   border: none;
+  transition: transform 200ms ease-out;
+
+  // Held to swap: no text picking or link preview, and it sinks a touch while the finger rests.
+  &.holdable {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  &.holding {
+    transform: scale(0.97);
+    transition-duration: 500ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .quest {
@@ -150,14 +166,20 @@
   white-space: nowrap;
 }
 
-.session-actions {
+.swap-hint {
   display: flex;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 var(--space-1);
+
+  ion-icon {
+    flex: none;
+  }
 }
 
 .session-action {
   display: flex;
-  flex: 1;
+  width: 100%;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
@@ -165,18 +187,13 @@
   padding: var(--space-2) var(--space-3);
   color: var(--quest);
   font: inherit;
-  background: var(--card);
-  border: var(--border-edge) solid var(--quest-line);
+  background: var(--quest-soft);
+  border: var(--border-edge) dashed var(--quest-line);
   border-radius: var(--radius-control);
   cursor: pointer;
 
   ion-icon {
     font-size: var(--size-icon);
-  }
-
-  &.add {
-    background: var(--quest-soft);
-    border-style: dashed;
   }
 
   &:focus-visible {

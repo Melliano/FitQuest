@@ -27,6 +27,8 @@ export interface MissionVm extends GoalRowVm {
   readonly isRestToggle: boolean;
   /** Done from something logged, so a tap unticks it (with Undo). */
   readonly isUntickable: boolean;
+  /** A planned session still open on a day that takes swaps: holding it picks something else. */
+  readonly canSwap: boolean;
 }
 
 /** The nudge on Today when an earlier day still has something to log. */
@@ -39,11 +41,17 @@ export interface CatchUpVm {
   readonly detail: string;
 }
 
-/** "Add a session" and "Swap one" under the missions, on days that take more than the plan. */
+/**
+ * "Add a session" under the missions, and the sheet a held session opens to swap it, on days that
+ * take more than the plan.
+ */
 export interface SessionActionsVm {
   /** "Thu 17 Dec · 2 sessions a day earn points". */
   readonly addNote: string;
-  /** "Instead of your run", or undefined when nothing planned is still open to swap. */
+  /**
+   * "Instead of your run", the swap sheet's title, or undefined when nothing planned is still open
+   * to swap (then there's no hint to hold one either).
+   */
   readonly swapNote: string | undefined;
 }
 

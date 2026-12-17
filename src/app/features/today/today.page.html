@@ -69,6 +69,8 @@
             [routerLink]="link.path"
             [queryParams]="link.queryParams"
             [attr.aria-label]="mission.title + ', ' + mission.detail"
+            [appHold]="mission.canSwap"
+            (held)="swapSession()"
           >
             <app-goal-row [goal]="mission" />
           </a>
@@ -96,18 +98,16 @@
         }
       }
       @if (vm.sessionActions; as actions) {
-        <div class="session-actions">
-          <button type="button" class="session-action add" (click)="openSessionSheet('add')">
-            <ion-icon [icon]="icons.add" aria-hidden="true" />
-            <span class="text-body strong">Add a session</span>
-          </button>
-          @if (actions.swapNote) {
-            <button type="button" class="session-action" (click)="openSessionSheet('swap')">
-              <ion-icon [icon]="icons.swap" aria-hidden="true" />
-              <span class="text-body strong">Swap one</span>
-            </button>
-          }
-        </div>
+        @if (actions.swapNote) {
+          <p class="swap-hint text-small muted">
+            <ion-icon [icon]="icons.swap" aria-hidden="true" />
+            Did something else? Hold a session to swap it.
+          </p>
+        }
+        <button type="button" class="session-action" (click)="openSessionSheet('add')">
+          <ion-icon [icon]="icons.add" aria-hidden="true" />
+          <span class="text-body strong">Add a session</span>
+        </button>
       }
       <div class="bonus banner spread">
         <span class="text-body strong">{{ vm.bonus.label }}</span>
@@ -170,8 +170,10 @@
   <ng-template>
     @let actions = vm.sessionActions;
     <app-activity-sheet
-      [title]="$sessionSheet() === 'swap' ? 'Do something else' : 'Add a session'"
-      [note]="$sessionSheet() === 'swap' ? actions?.swapNote : actions?.addNote"
+      [title]="
+        $sessionSheet() === 'swap' ? (actions?.swapNote ?? 'Do something else') : 'Add a session'
+      "
+      [note]="$sessionSheet() === 'swap' ? swapSheetNote : actions?.addNote"
       [groups]="$activityGroups()"
       (pick)="logSession($event)"
       (dismiss)="closeSessionSheet()"

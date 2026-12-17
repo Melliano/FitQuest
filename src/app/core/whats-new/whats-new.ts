@@ -4,6 +4,7 @@ import {
   calendarClearOutline,
   flameOutline,
   statsChartOutline,
+  swapHorizontalOutline,
 } from 'ionicons/icons';
 
 /**
@@ -11,6 +12,14 @@ import {
  * its note here, with the next id (docs/contributing.md, "What's new notes"). Never change an id.
  */
 export const WHATS_NEW: readonly WhatsNewNote[] = [
+  {
+    id: 5,
+    released: '2026-12-17',
+    kind: 'new',
+    icon: swapHorizontalOutline,
+    title: 'Hold a session to swap it',
+    text: 'Did yoga instead of your run? Hold the run on Today and pick what you did.',
+  },
   {
     id: 4,
     released: '2026-12-17',

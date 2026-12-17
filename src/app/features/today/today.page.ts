@@ -24,6 +24,7 @@ import type { AddedItem } from '@shared/ui/add-item.models';
 import { ActivitySheet } from '@shared/ui/activity-sheet';
 import { Confetti } from '@shared/ui/confetti';
 import { GoalRow } from '@shared/ui/goal-row';
+import { Hold } from '@shared/ui/hold';
 import { Notice } from '@shared/ui/notice';
 import { SwipeAway } from '@shared/ui/swipe-away';
 import { PageTitle } from '@shared/ui/page-title';
@@ -77,6 +78,7 @@ import type { PlanSwap } from './ui/week-plan.models';
     ActivitySheet,
     PlanDaySheet,
     SwipeAway,
+    Hold,
   ],
   templateUrl: './today.page.html',
   styleUrl: './today.page.scss',
@@ -218,6 +220,14 @@ export class TodayPage {
 
   protected openSessionSheet(mode: 'add' | 'swap'): void {
     this.$sessionSheet.set(mode);
+  }
+
+  protected readonly swapSheetNote = 'Pick what you did. It takes its place and earns its points.';
+
+  /** A planned session held down: buzz, then pick what was done instead. */
+  protected swapSession(): void {
+    this.feedback.give('tick');
+    this.openSessionSheet('swap');
   }
 
   protected closeSessionSheet(): void {
