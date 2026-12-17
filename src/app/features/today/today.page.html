@@ -2,7 +2,13 @@
 <ion-header class="ion-no-border">
   <app-page-title [title]="vm.title" [eyebrow]="vm.date" account>
     <div page-title-end class="score">
-      <app-points-counter [value]="vm.balance" />
+      <a
+        class="points-link"
+        routerLink="/today/points"
+        [attr.aria-label]="'Your points: ' + vm.points + '. How they add up'"
+      >
+        <app-points-counter [value]="vm.balance" />
+      </a>
       @if (vm.streak; as streak) {
         <span class="text-small streak">
           <ion-icon [icon]="icons.streak" aria-hidden="true" />{{ streak }}

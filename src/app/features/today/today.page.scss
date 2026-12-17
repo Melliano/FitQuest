@@ -194,3 +194,16 @@
     @include focus.focus-ring;
   }
 }
+
+// The points total opens Your points, which shows how it adds up.
+.points-link {
+  display: inline-flex;
+  min-height: var(--size-tap);
+  align-items: center;
+  text-decoration: none;
+  border-radius: var(--radius-control);
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
