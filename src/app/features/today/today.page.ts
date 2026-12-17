@@ -224,15 +224,30 @@ export class TodayPage {
     this.$sessionSheet.set(undefined);
   }
 
+  /** The Log link picked in the session sheet, opened once the sheet has gone. */
+  private pendingLog: Readonly<Record<string, string>> | undefined;
+
   /**
-   * Opens Log on the activity picked, for the day shown. Once logged it counts on that day: in
-   * place of a planned session still open, or as an extra one.
+   * Picks the activity to log, for the day shown, and shuts the sheet. Once logged it counts on
+   * that day: in place of a planned session still open, or as an extra one.
    */
-  protected async logSession(activity: string): Promise<void> {
-    this.closeSessionSheet();
+  protected logSession(activity: string): void {
     const day = this.$day();
-    const dayParam = day === this.store.$today() ? {} : { day };
-    await this.router.navigate(['/today/log'], { queryParams: { activity, ...dayParam } });
+    this.pendingLog = day === this.store.$today() ? { activity } : { activity, day };
+    this.closeSessionSheet();
+  }
+
+  /**
+   * Opens Log on the picked activity once the sheet has finished closing: going there while it was
+   * still animating away left the sheet stuck over Log, so the app looked frozen.
+   */
+  protected async sessionSheetClosed(): Promise<void> {
+    this.closeSessionSheet();
+    const queryParams = this.pendingLog;
+    this.pendingLog = undefined;
+    if (queryParams !== undefined) {
+      await this.router.navigate(['/today/log'], { queryParams });
+    }
   }
 
   protected openPlanDay(weekday: Weekday): void {

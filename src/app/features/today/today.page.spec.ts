@@ -220,7 +220,18 @@ describe('TodayPage', () => {
     choice.click();
   }
 
-  it('adds a session by picking an activity, which opens Log on it', async () => {
+  /** The session sheet finishes closing, as Ionic says once its animation is done. */
+  function sessionSheetGone(): void {
+    const modal = [...document.querySelectorAll('ion-modal')].find((m) =>
+      m.querySelector('app-activity-sheet'),
+    );
+    if (!modal) {
+      throw new Error('No session sheet.');
+    }
+    modal.dispatchEvent(new CustomEvent('didDismiss'));
+  }
+
+  it('adds a session by picking an activity, which opens Log on it once the sheet has gone', async () => {
     const { fixture, element } = await setup(aQuest(), '2026-12-18');
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -229,6 +240,10 @@ describe('TodayPage', () => {
     await fixture.whenStable();
     expect(getByText(document.body, 'Fri 18 Dec · 2 sessions a day earn points')).toBeTruthy();
     pickActivity('Yoga');
+    await fixture.whenStable();
+    // Going to Log while the sheet was still closing left it stuck over Log.
+    expect(navigate).not.toHaveBeenCalled();
+    sessionSheetGone();
     await fixture.whenStable();
 
     expect(navigate).toHaveBeenCalledExactlyOnceWith(['/today/log'], {
@@ -244,6 +259,8 @@ describe('TodayPage', () => {
     await fixture.whenStable();
     expect(getByText(document.body, 'Instead of your shoulders & legs')).toBeTruthy();
     pickActivity('Swim');
+    await fixture.whenStable();
+    sessionSheetGone();
     await fixture.whenStable();
 
     expect(navigate).toHaveBeenCalledExactlyOnceWith(['/today/log'], {
