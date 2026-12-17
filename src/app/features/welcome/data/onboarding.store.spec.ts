@@ -3,19 +3,25 @@ import { createQuestStoreMock, provideQuestStoreMock } from '@core/quest/quest.s
 import { emptyQuest } from '@core/quest/defaults';
 import { EXERCISE_LIBRARY } from '@core/quest/exercise-library';
 import { createClockServiceMock, provideClockServiceMock } from '@core/platform/clock.service.mock';
+import {
+  createWhatsNewServiceMock,
+  provideWhatsNewServiceMock,
+} from '@core/whats-new/whats-new.service.mock';
 import { OnboardingStore } from './onboarding.store';
 
 describe('OnboardingStore', () => {
   function setup() {
     const quest = createQuestStoreMock();
+    const whatsNew = createWhatsNewServiceMock();
     TestBed.configureTestingModule({
       providers: [
         OnboardingStore,
         provideQuestStoreMock(quest),
+        provideWhatsNewServiceMock(whatsNew),
         provideClockServiceMock(createClockServiceMock()),
       ],
     });
-    return { store: TestBed.inject(OnboardingStore), quest };
+    return { store: TestBed.inject(OnboardingStore), quest, whatsNew };
   }
 
   it('keeps answers without saving them', () => {
@@ -47,6 +53,22 @@ describe('OnboardingStore', () => {
       reminders: emptyQuest().settings.reminders,
       steps: emptyQuest().settings.steps,
     });
+  });
+
+  it("counts every What's new note as seen, since it's all new to a new install", () => {
+    const { store, whatsNew } = setup();
+    store.update({ weights: { currentKg: 92.4, goalKg: 85 } });
+
+    store.finish();
+
+    expect(whatsNew.markAllSeen).toHaveBeenCalledOnce();
+  });
+
+  it("leaves What's new alone if it can't finish", () => {
+    const { store, whatsNew } = setup();
+
+    expect(store.finish()).toBe(false);
+    expect(whatsNew.markAllSeen).not.toHaveBeenCalled();
   });
 
   it('offers the library as well as the starter list', () => {

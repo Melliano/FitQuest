@@ -4,6 +4,7 @@ import { ClockService } from '@core/platform/clock.service';
 import { toEntryId } from '@core/quest/defaults';
 import { EXERCISE_LIBRARY } from '@core/quest/exercise-library';
 import { QuestStore } from '@core/quest/quest.store';
+import { WhatsNewService } from '@core/whats-new/whats-new.service';
 import { customExercise, exerciseChoices, startDraft, toSetup } from './welcome.mappers';
 import type { OnboardingDraft } from './welcome.models';
 
@@ -15,6 +16,7 @@ import type { OnboardingDraft } from './welcome.models';
 export class OnboardingStore {
   private readonly quest = inject(QuestStore);
   private readonly clock = inject(ClockService);
+  private readonly whatsNew = inject(WhatsNewService);
 
   private readonly $draftState = signal<OnboardingDraft>(startDraft(this.quest.$data()));
   readonly $draft = this.$draftState.asReadonly();
@@ -46,13 +48,17 @@ export class OnboardingStore {
     }));
   }
 
-  /** Saves every answer at once. False if the weight step was never filled in. */
+  /**
+   * Saves every answer at once. False if the weight step was never filled in. Everything is new to
+   * a new install, so its "What's new" notes count as seen.
+   */
   finish(): boolean {
     const setup = toSetup(this.$draftState(), this.$exercises());
     if (!setup) {
       return false;
     }
     this.quest.setUp(setup);
+    void this.whatsNew.markAllSeen();
     return true;
   }
 }

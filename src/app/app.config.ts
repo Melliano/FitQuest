@@ -23,6 +23,7 @@ import { isNativeApp } from '@core/platform/native';
 import { StorageService } from '@core/platform/storage.service';
 import { ThemeService } from '@core/platform/theme.service';
 import { QuestStore } from '@core/quest/quest.store';
+import { WhatsNewService } from '@core/whats-new/whats-new.service';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -45,7 +46,7 @@ export const appConfig: ApplicationConfig = {
       const store = inject(QuestStore);
       inject(ThemeService).follow(computed(() => store.$data().settings.theme));
       // Start-up waits for the saved data, so no screen ever shows empty data first.
-      return store.load();
+      return Promise.all([store.load(), inject(WhatsNewService).load()]);
     }),
     // Caches the web build so it opens offline. The iOS app ships its files, so it needs none.
     provideServiceWorker('ngsw-worker.js', {
